@@ -70,13 +70,26 @@ final class WorldEditBridge implements WorldEditLink {
 		applySettings();
 	}
 
-	/** Remet la baguette de Valcombe comme baguette de WorldEdit (un //reload relit la configuration de WorldEdit). */
+	/**
+	 * Plus grand nombre de blocs qu'un invité (sans {@code limit.unrestricted}, voir {@link WorldEditGate#GUEST_DENIED})
+	 * peut changer d'un seul geste : WorldEdit travaille sur le fil du serveur, et un //set sans limite sur une grande
+	 * sélection figerait toutes les parties en cours. Les opérateurs, eux, gardent la limite qu'ils se donnent.
+	 */
+	static final int GUEST_MAX_CHANGES = 200_000;
+
+	/**
+	 * Remet la baguette de Valcombe comme baguette de WorldEdit (un //reload relit la configuration de WorldEdit), et
+	 * plafonne les gestes des invités si l'hôte n'a pas fixé de limite lui-même dans {@code worldedit.properties}.
+	 */
 	@Override
 	public void applySettings() {
 		try {
 			var config = WorldEdit.getInstance().getConfiguration();
 			if (config != null && !WAND.equals(config.wandItem)) {
 				config.wandItem = WAND;
+			}
+			if (config != null && config.maxChangeLimit < 0) {
+				config.maxChangeLimit = GUEST_MAX_CHANGES;
 			}
 		} catch (RuntimeException e) {
 			// WorldEdit pas encore prêt : on réessaiera au prochain passage.

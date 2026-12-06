@@ -42,9 +42,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 import net.minecraft.commands.CommandSource;
@@ -421,26 +418,10 @@ final class AdminApi {
 
 	/** Exécute sur le fil du serveur, en attendant au plus {@code seconds} secondes. */
 	private <T> T onServer(Supplier<T> task, int seconds) {
-		MinecraftServer s = server;
-		if (s == null || !s.isRunning()) {
-			throw new AdminException(503, "Le serveur n'est pas prêt (démarrage ou arrêt en cours).");
-		}
 		try {
-			return s.submit(task).get(seconds, TimeUnit.SECONDS);
-		} catch (ExecutionException e) {
-			Throwable cause = e.getCause();
-			if (cause instanceof AdminException ae) {
-				throw ae;
-			}
-			if (cause instanceof GameException ge) {
-				throw ge;
-			}
-			throw new IllegalStateException(cause == null ? "erreur" : cause.getMessage(), cause);
-		} catch (TimeoutException e) {
-			throw new AdminException(504, "Le serveur n'a pas répondu à temps (il est très occupé) : réessayez.");
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			throw new AdminException(503, "Requête interrompue.");
+			return OnServer.call(server, task, seconds);
+		} catch (OnServer.Busy e) {
+			throw new AdminException(e.notReady ? 503 : 504, e.getMessage());
 		}
 	}
 

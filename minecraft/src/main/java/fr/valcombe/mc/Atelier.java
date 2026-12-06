@@ -27,8 +27,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -548,14 +546,14 @@ final class Atelier {
 	/** Exécute sur le fil du serveur (les créations changent le registre des rôles). */
 	private <T> T onServer(java.util.function.Supplier<T> task, int seconds) {
 		try {
-			return server.submit(task).get(seconds, TimeUnit.SECONDS);
-		} catch (ExecutionException e) {
-			if (e.getCause() instanceof GameException ge) {
-				throw ge;
-			}
-			throw new GameException(e.getCause() == null ? "Erreur" : e.getCause().getMessage());
-		} catch (InterruptedException | java.util.concurrent.TimeoutException e) {
-			throw new GameException("Le serveur est occupé : réessayez dans un instant.");
+			return OnServer.call(server, task, seconds);
+		} catch (OnServer.Busy e) {
+			throw new GameException(e.notReady ? e.getMessage() : "Le serveur est occupé : réessayez dans un instant.");
+		} catch (GameException e) {
+			throw e;
+		} catch (RuntimeException e) {
+			ValcombeMod.LOG.warn("[valcombe] Atelier : erreur sur le fil du serveur", e);
+			throw new GameException(e.getMessage() == null ? "Erreur" : e.getMessage());
 		}
 	}
 

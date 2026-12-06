@@ -29,6 +29,8 @@ public class SeatScreen extends HdScreen {
 	private static final HdStyle BODY = HdStyle.TEXTE.size(10);
 	private static final int COL_W = 136;
 	private final String name;
+	/** Geste lourd armé par un premier clic (sa commande), en attente du second ; null sinon. */
+	private String armed;
 
 	public SeatScreen(String name) {
 		super(name);
@@ -69,6 +71,21 @@ public class SeatScreen extends HdScreen {
 		return new int[] {340, 280};
 	}
 
+	/** Bouton à confirmer : le premier clic l'arme (« Confirmer ? »), le second envoie la commande. */
+	private Act confirm(String label, String command) {
+		boolean ready = command.equals(armed);
+		return new Act(ready ? "Confirmer ?" : label, () -> {
+			if (ready) {
+				armed = null;
+				send(command);
+				rebuildSoon(); // le bouton reprend son nom même si la commande ne change rien à la vue
+			} else {
+				armed = command;
+				rebuildSoon();
+			}
+		});
+	}
+
 	/** Abscisse de la colonne de boutons. */
 	private int colX() {
 		return px + pw - COL_W - 14;
@@ -100,8 +117,9 @@ public class SeatScreen extends HdScreen {
 		}
 		if (phase.equals("DAY") || phase.equals("NIGHT")) {
 			boolean alive = isAlive();
-			rows.add(List.of(new Act(alive ? "Tuer" : "Ressusciter", () -> send((alive ? "vc tuer " : "vc ressusciter ") + name)),
-				new Act("Empoisonner", () -> send("vc empoisonner " + name))));
+			// Vu de tout le village : un premier clic arme le geste, le second le fait (comme les victoires au pupitre).
+			rows.add(List.of(confirm(alive ? "Tuer" : "Ressusciter", (alive ? "vc tuer " : "vc ressusciter ") + name),
+				confirm("Empoisonner", "vc empoisonner " + name)));
 			rows.add(List.of(new Act("Changer le rôle", () -> minecraft.gui.setScreen(new RolePickerScreen(name, null)))));
 			// À la main : lui demander un choix, lui montrer une information, le réveiller la nuit.
 			rows.add(List.of(new Act("Demander", () -> send("vc demander " + name + " 1")),

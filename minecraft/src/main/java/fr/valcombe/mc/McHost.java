@@ -1836,13 +1836,67 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		return null;
 	}
 
-	/** Met une fiche de partie de côté (suffixe ajouté), sans rien effacer. */
+	/**
+	 * La partie de la fiche (failed) n'a pas pu reprendre. Rend sa copie de secours si elle est lisible et différente,
+	 * pour un second essai ; la fiche fautive est alors copiée en {@code .illisible} pour qu'on puisse l'examiner. Rend
+	 * null s'il n'y a pas d'autre copie à essayer.
+	 */
+	public String backupSave(String failed) {
+		java.nio.file.Path f = saveFile();
+		if (f == null) {
+			return null;
+		}
+		java.nio.file.Path bak = SafeFile.backup(f);
+		try {
+			if (!java.nio.file.Files.exists(bak)) {
+				return null;
+			}
+			GameSave.Read read = GameSave.read(java.nio.file.Files.readString(bak, java.nio.charset.StandardCharsets.UTF_8), worldId);
+			if (read.verdict() != GameSave.Verdict.OK || read.json().equals(failed)) {
+				return null;
+			}
+			if (java.nio.file.Files.exists(f)) {
+				// Déplacée, pas copiée : le prochain enregistrement ne la recopierait pas en .bak par-dessus la bonne copie.
+				java.nio.file.Files.move(f, f.resolveSibling(f.getFileName() + ".illisible"),
+					java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			}
+			String warning = "La partie « " + worldName() + " » a repris depuis sa copie de secours (un moment plus tôt) : "
+				+ "sa dernière fiche, abîmée, est gardée en " + f.getFileName() + ".illisible.";
+			startupWarning = startupWarning == null ? warning : startupWarning + " " + warning;
+			return read.json();
+		} catch (java.io.IOException | RuntimeException e) {
+			ValcombeMod.LOG.warn("Copie de secours de la fiche de partie illisible ({})", bak, e);
+			return null;
+		}
+	}
+
+	/**
+	 * Aucune copie de la fiche n'a pu reprendre : elle est mise de côté ({@code .illisible}) au lieu d'être retentée à
+	 * chaque démarrage, et chaque opérateur qui se connecte en est prévenu.
+	 */
+	public void unreadableSave(String reason) {
+		java.nio.file.Path f = saveFile();
+		if (f != null) {
+			setAside(f, ".illisible");
+		}
+		String warning = "La partie enregistrée de « " + worldName() + " » n'a pas pu reprendre (" + reason + ") : la fiche est "
+			+ "mise de côté (" + (f == null ? "?" : f.getFileName() + ".illisible") + ") et la table repart à vide.";
+		startupWarning = startupWarning == null ? warning : startupWarning + " " + warning;
+	}
+
+	/**
+	 * Met une fiche de partie de côté (suffixe ajouté), sa copie de secours aussi : rien n'est effacé (la copie peut
+	 * être la seule version lisible), et rien n'est retenté au démarrage suivant.
+	 */
 	private static void setAside(java.nio.file.Path f, String suffix) {
 		try {
 			if (java.nio.file.Files.exists(f)) {
 				java.nio.file.Files.move(f, f.resolveSibling(f.getFileName() + suffix), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 			}
-			java.nio.file.Files.deleteIfExists(SafeFile.backup(f));
+			java.nio.file.Path bak = SafeFile.backup(f);
+			if (java.nio.file.Files.exists(bak)) {
+				java.nio.file.Files.move(bak, bak.resolveSibling(bak.getFileName() + suffix), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			}
 		} catch (java.io.IOException e) {
 			ValcombeMod.LOG.warn("Fiche de partie non mise de côté ({})", f, e);
 		}
@@ -3160,42 +3214,81 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		if (!clockFrozen) {
 			gameTick++;
 		}
+		// Chaque étape est protégée à part : une erreur dans l'une (un décor, une barre) n'empêche ni les autres ni,
+		// surtout, les tâches de la partie (votes, aubes, minuteurs) d'arriver à échéance.
 		if (restoreAt >= 0 && tick >= restoreAt && server != null && !builds.busy() && session.game() == null) {
 			restoreAt = -1;
-			startRestore();
+			step("la remise en état de la carte", this::startRestore);
 		}
-		builds.tick(server);
+		step("les chantiers", () -> builds.tick(server));
 		// L'éditeur de carte est commun à toutes les parties : son tick est fait une fois, par le mod (voir Games.tick).
 		if (tick % 10 == 0) {
-			checkPads();
-			pruneBars();
+			step("les dalles", this::checkPads);
+			step("les barres", this::pruneBars);
 			if (server != null) {
-				pruneTeams();
-				recallArrivals();
+				step("les équipes", this::pruneTeams);
+				step("les arrivées", this::recallArrivals);
 			}
 		}
 		if (tick % 20 == 0) {
-			cleanChairs();
-			showMarkers();
+			step("les chaises", this::cleanChairs);
+			step("les repères", this::showMarkers);
 		}
 		if (tick % 20 == 0 && !seats.isEmpty() && !clockFrozen) {
-			councilGlow();
+			step("le conseil", this::councilGlow);
 		}
 		if (tick % 100 == 0 && server != null) {
-			// Ménages dans le monde de la partie seulement (run et distance=0..) : les décors des cartes posées dans
-			// d'autres mondes (ateliers, parties d'essai) restent.
-			if (village != null) {
-				run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_trone,tag=!vc_tr_" + village.decorGen() + "]");
-			}
-			// Scène d'avant un redémarrage, restée dans des chunks qui n'étaient pas chargés quand on l'a retirée.
-			run("kill @e[distance=0..,tag=vc_scene,tag=!" + Stage.GEN_TAG + "]");
-			run("kill @e[distance=0..,tag=vc_presentoir,tag=!vc_pres_" + hallGen + "]");
-			run("kill @e[distance=0..,tag=valcombe_salle,tag=!vc_salle_" + boardGen + "]");
-			run("kill @e[distance=0..,tag=vc_repere,tag=!vc_rep_" + (builders.isEmpty() ? -1 : labelGen) + "]");
+			step("le ménage des décors", this::sweepDecor);
 		}
 		if (tick % 4 == 0 && !seats.isEmpty() && !clockFrozen) {
-			featherHints();
+			step("les plumes", this::featherHints);
 		}
+		runDueTasks();
+		if (tick % 30 == 0 && !ghostNames.isEmpty() && session.settings().fullEffects) {
+			step("les fantômes", this::ghostParticles);
+		}
+		if (clockFrozen) {
+			return; // en suspens : personne n'est retenu à sa place (ils sont au hub)
+		}
+		step("les places", this::holdSeats);
+	}
+
+	/** Erreurs du tick de cette partie, par étape (journal et Conteur prévenus sans inonder). */
+	private final Map<String, Integer> tickErrors = new HashMap<>();
+	/** Tick où le Conteur a été prévenu d'un incident pour la dernière fois (-1 : jamais). */
+	private long incidentToldAt = -1;
+
+	/**
+	 * Une étape du tick : une erreur est journalisée (dix fois au plus par étape) sans rien arrêter, et le Conteur
+	 * en est prévenu une fois, puis au plus toutes les cinq minutes si elles continuent.
+	 */
+	private void step(String what, Runnable r) {
+		try {
+			r.run();
+		} catch (RuntimeException | LinkageError | StackOverflowError e) {
+			int n = tickErrors.merge(what, 1, Integer::sum);
+			if (n <= 10 || n % 100 == 0) {
+				ValcombeMod.LOG.error("Partie « " + worldName() + " » : erreur pendant le tick (" + what + ", " + n + "e fois)", e);
+			}
+			if (incidentToldAt < 0 || tick - incidentToldAt >= 6000) {
+				incidentToldAt = tick;
+				tellStoryteller("Un incident technique touche la partie (" + what + "). Elle continue ; "
+					+ "le journal du serveur en garde le détail pour l'hôte.");
+			}
+		}
+	}
+
+	/** Prévient le Conteur de cette partie s'il est connecté (sinon le journal suffit). */
+	private void tellStoryteller(String text) {
+		String st = session == null ? null : session.storyteller();
+		ServerPlayer p = st == null ? null : player(st);
+		if (p != null) {
+			p.sendSystemMessage(Component.literal("[Valcombe] " + text).withStyle(ChatFormatting.GOLD));
+		}
+	}
+
+	/** Les tâches arrivées à échéance : chacune protégée, une qui échoue n'empêche pas les suivantes. */
+	private void runDueTasks() {
 		List<Task> due = new ArrayList<>();
 		for (Iterator<Task> it = serverTasks.iterator(); it.hasNext();) {
 			Task t = it.next();
@@ -3213,24 +3306,34 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			}
 		}
 		for (Task t : due) {
-			try {
-				t.run().run();
-			} catch (RuntimeException | LinkageError | StackOverflowError e) {
-				ValcombeMod.LOG.error("Erreur dans une tâche de partie", e);
+			step("une tâche de partie", t.run());
+		}
+	}
+
+	/** Ménages dans le monde de la partie seulement (run et distance=0..) : les décors posés ailleurs restent. */
+	private void sweepDecor() {
+		if (village != null) {
+			run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_trone,tag=!vc_tr_" + village.decorGen() + "]");
+		}
+		// Scène d'avant un redémarrage, restée dans des chunks qui n'étaient pas chargés quand on l'a retirée.
+		run("kill @e[distance=0..,tag=vc_scene,tag=!" + Stage.GEN_TAG + "]");
+		run("kill @e[distance=0..,tag=vc_presentoir,tag=!vc_pres_" + hallGen + "]");
+		run("kill @e[distance=0..,tag=valcombe_salle,tag=!vc_salle_" + boardGen + "]");
+		run("kill @e[distance=0..,tag=vc_repere,tag=!vc_rep_" + (builders.isEmpty() ? -1 : labelGen) + "]");
+	}
+
+	private void ghostParticles() {
+		for (String name : ghostNames) {
+			ServerPlayer p = player(name);
+			if (inGameWorld(p)) {
+				p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, p.getX(), p.getY() + 0.4, p.getZ(),
+					3, 0.25, 0.4, 0.25, 0.01);
 			}
 		}
-		if (tick % 30 == 0 && !ghostNames.isEmpty() && session.settings().fullEffects) {
-			for (String name : ghostNames) {
-				ServerPlayer p = player(name);
-				if (inGameWorld(p)) {
-					p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, p.getX(), p.getY() + 0.4, p.getZ(),
-						3, 0.25, 0.4, 0.25, 0.01);
-				}
-			}
-		}
-		if (clockFrozen) {
-			return; // en suspens : personne n'est retenu à sa place (ils sont au hub)
-		}
+	}
+
+	/** Chacun à sa place : assis si la table l'impose, ramené à sa place si la partie est figée. */
+	private void holdSeats() {
 		if (sitEnforced && !inHouses && tick % 10 == 0) {
 			sit(new ArrayList<>(seats.keySet()), true);
 		}

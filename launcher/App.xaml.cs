@@ -15,6 +15,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        WatchErrors();
         string[] args = e.Args;
         int verify = Array.IndexOf(args, "--verifier-vps");
         int trial = Array.IndexOf(args, "--essai-vps");
@@ -50,5 +51,39 @@ public partial class App : Application
                 Shutdown();
             }
         });
+    }
+
+    private bool _errorShown;
+
+    /// <summary>
+    /// Une erreur imprévue ne ferme plus le launcher sans un mot : elle est écrite dans launcher.log (joint au
+    /// rapport de plantage) et, si elle vient de la fenêtre, dite une fois à l'écran avant de continuer.
+    /// </summary>
+    private void WatchErrors()
+    {
+        DispatcherUnhandledException += (_, ev) =>
+        {
+            CrashReport.Log("Erreur imprévue : " + ev.Exception);
+            if (MainWindow == null || !MainWindow.IsLoaded)
+            {
+                return; // la fenêtre n'a pas pu s'ouvrir : continuer laisserait un launcher invisible
+            }
+            ev.Handled = true;
+            if (!_errorShown)
+            {
+                // Une fois par lancement : une erreur qui se répète (minuteur) n'ouvre pas une boîte après l'autre.
+                _errorShown = true;
+                MessageBox.Show("Le launcher a rencontré une erreur imprévue : " + ev.Exception.Message
+                    + "\n\nIl continue de fonctionner. Si cela se répète, le bouton « Rapport de plantage » "
+                    + "rassemble le détail pour l'hôte.", "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) =>
+            CrashReport.Log("Erreur fatale : " + ev.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, ev) =>
+        {
+            CrashReport.Log("Erreur d'une tâche de fond : " + ev.Exception);
+            ev.SetObserved();
+        };
     }
 }

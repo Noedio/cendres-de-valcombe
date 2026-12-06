@@ -77,31 +77,81 @@ public sealed class LauncherConfig
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
     };
 
+    private static string BackupFile => Paths.ConfigFile + ".bak";
+
+    /// <summary>
+    /// Les réglages enregistrés. Un fichier abîmé est mis de côté (« .illisible ») et la copie de l'avant-dernier
+    /// enregistrement (« .bak ») prend le relais ; sans elle, on repart des réglages par défaut.
+    /// </summary>
     public static LauncherConfig Load()
     {
+        if (!File.Exists(Paths.ConfigFile))
+        {
+            return Read(BackupFile) ?? new LauncherConfig();
+        }
+        var cfg = Read(Paths.ConfigFile);
+        if (cfg != null)
+        {
+            return cfg;
+        }
         try
         {
-            if (File.Exists(Paths.ConfigFile))
-            {
-                var cfg = JsonSerializer.Deserialize<LauncherConfig>(File.ReadAllText(Paths.ConfigFile), Json) ?? new();
-                // Les launchers 0.2.0 ont enregistré un champ vide : on passe à la connexion intégrée.
-                if (string.IsNullOrWhiteSpace(cfg.MicrosoftClientId))
-                {
-                    cfg.MicrosoftClientId = DefaultClientId;
-                }
-                return cfg;
-            }
+            // Déplacé, pas copié : le démarrage suivant ne le remet pas de côté une seconde fois.
+            File.Move(Paths.ConfigFile, Paths.ConfigFile + $".illisible-{DateTime.Now:yyyyMMdd-HHmmss}", overwrite: true);
         }
         catch (Exception)
         {
-            // Fichier abîmé : on repart des réglages par défaut.
+            // tant pis pour la copie : les réglages de secours comptent plus
         }
-        return new LauncherConfig();
+        CrashReport.Log("Réglages du launcher illisibles : " + (File.Exists(BackupFile) ? "copie de secours reprise." : "réglages par défaut."));
+        return Read(BackupFile) ?? new LauncherConfig();
     }
 
+    private static LauncherConfig? Read(string file)
+    {
+        try
+        {
+            if (!File.Exists(file))
+            {
+                return null;
+            }
+            var cfg = JsonSerializer.Deserialize<LauncherConfig>(File.ReadAllText(file), Json);
+            if (cfg == null)
+            {
+                return null;
+            }
+            // Les launchers 0.2.0 ont enregistré un champ vide : on passe à la connexion intégrée.
+            if (string.IsNullOrWhiteSpace(cfg.MicrosoftClientId))
+            {
+                cfg.MicrosoftClientId = DefaultClientId;
+            }
+            return cfg;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Enregistre d'un coup : le texte est écrit à côté puis prend la place de l'ancien, gardé en « .bak ». Une
+    /// coupure en plein enregistrement laisse l'ancien fichier entier.
+    /// </summary>
     public void Save()
     {
         Directory.CreateDirectory(Paths.DataDir);
-        File.WriteAllText(Paths.ConfigFile, JsonSerializer.Serialize(this, Json));
+        string tmp = Paths.ConfigFile + ".tmp";
+        using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        using (var w = new StreamWriter(f))
+        {
+            w.Write(JsonSerializer.Serialize(this, Json));
+            w.Flush();
+            f.Flush(flushToDisk: true);
+        }
+        if (File.Exists(Paths.ConfigFile) && Read(Paths.ConfigFile) != null)
+        {
+            File.Copy(Paths.ConfigFile, BackupFile, overwrite: true);
+        }
+        File.Move(tmp, Paths.ConfigFile, overwrite: true);
     }
 }

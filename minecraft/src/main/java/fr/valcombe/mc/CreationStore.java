@@ -255,8 +255,7 @@ public final class CreationStore {
 
 	private void storeGroups(java.util.Map<String, List<String>> next) {
 		try {
-			Files.createDirectories(dir);
-			Files.writeString(dir.resolve("groupes.json"), GSON.toJson(next), StandardCharsets.UTF_8);
+			SafeFile.replace(dir.resolve("groupes.json"), GSON.toJson(next));
 		} catch (IOException ex) {
 			throw new GameException("Enregistrement impossible : " + ex.getMessage());
 		}
@@ -483,7 +482,30 @@ public final class CreationStore {
 		return GSON.toJson(pack);
 	}
 
-	/** Importe un fichier .valcombe ; les créations de même identifiant sont remplacées. */
+	/** L'identifiant écrit dans un élément du fichier, même illisible par ailleurs, pour le nommer dans le compte rendu. */
+	private static String idOf(JsonElement e, String fallback) {
+		try {
+			if (e != null && e.isJsonObject() && e.getAsJsonObject().get("id").isJsonPrimitive()) {
+				String id = e.getAsJsonObject().get("id").getAsString();
+				return id.length() > 40 ? id.substring(0, 40) : id;
+			}
+		} catch (RuntimeException ignored) {
+			// pas d'identifiant lisible
+		}
+		return fallback;
+	}
+
+	/** Les éléments d'une liste du fichier, ou aucun si la clé n'est pas une liste. */
+	private static Iterable<JsonElement> elements(JsonObject pack, String key) {
+		JsonElement e = pack.get(key);
+		return e != null && e.isJsonArray() ? e.getAsJsonArray() : List.of();
+	}
+
+	/**
+	 * Importe un fichier .valcombe. Les rôles et scénarios de même identifiant sont remplacés (c'est une mise à jour
+	 * partagée) ; une carte ou une structure de même identifiant arrive à côté, sous un nouvel identifiant, sans jamais
+	 * écraser celle du serveur.
+	 */
 	public synchronized String importPack(String json) {
 		JsonObject pack;
 		try {
@@ -496,51 +518,77 @@ public final class CreationStore {
 		}
 		List<String> done = new ArrayList<>();
 		List<String> refused = new ArrayList<>();
+		// Cartes du paquet rangées sous un nouvel identifiant (le leur était pris) : leurs scénarios suivent.
+		java.util.Map<String, String> renamedMaps = new java.util.HashMap<>();
+		// Chaque élément est lu à part : un élément abîmé est refusé et listé, les autres sont importés quand même.
 		if (pack.has("cartes") && maps != null) {
-			for (JsonElement e : pack.getAsJsonArray("cartes")) {
+			for (JsonElement e : elements(pack, "cartes")) {
 				try {
-					done.add("carte « " + maps.importMap(e.getAsJsonObject()) + " »");
+					done.add("carte « " + maps.importMap(e.getAsJsonObject(), renamedMaps) + " »");
 				} catch (GameException ex) {
 					refused.add(ex.getMessage());
+				} catch (RuntimeException ex) {
+					refused.add("la carte « " + idOf(e, "?") + " » (illisible)");
 				}
 			}
 		}
 		if (pack.has("structures") && structures != null) {
-			for (JsonElement e : pack.getAsJsonArray("structures")) {
+			for (JsonElement e : elements(pack, "structures")) {
 				try {
 					done.add("structure « " + structures.importStructure(e.getAsJsonObject()) + " »");
 				} catch (GameException ex) {
 					refused.add(ex.getMessage());
 				} catch (RuntimeException ex) {
-					refused.add("une structure illisible");
+					refused.add("la structure « " + idOf(e, "?") + " » (illisible)");
 				}
 			}
 		}
 		if (pack.has("roles")) {
-			for (JsonElement e : pack.getAsJsonArray("roles")) {
-				RoleDef d = GSON.fromJson(e, RoleDef.class);
+			for (JsonElement e : elements(pack, "roles")) {
+				RoleDef d = null;
 				try {
+					d = GSON.fromJson(e, RoleDef.class);
+					if (d == null) {
+						throw new GameException("rôle vide");
+					}
 					saveRole(d);
 					done.add("rôle « " + d.nom + " »");
 				} catch (GameException ex) {
-					refused.add((d == null ? "?" : d.id) + " : " + ex.getMessage());
+					refused.add((d == null || d.id == null ? "un rôle" : d.id) + " : " + ex.getMessage());
+				} catch (RuntimeException ex) {
+					refused.add("le rôle « " + idOf(e, "?") + " » (illisible)");
 				}
 			}
 		}
 		if (pack.has("scenarios")) {
-			for (JsonElement e : pack.getAsJsonArray("scenarios")) {
-				ScenarioDef d = GSON.fromJson(e, ScenarioDef.class);
+			for (JsonElement e : elements(pack, "scenarios")) {
+				ScenarioDef d = null;
 				try {
+					d = GSON.fromJson(e, ScenarioDef.class);
+					if (d == null) {
+						throw new GameException("scénario vide");
+					}
+					if (d.carte != null && renamedMaps.containsKey(d.carte)) {
+						d.carte = renamedMaps.get(d.carte); // sa carte est arrivée à côté de celle du serveur
+					}
 					saveScenario(d);
 					done.add("scénario « " + d.nom + " »");
 				} catch (GameException ex) {
-					refused.add((d == null ? "?" : d.id) + " : " + ex.getMessage());
+					refused.add((d == null || d.id == null ? "un scénario" : d.id) + " : " + ex.getMessage());
+				} catch (RuntimeException ex) {
+					refused.add("le scénario « " + idOf(e, "?") + " » (illisible)");
 				}
 			}
 		}
 		// Groupes après les rôles : ceux du fichier remplacent ceux de même nom, les autres restent.
 		if (pack.has("groupes") && pack.get("groupes").isJsonObject()) {
-			java.util.Map<String, List<String>> incoming = parseGroups(pack.getAsJsonObject("groupes"));
+			java.util.Map<String, List<String>> incoming;
+			try {
+				incoming = parseGroups(pack.getAsJsonObject("groupes"));
+			} catch (RuntimeException ex) {
+				incoming = java.util.Map.of();
+				refused.add(ex instanceof GameException ? ex.getMessage() : "groupes illisibles");
+			}
 			java.util.Map<String, List<String>> next = new java.util.LinkedHashMap<>(groups);
 			for (var e : incoming.entrySet()) {
 				if (next.containsKey(e.getKey()) || next.size() < 50) {
@@ -567,9 +615,7 @@ public final class CreationStore {
 	// ------------------------------------------------------------------
 	private void write(String kind, String id, Object data) {
 		try {
-			Path d = dir.resolve(kind);
-			Files.createDirectories(d);
-			Files.writeString(d.resolve(id + ".json"), GSON.toJson(data), StandardCharsets.UTF_8);
+			SafeFile.replace(dir.resolve(kind).resolve(id + ".json"), GSON.toJson(data));
 		} catch (IOException e) {
 			throw new GameException("Enregistrement impossible : " + e.getMessage());
 		}

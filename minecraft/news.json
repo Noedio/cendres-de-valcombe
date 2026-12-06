@@ -1,5 +1,10 @@
 [
   {
+    "date": "6 déc. 2026",
+    "title": "Version 0.14.1 : des filets de sécurité",
+    "text": "Rien ne change dans la façon de jouer, mais tout est plus solide. Une partie dont la sauvegarde est abîmée reprend depuis la copie précédente au lieu de repartir de zéro, et l'hôte est prévenu. Les cartes, structures et paquets de l'Atelier s'enregistrent d'un coup, sans fichier à moitié écrit après une coupure ; un paquet abîmé importe ce qui est lisible, et une carte importée sous un nom déjà pris arrive à côté au lieu de remplacer l'autre. Sur la fiche d'un siège, Tuer, Ressusciter et Empoisonner demandent un second clic. Un incident pendant une partie ne bloque plus les votes ni les minuteurs, et le Conteur en est prévenu. Les invités WorldEdit ne peuvent plus figer le serveur avec un geste géant. Le launcher (0.14.1) garde l'ancienne version si sa mise à jour échoue, protège ses réglages et tient un journal joint au rapport de plantage."
+  },
+  {
     "date": "13 nov. 2026",
     "title": "Version 0.14.0 : les mondes de Valcombe, plusieurs parties à la fois, des ateliers refaits",
     "text": "Chaque partie a maintenant son propre monde, et plusieurs parties se jouent en même temps, chacune avec ses joueurs, son Conteur et son vocal. En vous connectant, vous arrivez au hub : le tableau des parties permet d'en rejoindre une ou de la regarder en spectateur, et le Conteur peut mettre une partie en suspens pour la reprendre plus tard. Chaque carte se prépare dans son propre atelier, avec WorldEdit, puis s'envoie à la partie dans un monde remis à neuf : il ne reste jamais rien de l'ancienne. L'Atelier en jeu est refait autour de quatre entrées (Cartes, Structures, Parties, Rôles et scénarios), avec des vignettes, et tous les écrans passent en haute résolution. Pour l'hôte, le launcher (0.14.0) pilote le serveur dans sa page Serveur : console, réglages, parties, sauvegardes et restauration, et un serveur loué installé par SSH. Le serveur doit passer à la 0.14.0 en même temps que les joueurs."

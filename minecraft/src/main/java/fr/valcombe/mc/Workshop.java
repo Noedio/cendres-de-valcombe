@@ -519,8 +519,7 @@ public final class Workshop {
 			.format(java.time.Instant.now());
 		java.nio.file.Path file = dir.resolve("carte-" + d.id + "-" + stamp + ".valcombe");
 		try {
-			java.nio.file.Files.createDirectories(dir);
-			java.nio.file.Files.writeString(file, json, java.nio.charset.StandardCharsets.UTF_8);
+			SafeFile.replace(file, json);
 		} catch (IOException e) {
 			throw new GameException("Export impossible : " + e.getMessage());
 		}

@@ -450,13 +450,24 @@ public partial class MainWindow : Window
         {
             SetStatus("Recherche de la dernière version…", 0);
             _release = await Releases.LatestAsync(_config.Repository);
-            if (Updater.IsNewer(_release.Manifest.Launcher))
+            if (Updater.IsNewer(_release.Manifest.Launcher) && !Updater.AlreadyTried(_release.Manifest.Launcher))
             {
                 PlayButton.IsEnabled = false;
-                if (await Updater.UpdateAsync(_release, new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2))))
+                try
                 {
-                    Close(); // la nouvelle version vient de démarrer
-                    return;
+                    if (await Updater.UpdateAsync(_release, new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2))))
+                    {
+                        Close(); // la nouvelle version vient de démarrer
+                        return;
+                    }
+                }
+                catch (UpdateException ex)
+                {
+                    // Le launcher actuel reste en place : on continue avec lui, le message reste lisible un moment.
+                    CrashReport.Log("Mise à jour du launcher : " + ex);
+                    MessageBox.Show(this, "La mise à jour du launcher n'a pas pu se faire : " + ex.Message
+                        + ".\n\nCe launcher reste utilisable ; la mise à jour sera retentée au prochain démarrage.",
+                        "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
                 PlayButton.IsEnabled = true;
             }

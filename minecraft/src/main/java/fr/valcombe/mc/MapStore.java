@@ -337,13 +337,14 @@ public final class MapStore {
 		changed();
 		try {
 			Files.createDirectories(dir);
+			// Chaque fichier est remplacé d'un coup, la fiche en dernier : une carte n'est lue que si sa fiche est là.
 			if (png != null) {
-				Files.write(dir.resolve(d.id + ".png"), png); // l'aperçu que l'Atelier met sous le plan
+				SafeFile.replace(dir.resolve(d.id + ".png"), png); // l'aperçu que l'Atelier met sous le plan
 			} else {
 				Files.deleteIfExists(dir.resolve(d.id + ".png"));
 			}
-			NbtIo.writeCompressed(clip.toStructure(), dir.resolve(d.id + ".nbt"));
-			Files.writeString(dir.resolve(d.id + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			SafeFile.replace(dir.resolve(d.id + ".nbt"), compressed(clip.toStructure()));
+			SafeFile.replace(dir.resolve(d.id + ".json"), GSON.toJson(d));
 		} catch (IOException e) {
 			throw new GameException("Enregistrement impossible : " + e.getMessage());
 		}
@@ -499,7 +500,7 @@ public final class MapStore {
 			}
 		}
 		try {
-			Files.writeString(dir.resolve(id + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			SafeFile.replace(dir.resolve(id + ".json"), GSON.toJson(d));
 		} catch (IOException e) {
 			throw new GameException("Renommage impossible : " + e.getMessage());
 		}
@@ -540,7 +541,7 @@ public final class MapStore {
 			if (Files.exists(dir.resolve(id + ".png"))) {
 				Files.copy(dir.resolve(id + ".png"), dir.resolve(newId + ".png"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 			}
-			Files.writeString(dir.resolve(newId + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			SafeFile.replace(dir.resolve(newId + ".json"), GSON.toJson(d));
 		} catch (IOException e) {
 			throw new GameException("Copie impossible : " + e.getMessage());
 		}
@@ -567,13 +568,38 @@ public final class MapStore {
 		}
 	}
 
+	/**
+	 * Reçoit une carte d'un fichier partagé. Une carte de même identifiant déjà rangée n'est jamais écrasée : celle du
+	 * fichier arrive à côté, sous un identifiant numéroté.
+	 */
 	public String importMap(JsonObject o) {
-		MapDef d = GSON.fromJson(o, MapDef.class);
+		return importMap(o, new java.util.HashMap<>());
+	}
+
+	/**
+	 * Comme {@link #importMap(JsonObject)} ; une carte rangée sous un autre identifiant que le sien est notée dans
+	 * {@code renamed} (ancien vers nouveau), pour que les scénarios du même paquet visent bien la carte reçue.
+	 */
+	String importMap(JsonObject o, java.util.Map<String, String> renamed) {
+		MapDef d;
+		byte[] nbt;
+		try {
+			d = GSON.fromJson(o, MapDef.class);
+		} catch (RuntimeException e) {
+			throw new GameException("Une carte du fichier est illisible.");
+		}
+		if (d == null) {
+			throw new GameException("Une carte du fichier est vide.");
+		}
 		checkDef(d);
 		if (!o.has("structure")) {
 			throw new GameException("Carte « " + d.nom + " » sans structure.");
 		}
-		byte[] nbt = Base64.getDecoder().decode(o.get("structure").getAsString());
+		try {
+			nbt = Base64.getDecoder().decode(o.get("structure").getAsString());
+		} catch (RuntimeException e) {
+			throw new GameException("Carte « " + d.nom + " » illisible.");
+		}
 		if (nbt.length > MAX_BYTES) {
 			throw new GameException("Carte « " + d.nom + " » trop grande.");
 		}
@@ -587,20 +613,41 @@ public final class MapStore {
 		} catch (IOException | RuntimeException e) {
 			throw new GameException("Carte « " + d.nom + " » illisible.");
 		}
+		String asked = d.id;
+		if (exists(d.id)) {
+			String root = d.id.length() > 26 ? d.id.substring(0, 26).replaceAll("-+$", "") : d.id;
+			String id = d.id;
+			for (int n = 2; exists(id); n++) {
+				if (n > 999) {
+					throw new GameException("Carte « " + d.nom + " » : trop de copies déjà rangées sous « " + root + " ».");
+				}
+				id = root + "-" + n;
+			}
+			d.id = id;
+			renamed.put(asked, id);
+		}
 		changed();
 		try {
-			Files.createDirectories(dir);
-			Files.write(dir.resolve(d.id + ".nbt"), nbt);
-			Files.writeString(dir.resolve(d.id + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			// Les blocs et l'aperçu d'abord, la fiche en dernier : une carte n'est lue que si sa fiche est là.
+			SafeFile.replace(dir.resolve(d.id + ".nbt"), nbt);
 			Files.deleteIfExists(dir.resolve(d.id + ".png"));
 			byte[] png = checkedPreview(o);
 			if (png != null) {
-				Files.write(dir.resolve(d.id + ".png"), png);
+				SafeFile.replace(dir.resolve(d.id + ".png"), png);
 			}
+			SafeFile.replace(dir.resolve(d.id + ".json"), GSON.toJson(d));
 		} catch (IOException | RuntimeException e) {
 			throw new GameException("Carte « " + d.nom + " » illisible.");
 		}
-		return d.nom;
+		// Une carte arrivée à côté de celle du serveur se dit « Port » sous « port-2 » dans le compte rendu de l'import.
+		return asked.equals(d.id) ? d.nom : d.nom + " » sous « " + d.id;
+	}
+
+	/** Les octets d'une structure compressée, à écrire d'un coup. */
+	private static byte[] compressed(net.minecraft.nbt.CompoundTag tag) throws IOException {
+		java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+		NbtIo.writeCompressed(tag, out);
+		return out.toByteArray();
 	}
 
 	/** L'aperçu joint à une carte partagée, s'il y en a un et que c'est bien une petite image PNG ; sinon null. */

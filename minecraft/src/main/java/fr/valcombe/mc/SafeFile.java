@@ -29,15 +29,46 @@ public final class SafeFile {
 		}
 	}
 
-	/** Écrit le fichier sans jamais le laisser à moitié écrit ; l'ancien contenu devient la copie de secours. */
+	/**
+	 * Écrit le fichier sans jamais le laisser à moitié écrit ; l'ancien contenu devient la copie de secours. Le fichier
+	 * reste en place à chaque instant : l'ancien est copié en « .bak », puis le nouveau le remplace d'un coup.
+	 */
 	public static void write(Path f, String text) throws IOException {
-		Files.createDirectories(f.getParent());
-		Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-		Files.writeString(tmp, text, StandardCharsets.UTF_8);
+		Path tmp = staged(f, text.getBytes(StandardCharsets.UTF_8));
 		if (Files.exists(f)) {
-			move(f, backup(f));
+			Files.copy(f, backup(f), StandardCopyOption.REPLACE_EXISTING);
 		}
 		move(tmp, f);
+	}
+
+	/**
+	 * Remplace le fichier d'un coup, sans copie de secours : pour les créations (rôles, cartes, structures…), qu'une
+	 * coupure ou un disque plein ne doit jamais laisser à moitié écrites.
+	 */
+	public static void replace(Path f, String text) throws IOException {
+		replace(f, text.getBytes(StandardCharsets.UTF_8));
+	}
+
+	public static void replace(Path f, byte[] data) throws IOException {
+		move(staged(f, data), f);
+	}
+
+	/** Écrit les octets à côté du fichier, forcés sur le disque, et rend ce fichier temporaire. */
+	private static Path staged(Path f, byte[] data) throws IOException {
+		Files.createDirectories(f.toAbsolutePath().getParent());
+		Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+		try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(tmp, java.nio.file.StandardOpenOption.CREATE,
+			java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE)) {
+			java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(data);
+			while (buf.hasRemaining()) {
+				ch.write(buf);
+			}
+			ch.force(true); // une coupure juste après le renommage ne laisse pas un fichier vide
+		} catch (IOException e) {
+			Files.deleteIfExists(tmp);
+			throw e;
+		}
+		return tmp;
 	}
 
 	/** Le fichier, ou sa copie de secours, a-t-il déjà existé ? */

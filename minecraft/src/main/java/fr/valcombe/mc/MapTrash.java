@@ -102,7 +102,7 @@ public final class MapTrash {
 			meta.addProperty("trones", def.has("sieges") && def.get("sieges").isJsonArray() ? def.getAsJsonArray("sieges").size() : 0);
 			meta.addProperty("maisons", def.has("logis") && def.get("logis").isJsonArray() ? def.getAsJsonArray("logis").size() : 0);
 			Files.createDirectories(to);
-			Files.writeString(to.resolve("corbeille.json"), GSON.toJson(meta), StandardCharsets.UTF_8);
+			SafeFile.replace(to.resolve("corbeille.json"), GSON.toJson(meta));
 			Files.move(nbt, to.resolve("carte.nbt"));
 			Path png = library.resolve(mapId + ".png");
 			if (Files.exists(png)) {
@@ -164,7 +164,7 @@ public final class MapTrash {
 			if (Files.exists(from.resolve("carte.png"))) {
 				Files.move(from.resolve("carte.png"), library.resolve(mapId + ".png"), StandardCopyOption.REPLACE_EXISTING);
 			}
-			Files.writeString(library.resolve(mapId + ".json"), GSON.toJson(def), StandardCharsets.UTF_8);
+			SafeFile.replace(library.resolve(mapId + ".json"), GSON.toJson(def));
 			Files.deleteIfExists(from.resolve("carte.json"));
 		} catch (IOException | RuntimeException ex) {
 			throw new GameException("Restauration impossible : " + ex.getMessage());

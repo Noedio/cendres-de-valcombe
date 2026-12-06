@@ -23,7 +23,6 @@ import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 import net.minecraft.commands.CommandSource;
 import net.minecraft.network.chat.Component;
@@ -362,7 +361,7 @@ public final class Tablet {
 			return;
 		}
 		try {
-			String json = server.submit(() -> {
+			String json = OnServer.call(server, () -> {
 				ServerPlayer p = server.getPlayerList().getPlayerByName(who);
 				// Sa partie : celle du monde où il est, sinon sa table d'attache (il conte depuis le hub), sinon la principale.
 				fr.valcombe.mc.games.GameRoom room = p != null ? fr.valcombe.mc.games.Games.forPlayer(p)
@@ -378,10 +377,15 @@ public final class Tablet {
 				v.addProperty("partie", room.name());
 				v.addProperty("partieId", room.id());
 				return v.toString();
-			}).get(3, TimeUnit.SECONDS);
+			}, 3);
 			send(ex, 200, "application/json; charset=utf-8", json);
-		} catch (Exception e) {
+		} catch (OnServer.Busy e) {
 			send(ex, 503, "text/plain", "Serveur occupé, nouvel essai…");
+		} catch (GameException e) {
+			send(ex, 409, "text/plain; charset=utf-8", e.getMessage());
+		} catch (RuntimeException e) {
+			ValcombeMod.LOG.warn("[valcombe] Tablette : vue de {} impossible", who, e);
+			send(ex, 500, "text/plain; charset=utf-8", "Erreur du serveur : prévenez l'hôte.");
 		}
 	}
 
@@ -403,7 +407,7 @@ public final class Tablet {
 		}
 		try {
 			// Commande au nom du joueur, depuis là où il est : elle vise sa partie, comme dans le jeu (Games.forSource).
-			String reply = server.submit(() -> {
+			String reply = OnServer.call(server, () -> {
 				ServerPlayer p = server.getPlayerList().getPlayerByName(who);
 				if (p == null) {
 					throw new GameException(who + " doit être connecté au jeu pour agir depuis la tablette.");
@@ -433,12 +437,16 @@ public final class Tablet {
 				};
 				server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withSource(capture), cmd);
 				return out.toString().trim();
-			}).get(3, TimeUnit.SECONDS);
+			}, 3);
 			send(ex, 200, "text/plain; charset=utf-8", reply);
-		} catch (java.util.concurrent.ExecutionException e) {
-			send(ex, 409, "text/plain; charset=utf-8", e.getCause() == null ? "Erreur" : e.getCause().getMessage());
-		} catch (Exception e) {
+		} catch (OnServer.Busy e) {
+			// Retirée de la file si elle n'avait pas commencé (si elle avait commencé, elle se termine quand même).
 			send(ex, 503, "text/plain", "Serveur occupé, nouvel essai…");
+		} catch (GameException e) {
+			send(ex, 409, "text/plain; charset=utf-8", e.getMessage());
+		} catch (RuntimeException e) {
+			ValcombeMod.LOG.warn("[valcombe] Tablette : « {} » de {} a échoué", cmd, who, e);
+			send(ex, 500, "text/plain; charset=utf-8", "Erreur du serveur : prévenez l'hôte.");
 		}
 	}
 

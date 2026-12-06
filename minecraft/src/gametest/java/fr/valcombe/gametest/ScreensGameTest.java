@@ -1287,6 +1287,19 @@ public class ScreensGameTest implements FabricClientGameTest {
 				maps.delete("village-partage");
 				return sent && back && maps.preview("village-partage") == null;
 			}), "aperçu joint à une carte partagée");
+			// Une carte partagée de même identifiant arrive à côté : celle du serveur n'est jamais écrasée.
+			check(world.getServer().computeOnServer(server -> {
+				var maps = fr.valcombe.mc.ValcombeMod.maps();
+				var shared = maps.exportMap("village-test");
+				shared.addProperty("nom", "Village importé");
+				String said = maps.importMap(shared);
+				boolean beside = maps.exists("village-test-2") && said.contains("village-test-2");
+				boolean kept = maps.list().stream().anyMatch(m -> m.id.equals("village-test") && m.nom.equals("Village de test"));
+				if (maps.exists("village-test-2")) {
+					maps.delete("village-test-2");
+				}
+				return beside && kept;
+			}), "carte importée sous un nouvel identifiant, l'originale gardée");
 			send(ctx, "vc carte generer 8 petite monastere oui");
 			ctx.setScreen(() -> null);
 			ctx.waitTicks(20);

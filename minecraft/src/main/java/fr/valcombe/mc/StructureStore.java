@@ -591,9 +591,11 @@ public final class StructureStore {
 		d.ancre = ancre == null ? null : new int[] {ancre.getX(), ancre.getY(), ancre.getZ()};
 		checked(d);
 		try {
-			Files.createDirectories(dir);
-			NbtIo.writeCompressed(clip.toStructure(), dir.resolve(id + ".nbt"));
-			Files.writeString(dir.resolve(id + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			// Les blocs d'abord, la fiche ensuite, chacun remplacé d'un coup : une fiche n'est lue que si ses blocs sont là.
+			java.io.ByteArrayOutputStream blocks = new java.io.ByteArrayOutputStream();
+			NbtIo.writeCompressed(clip.toStructure(), blocks);
+			SafeFile.replace(dir.resolve(id + ".nbt"), blocks.toByteArray());
+			SafeFile.replace(dir.resolve(id + ".json"), GSON.toJson(d));
 		} catch (IOException e) {
 			throw new GameException("Enregistrement impossible : " + e.getMessage());
 		}
@@ -645,10 +647,8 @@ public final class StructureStore {
 		try {
 			Files.createDirectories(in);
 			// Les blocs d'abord, la fiche ensuite : une fiche n'est lue que si ses blocs sont là.
-			Path tmp = in.resolve(d.id + ".nbt.tmp");
-			Files.write(tmp, nbt);
-			Files.move(tmp, in.resolve(d.id + ".nbt"), StandardCopyOption.REPLACE_EXISTING);
-			Files.writeString(in.resolve(d.id + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			SafeFile.replace(in.resolve(d.id + ".nbt"), nbt);
+			SafeFile.replace(in.resolve(d.id + ".json"), GSON.toJson(d));
 		} catch (IOException e) {
 			throw new GameException("Enregistrement impossible : " + e.getMessage());
 		}
@@ -744,7 +744,7 @@ public final class StructureStore {
 
 	private void writeDef(Def d) {
 		try {
-			Files.writeString(dir.resolve(d.id + ".json"), GSON.toJson(d), StandardCharsets.UTF_8);
+			SafeFile.replace(dir.resolve(d.id + ".json"), GSON.toJson(d));
 		} catch (IOException e) {
 			throw new GameException("Enregistrement impossible : " + e.getMessage());
 		}
@@ -1022,7 +1022,16 @@ public final class StructureStore {
 	 * le catalogue ne contient ni bloc hors de ses dimensions, ni entité, ni commande cachée.
 	 */
 	public String importStructure(JsonObject o) {
-		Def d = checked(GSON.fromJson(o, Def.class));
+		Def d;
+		try {
+			d = GSON.fromJson(o, Def.class);
+		} catch (RuntimeException e) {
+			throw new GameException("Une structure du fichier est illisible.");
+		}
+		if (d == null) {
+			throw new GameException("Une structure du fichier est vide.");
+		}
+		d = checked(d);
 		if (!o.has("structure")) {
 			throw new GameException("Structure « " + d.nom + " » sans blocs.");
 		}
@@ -1043,7 +1052,13 @@ public final class StructureStore {
 		}
 		d.taille = new int[] {clip.width, clip.height, clip.length};
 		checked(d); // l'ancre est jugée sur la taille réelle, pas sur celle que la fiche annonçait
+		// Une structure de même identifiant (fournie ou rangée) n'est jamais remplacée : celle du fichier arrive à côté.
+		String asked = d.id;
+		String root = d.id.length() > 26 ? d.id.substring(0, 26).replaceAll("-+$", "") : d.id;
+		for (int n = 2; exists(d.id); n++) {
+			d.id = root + "-" + n;
+		}
 		save(d.id, d.nom, clip, new BlockPos(d.ancre[0], d.ancre[1], d.ancre[2]), d.repere);
-		return d.nom;
+		return asked.equals(d.id) ? d.nom : d.nom + " » sous « " + d.id;
 	}
 }

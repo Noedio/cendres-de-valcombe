@@ -2923,8 +2923,10 @@ public final class Session {
 			if (ready && voteNom == null) {
 				try {
 					startNight();
-				} catch (GameException ignored) {
-					// la nuit est déjà tombée, ou ne peut pas encore tomber
+				} catch (GameException e) {
+					// Personne ne la fera tomber à la main en mode automatique : le village sait pourquoi elle attend.
+					announce("La nuit ne peut pas tomber d'elle-même : " + e.getMessage()
+						+ " Un meneur de la table peut la lancer avec /vc nuit.");
 				}
 			}
 		});
@@ -3876,7 +3878,14 @@ public final class Session {
 	// ------------------------------------------------------------------
 	// Sauvegarde automatique
 	// ------------------------------------------------------------------
+	/**
+	 * Numéro de format de la fiche de partie, à augmenter quand un champ change de sens. Une fiche sans numéro (0.14.0 et
+	 * avant) se lit comme le format 1 ; une fiche d'un format plus récent est refusée sans rien toucher.
+	 */
+	static final int SAVE_FORMAT = 1;
+
 	private static final class SaveData {
+		int format;
 		String mode;
 		String storyteller;
 		List<String> lobby;
@@ -3925,6 +3934,7 @@ public final class Session {
 			return;
 		}
 		SaveData d = new SaveData();
+		d.format = SAVE_FORMAT;
 		d.mode = mode.name();
 		d.storyteller = storyteller;
 		d.lobby = List.copyOf(lobby);
@@ -3958,26 +3968,78 @@ public final class Session {
 		host.persist(GSON.toJson(d));
 	}
 
-	/** Reprend une partie enregistrée (après un redémarrage du serveur). */
+	/**
+	 * Reprend une partie enregistrée (après un redémarrage du serveur). Tout ou rien : la fiche est d'abord lue en entier ;
+	 * si elle est illisible (format plus récent, rôle disparu, état abîmé), une IllegalArgumentException part avant que la
+	 * table, le monde ou l'horloge n'aient été touchés, et l'appelant peut essayer la copie de secours.
+	 */
 	public String restore(String json) {
-		SaveData d = GSON.fromJson(json, SaveData.class);
-		mode = Mode.valueOf(d.mode);
+		SaveData d;
+		try {
+			d = GSON.fromJson(json, SaveData.class);
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("fiche de partie illisible", e);
+		}
+		if (d == null || d.settings == null || d.mode == null) {
+			throw new IllegalArgumentException("fiche de partie incomplète");
+		}
+		if (d.format > SAVE_FORMAT) {
+			throw new IllegalArgumentException("fiche écrite par une version plus récente de Valcombe (format " + d.format + ")");
+		}
+		Mode restoredMode;
+		try {
+			restoredMode = Mode.valueOf(d.mode);
+		} catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("mode de partie inconnu : " + d.mode, e);
+		}
+		// Un rôle du script qui n'existe plus (rôle créé supprimé depuis) est seulement retiré du script ; un rôle tenu
+		// par un joueur, lui, rend la fiche illisible (voir Game.fromJson).
+		java.util.EnumSet<Role> restoredScript = java.util.EnumSet.noneOf(Role.class);
+		if (d.script != null) {
+			for (String name : d.script) {
+				Role r = roleNamed(name);
+				if (r != null) {
+					restoredScript.add(r);
+				}
+			}
+		}
+		HumanDecisions.Policy restoredPolicy = policies.misregister;
+		if (d.misregister != null) {
+			try {
+				restoredPolicy = HumanDecisions.Policy.valueOf(d.misregister);
+			} catch (IllegalArgumentException e) {
+				// réglage disparu : on garde celui par défaut
+			}
+		}
+		Game restoredGame = Game.fromJson(d.game, rng);
+
+		// La fiche est lisible : on l'applique d'un bloc.
+		mode = restoredMode;
 		storyteller = d.storyteller;
 		lobby.clear();
-		lobby.addAll(d.lobby);
+		if (d.lobby != null) {
+			lobby.addAll(d.lobby);
+		}
 		bots.clear();
-		bots.addAll(d.bots);
+		if (d.bots != null) {
+			bots.addAll(d.bots);
+		}
 		notes.clear();
-		notes.putAll(d.notes);
+		if (d.notes != null) {
+			notes.putAll(d.notes);
+		}
 		social.claims.clear();
 		social.talks.clear();
 		social.talkInvites.clear();
 		reminders.clear();
 		if (d.reminders != null) {
-			d.reminders.forEach((k, v) -> reminders.put(k, new ArrayList<>(v)));
+			d.reminders.forEach((k, v) -> {
+				if (k != null && v != null) {
+					reminders.put(k, new ArrayList<>(v));
+				}
+			});
 		}
-		script = java.util.EnumSet.noneOf(Role.class);
-		d.script.forEach(r -> script.add(Role.valueOf(r)));
+		script = restoredScript;
 		scriptName = d.scriptName;
 		settings.nightFreeze = d.settings.nightFreeze;
 		settings.nightDark = d.settings.nightDark;
@@ -4032,11 +4094,11 @@ public final class Session {
 		if (d.standIns != null) {
 			standIns.addAll(d.standIns);
 		}
-		policies.misregister = HumanDecisions.Policy.valueOf(d.misregister);
+		policies.misregister = restoredPolicy;
 		policies.mayorTarget = d.mayorTarget;
 		policies.successor = d.successor;
 		nominationsOpen = d.nominationsOpen;
-		game = Game.fromJson(d.game, rng);
+		game = restoredGame;
 		if (mode == Mode.HUMAIN) {
 			game.decide = policies;
 		}
@@ -4061,6 +4123,19 @@ public final class Session {
 		}
 		resumeTimers(d);
 		return "";
+	}
+
+	/** Le rôle de ce nom s'il existe encore (emplacement de rôle créé occupé compris), sinon null. */
+	private static Role roleNamed(String name) {
+		if (name == null) {
+			return null;
+		}
+		try {
+			Role r = Role.valueOf(name);
+			return r.active ? r : null;
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
 	}
 
 	/**

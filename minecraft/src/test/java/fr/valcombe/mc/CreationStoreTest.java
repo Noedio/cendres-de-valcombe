@@ -1,5 +1,6 @@
 package fr.valcombe.mc;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -162,6 +163,37 @@ class CreationStoreTest {
 		assertTrue(again.scenarios().stream().noneMatch(x -> x.id.equals("table")));
 		assertNotNull(Role.parse("passeur"));
 		assertThrows(GameException.class, () -> store2.importPack("{\"format\":\"autre\"}"));
+	}
+
+	@Test
+	void paquetAbimeImporteCeQuiEstLisible() throws Exception {
+		CreationStore store = new CreationStore(tmp, session());
+		store.load();
+		store.saveRole(role("passeur", "CITADIN", "voisins", "fin"));
+		com.google.gson.JsonObject pack = com.google.gson.JsonParser.parseString(
+			store.exportPack(List.of("passeur"), List.of(), List.of())).getAsJsonObject();
+		// Un rôle dont le nom est un objet, un rôle vide, un scénario illisible, des cartes qui ne sont pas une liste
+		pack.getAsJsonArray("roles").add(com.google.gson.JsonParser.parseString("{\"id\":\"casse\",\"nom\":{\"x\":1}}"));
+		pack.getAsJsonArray("roles").add(com.google.gson.JsonNull.INSTANCE);
+		com.google.gson.JsonArray scenarios = new com.google.gson.JsonArray();
+		scenarios.add(com.google.gson.JsonParser.parseString("{\"id\":\"s\",\"roles\":42}"));
+		pack.add("scenarios", scenarios);
+		pack.addProperty("cartes", "pas une liste");
+		pack.add("groupes", com.google.gson.JsonParser.parseString("{\"Bizarre\":42}"));
+		Role.defineCustom(List.of());
+		CreationStore store2 = new CreationStore(tmp.resolve("autre"), session());
+		store2.load();
+		String result = assertDoesNotThrow(() -> store2.importPack(pack.toString()));
+		assertTrue(result.contains("rôle « Le passeur »"), "le rôle lisible est importé : " + result);
+		assertTrue(result.contains("Refusé") && result.contains("casse"), "le rôle abîmé est refusé et nommé : " + result);
+		assertNotNull(Role.parse("passeur"));
+		// Relu depuis le disque : le rôle importé est entier, aucun fichier temporaire ne traîne
+		CreationStore reread = new CreationStore(tmp.resolve("autre"), session());
+		reread.load();
+		assertTrue(reread.roles().stream().anyMatch(r -> r.id.equals("passeur")));
+		try (var files = Files.walk(tmp.resolve("autre"))) {
+			assertTrue(files.noneMatch(f -> f.toString().endsWith(".tmp")), "pas de fichier temporaire laissé");
+		}
 	}
 
 	@Test

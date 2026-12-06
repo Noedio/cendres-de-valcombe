@@ -410,7 +410,23 @@ public final class Games implements WorldManager.Listener {
 			try {
 				session.restore(saved);
 			} catch (RuntimeException ex) {
-				LOG.error("Sauvegarde de la partie « " + e.id() + " » illisible : ignorée", ex);
+				// La reprise est tout ou rien (voir Session.restore) : on essaie la copie de secours, puis on met la fiche
+				// de côté plutôt que de la retenter, en vain, à chaque démarrage.
+				LOG.error("Sauvegarde de la partie « " + e.id() + " » illisible", ex);
+				String backup = host.backupSave(saved);
+				boolean resumed = false;
+				if (backup != null) {
+					try {
+						session.restore(backup);
+						resumed = true;
+						LOG.warn("Partie « {} » reprise depuis sa copie de secours (un moment plus tôt).", e.id());
+					} catch (RuntimeException ex2) {
+						LOG.error("Copie de secours de la partie « " + e.id() + " » illisible aussi", ex2);
+					}
+				}
+				if (!resumed) {
+					host.unreadableSave(ex.getMessage() == null ? "fiche abîmée" : ex.getMessage());
+				}
 			}
 		}
 		host.resumeRestore(); // carte laissée en l'état par un arrêt en pleine partie ou en pleine remise en état

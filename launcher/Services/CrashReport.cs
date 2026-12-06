@@ -45,6 +45,8 @@ public static class CrashReport
         }
         // Réglages du launcher (aucun secret : le jeton Microsoft est dans un autre fichier, chiffré)
         added += Add(archive, Paths.ConfigFile, "launcher.json");
+        added += Add(archive, LogFile + ".1", "launcher.1.log");
+        added += Add(archive, LogFile, "launcher.log");
         var info = archive.CreateEntry("systeme.txt");
         using (var w = new StreamWriter(info.Open()))
         {
@@ -68,6 +70,36 @@ public static class CrashReport
         using var dst = archive.CreateEntry(name, CompressionLevel.Optimal).Open();
         src.CopyTo(dst);
         return 1;
+    }
+
+    /// <summary>Journal du launcher, à côté de ses réglages (joint au rapport de plantage).</summary>
+    public static string LogFile => Path.Combine(Paths.DataDir, "launcher.log");
+
+    private static readonly object LogLock = new();
+
+    /// <summary>
+    /// Ajoute une ligne datée au journal du launcher. Au-delà d'un mégaoctet, le journal passe en « .1 » et un
+    /// nouveau commence. N'échoue jamais : un journal qui ne s'écrit pas ne doit rien casser.
+    /// </summary>
+    public static void Log(string text)
+    {
+        try
+        {
+            lock (LogLock)
+            {
+                Directory.CreateDirectory(Paths.DataDir);
+                var file = new FileInfo(LogFile);
+                if (file.Exists && file.Length > 1_000_000)
+                {
+                    File.Move(LogFile, LogFile + ".1", overwrite: true);
+                }
+                File.AppendAllText(LogFile, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}{Environment.NewLine}");
+            }
+        }
+        catch (Exception)
+        {
+            // rien : journal indisponible
+        }
     }
 
     /// <summary>Montre l'archive dans l'Explorateur.</summary>

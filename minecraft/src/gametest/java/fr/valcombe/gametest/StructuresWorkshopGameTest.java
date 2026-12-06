@@ -350,5 +350,14 @@ public class StructuresWorkshopGameTest implements FabricClientGameTest {
 		// Ménage : le monde du village d'essai.
 		server.runOnServer(s -> ValcombeMod.worlds().delete(trial));
 		check(waitFor(ctx, world, 600, s -> ValcombeMod.worlds().find(trial) == null && !ValcombeMod.worlds().busy(trial)), "village d'essai supprimé");
+		// Et l'atelier structures lui-même : la liste des mondes est commune à tous les tests (dossier config), un atelier
+		// resté ouvert sans ses parcelles suivrait les tests suivants dans leurs mondes neufs.
+		String shop = server.computeOnServer(s -> ValcombeMod.structureWorkshop().entry() == null ? null
+			: ValcombeMod.structureWorkshop().entry().id());
+		if (shop != null) {
+			server.runOnServer(s -> ValcombeMod.worlds().delete(shop));
+			check(waitFor(ctx, world, 600, s -> ValcombeMod.worlds().find(shop) == null && !ValcombeMod.worlds().busy(shop)),
+				"atelier structures supprimé");
+		}
 	}
 }

@@ -97,6 +97,27 @@ def sha1(path):
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
+def exe_version(exe):
+    """Version de fichier de l'exe (« 0.14.0 »), lue par Windows ; None hors de Windows ou si illisible."""
+    if sys.platform != "win32":
+        return None
+    import subprocess
+    try:
+        out = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "(Get-Item -LiteralPath '" + str(exe).replace("'", "''") + "').VersionInfo.FileVersion"],
+            capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not out:
+        return None
+    parts = out.split(".")
+    # 0.14.0.0 : le quatrième nombre n'est pas écrit dans le csproj.
+    while len(parts) > 3 and parts[-1] == "0":
+        parts.pop()
+    return ".".join(parts)
+
+
 def main():
     p = props()
     mc = p["minecraft_version"]
@@ -196,6 +217,13 @@ def main():
     csproj = (ROOT.parent / "launcher" / "ValcombeLauncher.csproj").read_text(encoding="utf-8")
     if launcher_exe.exists():
         launcher_version = csproj.split("<Version>")[1].split("</Version>")[0]
+        built = exe_version(launcher_exe)
+        if built is None:
+            print("ATTENTION : version de l'exe du launcher illisible, la concordance avec le csproj n'est pas vérifiée.")
+        elif built != launcher_version:
+            # Un exe d'une autre version annoncé comme celle du csproj : chaque joueur le retéléchargerait sans fin.
+            raise SystemExit(f"L'exe publié du launcher est en version {built}, le csproj annonce {launcher_version} : "
+                             "relancez la publication du launcher (dotnet publish) avant de faire la version.")
         manifest["launcher"] = {
             "version": launcher_version,
             "filename": launcher_exe.name,

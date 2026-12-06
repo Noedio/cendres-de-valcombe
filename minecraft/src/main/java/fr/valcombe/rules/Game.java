@@ -137,8 +137,38 @@ public final class Game {
 		return GSON.toJson(this);
 	}
 
+	/**
+	 * Relit une partie enregistrée. Refuse (IllegalArgumentException) une fiche abîmée ou dont un siège n'a plus de rôle
+	 * connu : Gson mettrait null à la place d'un rôle renommé ou supprimé depuis, et la partie planterait plus tard, en
+	 * pleine nuit. Une fausse piste qui a disparu est seulement retirée.
+	 */
 	public static Game fromJson(String json, Rng rng) {
-		Game g = GSON.fromJson(json, Game.class);
+		Game g;
+		try {
+			g = GSON.fromJson(json, Game.class);
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("état de la partie illisible", e);
+		}
+		if (g == null || g.phase == null || g.seats == null) {
+			throw new IllegalArgumentException("état de la partie vide");
+		}
+		for (Seat s : g.seats) {
+			if (s == null || s.name == null) {
+				throw new IllegalArgumentException("siège sans joueur");
+			}
+			if (g.phase != Phase.SETUP && (s.role == null || !s.role.active)) {
+				throw new IllegalArgumentException("le rôle de " + s.name + " n'existe plus");
+			}
+			if (s.believed == null) {
+				s.believed = s.role;
+			} else if (!s.believed.active) {
+				// Lui donner son vrai rôle comme rôle cru révélerait un Somnambule : la fiche est refusée.
+				throw new IllegalArgumentException("le rôle que croit tenir " + s.name + " n'existe plus");
+			}
+		}
+		if (g.bluffs != null && g.bluffs.stream().anyMatch(r -> r == null || !r.active)) {
+			g.bluffs = g.bluffs.stream().filter(r -> r != null && r.active).toList();
+		}
 		g.rng = rng;
 		g.decide = new AutoDecisions();
 		return g;

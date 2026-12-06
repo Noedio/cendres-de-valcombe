@@ -187,7 +187,7 @@ public final class MapVersions {
 			meta.addProperty("trones", def.has("sieges") && def.get("sieges").isJsonArray() ? def.getAsJsonArray("sieges").size() : 0);
 			meta.addProperty("maisons", def.has("logis") && def.get("logis").isJsonArray() ? def.getAsJsonArray("logis").size() : 0);
 			meta.addProperty("salle", def.has("convocation") && def.get("convocation").isJsonArray());
-			Files.writeString(to.resolve("version.json"), GSON.toJson(meta), StandardCharsets.UTF_8);
+			SafeFile.replace(to.resolve("version.json"), GSON.toJson(meta));
 		} catch (IOException | RuntimeException e) {
 			deleteTree(to);
 			throw new GameException("Version de la carte non gardée : " + e.getMessage());
