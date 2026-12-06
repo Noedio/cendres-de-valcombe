@@ -8,7 +8,9 @@ Chaque joueur a besoin d'un compte Minecraft Java officiel (achat du jeu ou Game
    - **Modrinth App** : https://modrinth.com/app
    - ou **Prism Launcher** : https://prismlauncher.org
 2. Connectez votre compte Microsoft dans le launcher.
-3. Importez le fichier `Valcombe-<version>.mrpack` envoyé par l'hôte :
+3. Importez le modpack, toujours à jour à ce lien permanent :
+   https://github.com/Noedio/cendres-de-valcombe/releases/latest/download/Valcombe.mrpack
+   (ou le fichier `Valcombe-<version>.mrpack` envoyé par l'hôte) :
    - Modrinth App : bouton « + » puis « Importer » ;
    - Prism Launcher : « Ajouter une instance », puis « Importer ».
 
@@ -50,7 +52,8 @@ Le launcher n'est pas signé numériquement (un certificat de signature coûte p
 2. vérifiez que l'application s'appelle bien `ValcombeLauncher.exe` ;
 3. cliquez sur **Exécuter quand même**.
 
-Windows ne le redemande plus ensuite, et les mises à jour automatiques du launcher ne le redéclenchent pas. Téléchargez le launcher uniquement depuis la page des versions du dépôt GitHub.
+Windows ne le redemande plus ensuite, et les mises à jour automatiques du launcher ne le redéclenchent pas. Téléchargez le launcher uniquement depuis le dépôt GitHub ; ce lien permanent donne toujours la dernière version :
+https://github.com/Noedio/cendres-de-valcombe/releases/latest/download/ValcombeLauncher.exe
 
 ## Pour l'hôte (serveur)
 

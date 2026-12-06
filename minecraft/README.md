@@ -39,6 +39,7 @@ Il faut Java 25.
 | `python tools/make_assets.py`, puis `make_models.py` et `make_tools.py` | Régénèrent les textures en 128 px (moteur de dessin `tools/dessin.py`, sans dépendance) ; `make_assets.py --cadres` redessine aussi le parchemin, le cadre et les boutons |
 | `python tools/make_ui.py` | Régénère les textures d'interface haute résolution et les polices déclarées (`--polices` : retélécharge les polices libres) |
 | `python tools/make_modpack.py` | Fabrique `dist/Valcombe-<version>.mrpack` et `dist/serveur-valcombe/` |
+| `python ../tools/publier.py X.Y.Z` | Publie une version en une commande (voir `launcher/README.md`) |
 
 ## Commandes `/vc`
 

@@ -245,8 +245,31 @@ public sealed class LocalServer
             await Http.DownloadTrustedAsync(Releases.Resolve(release, mod), target, mod.Sha512,
                 new Progress<double>(p => progress.Report(($"Serveur : {mod.Name}…", (index + p) / mods.Count))), ct);
         }
+        File.WriteAllText(VersionFile, release.Tag);
         progress.Report(("Serveur installé.", 1));
         return java.JavaExe;
+    }
+
+    /// <summary>Version de Valcombe installée la dernière fois (son étiquette, « v0.15.0 ») ; écrite par InstallAsync.</summary>
+    private static string VersionFile => Path.Combine(Dir, "valcombe-version.txt");
+
+    /// <summary>
+    /// La version de Valcombe que ce serveur a installée à son dernier démarrage, ou null si inconnue (serveur
+    /// installé par un launcher plus ancien). Le serveur se met à jour à chaque démarrage depuis le launcher.
+    /// </summary>
+    public static string? InstalledTag
+    {
+        get
+        {
+            try
+            {
+                return File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : null;
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
     }
 
     /// <summary>

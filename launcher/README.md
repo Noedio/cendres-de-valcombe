@@ -44,17 +44,30 @@ Pour vérifier l'interface sans rien télécharger, `ValcombeLauncher.exe --capt
 
 ## Publier une version
 
-1. Le numéro du jeu est `version` dans `minecraft/gradle.properties`, celui du launcher `<Version>` dans `ValcombeLauncher.csproj` (il ne change que si le launcher a changé), et la nouvelle de l'accueil s'ajoute en tête de `minecraft/news.json`.
-2. Dans `launcher/` : `dotnet publish -c Release -o publish`. `make_modpack.py` annonce le launcher de `publish/ValcombeLauncher.exe` (son numéro et son empreinte) dans le manifeste : publiez-le avant.
-3. Dans `minecraft/` :
+Une seule commande, depuis la racine du dépôt :
 
-   ```bash
-   ./gradlew build
-   python tools/make_modpack.py --serveur=adresse:port
-   ```
+```bash
+python tools/publier.py X.Y.Z            # fabrique, vérifie, puis demande « oui » avant de publier
+python tools/publier.py X.Y.Z --essai    # fabrique et vérifie seulement, rien ne part
+python tools/publier.py X.Y.Z --tests    # lance aussi les tests du mod
+```
 
-4. Créez une version (« release ») `vX.Y.Z` sur le dépôt GitHub et joignez-y `dist/valcombe-pack.json`, `dist/valcombe-<version>.jar`, `dist/Valcombe-<version>.mrpack` et `launcher/publish/ValcombeLauncher.exe`. Le texte de la version reprend les notes (`NOTES-<version>.md` à la racine, quand il y en a).
-5. Les nouvelles viennent de `minecraft/news.json` et du texte de la version GitHub.
+Il faut d'abord écrire les notes `NOTES-X.Y.Z.md` à la racine (titre « # Valcombe X.Y.Z : ... », puis un paragraphe). Le script pose les numéros (`version` du mod, `<Version>` du launcher seulement si `launcher/` a changé depuis la version précédente), ajoute la nouvelle en tête de `minecraft/news.json`, compile le launcher et le mod, fabrique le modpack, **signe** le manifeste, puis commite, étiquette, pousse et crée la version GitHub avec tous ses fichiers. L'adresse du serveur officiel annoncée aux joueurs est `server_address` dans `minecraft/gradle.properties`.
+
+### La clé de signature
+
+Le launcher n'accepte une mise à jour que si son manifeste est signé par votre clé privée. Elle se crée une seule fois :
+
+```bash
+dotnet run --project tools/signer -- cle
+```
+
+Elle est rangée dans `%APPDATA%\Valcombe\publication\cle-privee.pem` (ou là où pointe la variable `VALCOMBE_CLE_PUBLICATION`), jamais dans le dépôt. **Gardez-en une copie** hors de ce PC (clé USB, coffre de mots de passe) : sans elle, plus aucune mise à jour ne peut être publiée pour les launchers déjà installés. La clé publique correspondante est dans `Services/UpdateSignature.cs`.
+
+### Liens permanents
+
+- Modpack : https://github.com/Noedio/cendres-de-valcombe/releases/latest/download/Valcombe.mrpack
+- Launcher : https://github.com/Noedio/cendres-de-valcombe/releases/latest/download/ValcombeLauncher.exe
 
 Les launchers de vos amis voient la nouvelle version au démarrage : ils se mettent à jour eux-mêmes si le launcher annoncé est plus récent, et mettent le jeu à jour aussitôt.
 

@@ -1123,7 +1123,7 @@ public partial class MainWindow
         var managed = Managed;
         if (managed == null)
         {
-            SrvUpdateButton.Visibility = Visibility.Collapsed;
+            SrvRenderLocalUpdate(st);
             return;
         }
         // La version installée et l'état du service, lus par SSH : une fois par connexion, et de nouveau quand
@@ -1224,8 +1224,70 @@ public partial class MainWindow
         _srvStopping = "";
     }
 
+    /// <summary>
+    /// Serveur de ce PC : il se met à jour à chaque démarrage depuis le launcher, mais « Redémarrer » le relance tel
+    /// quel. Quand il tourne avec une version plus ancienne que la dernière publiée, la page propose de l'arrêter,
+    /// de le mettre à jour et de le relancer d'un clic.
+    /// </summary>
+    private void SrvRenderLocalUpdate(AdminState? st)
+    {
+        string? installed = LocalServer.InstalledTag;
+        var latest = _release;
+        bool outdated = IsLocalTarget && _server.Current == LocalServer.State.Running && latest != null && installed != null
+            && VpsSetup.Normalize(installed) != VpsSetup.Normalize(latest.Tag);
+        SrvUpdateButton.Visibility = outdated || _srvUpdating ? Visibility.Visible : Visibility.Collapsed;
+        SrvUpdateButton.IsEnabled = !_srvUpdating;
+        SrvUpdateText.Text = _srvUpdating ? "Mise à jour…" : "Mettre à jour et redémarrer (" + latest?.Tag + ")";
+        SrvUpdateButton.ToolTip = outdated ? $"Installée : {installed}. Publiée : {latest!.Tag}." : null;
+        if (outdated && st != null)
+        {
+            SrvDetail.Text += $" · {latest!.Tag} est publiée";
+        }
+    }
+
+    /// <summary>Serveur de ce PC : arrêt propre, mise à jour vers la dernière version publiée, relance.</summary>
+    private async Task SrvUpdateLocalAsync()
+    {
+        int players = ConnectedPlayers;
+        if (MessageBox.Show(this, $"Mettre le serveur de ce PC à jour vers Valcombe {_release?.Tag} ?\n\n"
+                + "Il s'arrête proprement (la partie en cours est enregistrée et reprend après), se met à jour, puis redémarre. "
+                + (players > 0 ? $"{players} joueur(s) connecté(s) seront déconnectés une à deux minutes." : ""),
+                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+        {
+            return;
+        }
+        _srvUpdating = true;
+        SrvRender();
+        try
+        {
+            SetStatus("Arrêt du serveur pour sa mise à jour…", 0);
+            await _server.StopAsync();
+            if (await StartServerAsync())
+            {
+                SetStatus($"Serveur mis à jour vers {_release?.Tag} : il redémarre.", 1);
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Mise à jour du serveur impossible : " + ex.Message, 0);
+        }
+        finally
+        {
+            _srvUpdating = false;
+            SrvRender();
+        }
+    }
+
     private async void SrvUpdate(object sender, RoutedEventArgs e)
     {
+        if (IsLocalTarget)
+        {
+            if (!_srvUpdating)
+            {
+                await SrvUpdateLocalAsync();
+            }
+            return;
+        }
         var managed = Managed;
         if (managed == null || _srvUpdating)
         {

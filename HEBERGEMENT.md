@@ -228,7 +228,7 @@ Le serveur doit avoir la même version du mod que les joueurs. Chaque partie en 
 - **Serveur loué installé par le launcher** : page Serveur, bouton **Mettre à jour (vX)** (voir « Ensuite », plus haut).
 - **Serveur de votre PC** : il se met à jour à chaque démarrage depuis le launcher : arrêtez-le, puis démarrez-le (page Héberger ou Serveur). « Redémarrer » le relance tel quel, sans mise à jour.
 - **À la main** :
-  1. Récupérez les mods de la nouvelle version : les fichiers joints à la version GitHub, ou, depuis les sources, `./gradlew build` puis `python tools/make_modpack.py --serveur=adresse-du-vps` (dossier `dist/serveur-valcombe/mods/`).
+  1. Récupérez les mods de la nouvelle version : les fichiers joints à la version GitHub, ou, depuis les sources, `./gradlew build` puis `python tools/make_modpack.py` (dossier `dist/serveur-valcombe/mods/`).
   2. Envoyez le nouveau dossier `mods/` sur le VPS (remplacez les anciens fichiers, sans en laisser deux versions), puis `sudo systemctl restart valcombe`.
 
 ### Passer à la 0.14
@@ -290,7 +290,7 @@ Laissez cette fenêtre ouverte, tapez `/vc atelier` dans le jeu, puis ouvrez dan
 ### Annoncer l'adresse du serveur aux launchers
 
 - Le plus simple : chaque joueur ajoute le serveur dans le launcher (Réglages › Serveurs enregistrés), puis le choisit sur l'accueil.
-- Pour tout le monde d'un coup : fabriquez la version avec `python tools/make_modpack.py --serveur=adresse-du-vps` ; après la publication, les launchers proposent cette adresse d'office (« Serveur de la version publiée »).
+- Pour tout le monde d'un coup : écrivez l'adresse une fois pour toutes dans `minecraft/gradle.properties` (`server_address=adresse-du-vps`). Chaque version publiée l'emporte, et les launchers la proposent d'office (« Serveur de la version publiée »). `--serveur=...` la remplace le temps d'une fabrication.
 - `/vc soiree vendredi 21 h` annonce la prochaine soirée : elle s'affiche dans la liste des serveurs de Minecraft et sur l'accueil du launcher.
 
 ### Compte rendu sur Discord

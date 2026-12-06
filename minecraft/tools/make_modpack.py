@@ -181,14 +181,22 @@ def main():
     with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("modrinth.index.json", json.dumps(index, indent=2, ensure_ascii=False))
         z.write(jar, f"overrides/mods/{jar.name}")
-    print(f"Modpack : {pack}")
+    # Copie à nom fixe : https://github.com/<dépôt>/releases/latest/download/Valcombe.mrpack mène toujours à la dernière.
+    shutil.copy2(pack, DIST / "Valcombe.mrpack")
+    print(f"Modpack : {pack} (et Valcombe.mrpack, à nom fixe)")
 
     # --- Manifeste lu par le launcher Valcombe (joint à la version GitHub) --
     news_file = ROOT / "news.json"
     news = json.loads(news_file.read_text(encoding="utf-8")) if news_file.exists() else []
-    server = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--serveur=")), "")
+    # Adresse du serveur officiel : celle du dépôt (gradle.properties), sauf --serveur=... le temps d'une fabrication.
+    server = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--serveur=")), p.get("server_address", ""))
+    print(f"Serveur annoncé : {server or '(aucun : chaque joueur saisit le sien)'}")
+    # Notes de la version (NOTES-x.y.z.md à la racine du dépôt) : le launcher les affiche sans passer par l'API GitHub.
+    notes_file = ROOT.parent / f"NOTES-{version}.md"
     manifest = {
         "version": version,
+        "tag": f"v{version}",
+        "notes": notes_file.read_text(encoding="utf-8") if notes_file.exists() else "",
         "minecraft": mc,
         "loader": p["loader_version"],
         "server": server,
@@ -234,7 +242,8 @@ def main():
     (DIST / "valcombe-pack.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     shutil.copy2(jar, DIST / jar.name)
     print(f"Manifeste du launcher : {DIST / 'valcombe-pack.json'}")
-    print(f"À joindre à la version GitHub : valcombe-pack.json, {jar.name}, {pack.name}")
+    print(f"À joindre à la version GitHub : valcombe-pack.json (et sa signature .sig), {jar.name}, {pack.name}, "
+          "Valcombe.mrpack (tools/publier.py le fait)")
 
     # --- Dossier serveur ---------------------------------------------------
     server = DIST / "serveur-valcombe"
