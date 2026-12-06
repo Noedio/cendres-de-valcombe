@@ -49,6 +49,10 @@ public partial class MainWindow
     private DateTime _srvManagedAt = DateTime.MinValue;
     private bool _srvManagedReading;
     private bool _srvUpdating;
+    /// <summary>Dernière version publiée, relue pour la page Serveur (le launcher ne relit _release qu'au démarrage).</summary>
+    private Release? _srvLatest;
+    private DateTime _srvLatestAt = DateTime.MinValue;
+    private bool _srvLatestReading;
     private DateTime? _srvStartingSince;
     private DemoManagedConnection? _srvDemoManaged;
 
@@ -1232,7 +1236,12 @@ public partial class MainWindow
     private void SrvRenderLocalUpdate(AdminState? st)
     {
         string? installed = LocalServer.InstalledTag;
-        var latest = _release;
+        if (IsLocalTarget && _server.Current == LocalServer.State.Running && !_srvLatestReading
+            && DateTime.UtcNow - _srvLatestAt > TimeSpan.FromMinutes(10))
+        {
+            _ = SrvReadLatestAsync();
+        }
+        var latest = _srvLatest ?? _release;
         bool outdated = IsLocalTarget && _server.Current == LocalServer.State.Running && latest != null && installed != null
             && VpsSetup.Normalize(installed) != VpsSetup.Normalize(latest.Tag);
         SrvUpdateButton.Visibility = outdated || _srvUpdating ? Visibility.Visible : Visibility.Collapsed;
@@ -1242,6 +1251,26 @@ public partial class MainWindow
         if (outdated && st != null)
         {
             SrvDetail.Text += $" · {latest!.Tag} est publiée";
+        }
+    }
+
+    /// <summary>Relit la dernière version publiée (liens directs GitHub, sans limite d'API), au plus toutes les dix minutes.</summary>
+    private async Task SrvReadLatestAsync()
+    {
+        _srvLatestReading = true;
+        _srvLatestAt = DateTime.UtcNow;
+        try
+        {
+            _srvLatest = await Releases.LatestAsync(_config.Repository);
+            SrvRender();
+        }
+        catch (Exception ex)
+        {
+            CrashReport.Log("Page Serveur, dernière version : " + ex.Message);
+        }
+        finally
+        {
+            _srvLatestReading = false;
         }
     }
 
@@ -1260,8 +1289,16 @@ public partial class MainWindow
         SrvRender();
         try
         {
+            // La version à installer est relue maintenant : une publication faite launcher ouvert compte aussi.
+            _release = _srvLatest = await Releases.LatestAsync(_config.Repository);
+            _srvLatestAt = DateTime.UtcNow;
             SetStatus("Arrêt du serveur pour sa mise à jour…", 0);
             await _server.StopAsync();
+            if (!await _server.WaitStoppedAsync())
+            {
+                SetStatus("Le serveur ne s'est pas arrêté à temps (ou son port reste occupé) : réessayez dans un instant.", 0);
+                return;
+            }
             if (await StartServerAsync())
             {
                 SetStatus($"Serveur mis à jour vers {_release?.Tag} : il redémarre.", 1);

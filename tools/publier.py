@@ -47,12 +47,16 @@ def run(cmd, cwd=ROOT, capture=False, check=True):
     shown = " ".join(str(c) for c in cmd)
     if not capture:
         print(f"  > {shown}")
-    r = subprocess.run([str(c) for c in cmd], cwd=cwd, text=True, encoding="utf-8", errors="replace",
-                       capture_output=capture, shell=False)
+    try:
+        r = subprocess.run([str(c) for c in cmd], cwd=cwd, text=True, encoding="utf-8", errors="replace",
+                           capture_output=capture, shell=False)
+    except OSError as e:
+        stop(f"« {cmd[0]} » introuvable ou impossible à lancer ({e}). Est-il installé et dans le PATH ?")
     if check and r.returncode != 0:
         detail = (r.stderr or r.stdout or "").strip()[-1500:] if capture else ""
         stop(f"« {shown} » a échoué (code {r.returncode}). {detail}")
-    return (r.stdout or "").strip() if capture else r.returncode
+    # rstrip seulement : l'espace de tête compte dans « git status --porcelain » (« M chemin »).
+    return (r.stdout or "").rstrip() if capture else r.returncode
 
 
 def git(*args, check=True):
@@ -83,7 +87,6 @@ def version_key(tag):
 
 
 def previous_tag(version):
-    git("fetch", "--tags", "--quiet", "origin", check=False)
     tags = [t for t in git("tag", "--list", "v*").splitlines() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
     older = sorted((t for t in tags if version_key(t) < version_key(version)), key=version_key)
     return older[-1] if older else None
@@ -151,6 +154,8 @@ def main():
     notes_file = ROOT / f"NOTES-{version}.md"
     if not notes_file.exists():
         stop(f"écrivez d'abord {notes_file.name} à la racine du dépôt (c'est le seul texte à écrire).")
+    # Les étiquettes du dépôt GitHub d'abord : une version publiée depuis un autre PC compte aussi.
+    git("fetch", "--tags", "--quiet", "origin", check=False)
     if git("tag", "--list", tag):
         stop(f"l'étiquette {tag} existe déjà : cette version est publiée.")
     if not trial and subprocess.run(["gh", "auth", "status"], cwd=ROOT, capture_output=True).returncode != 0:
@@ -169,8 +174,9 @@ def main():
     prev = previous_tag(version)
     launcher_changed = True
     if prev:
-        launcher_changed = subprocess.run(["git", "diff", "--quiet", prev, "HEAD", "--", "launcher/"],
-                                          cwd=ROOT).returncode != 0
+        # Les .md du launcher (sa documentation) ne comptent pas : ils ne justifient pas 60 Mo à retélécharger.
+        launcher_changed = subprocess.run(["git", "diff", "--quiet", prev, "HEAD", "--", "launcher/",
+                                           ":(exclude)launcher/*.md"], cwd=ROOT).returncode != 0
     replace_in(PROPS, r"(\nversion=)[^\r\n]*(\r?\n)", version, "version=")
     if launcher_changed:
         replace_in(CSPROJ, r"(<Version>)[^<]*(</Version>)", version, "<Version>")
@@ -195,6 +201,13 @@ def main():
     manifest = DIST / "valcombe-pack.json"
     run(["dotnet", "run", "--project", "tools/signer", "--", "signer", manifest])
     run(["dotnet", "run", "--project", "tools/signer", "--", "verifier", manifest])
+    # La clé qui signe doit être celle que les launchers installés connaissent, sinon ils refuseront tous la version.
+    signing_key = run(["dotnet", "run", "--project", "tools/signer", "--", "publique"], capture=True).splitlines()[-1].strip()
+    known = re.search(r'PublicKey\s*=\s*"([^"]+)"', (LAUNCHER / "Services" / "UpdateSignature.cs").read_text(encoding="utf-8"))
+    if not known or known.group(1) != signing_key:
+        stop("la clé de publication de ce PC n'est pas celle que connaissent les launchers (Services/UpdateSignature.cs). "
+             "Reprenez la copie de sauvegarde de la clé privée : avec une autre clé, aucun launcher n'accepterait "
+             "la mise à jour.")
     files = [
         manifest,
         DIST / "valcombe-pack.json.sig",

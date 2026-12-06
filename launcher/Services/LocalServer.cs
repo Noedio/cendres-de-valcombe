@@ -557,6 +557,23 @@ public sealed class LocalServer
 
     private volatile bool _relaunchPending;
 
+    /// <summary>
+    /// Après un arrêt : attend que le serveur soit vraiment arrêté (un serveur tué après 40 s passe encore par
+    /// « Arrêt ») et que le système ait libéré son port, quinze secondes au plus. Vrai si l'on peut relancer.
+    /// </summary>
+    public async Task<bool> WaitStoppedAsync()
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            if (Current == State.Stopped && !PortBusy(Port))
+            {
+                return true;
+            }
+            await Task.Delay(500);
+        }
+        return Current == State.Stopped && !PortBusy(Port);
+    }
+
     private static bool PortBusy(int port)
     {
         try
