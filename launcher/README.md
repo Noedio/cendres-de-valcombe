@@ -62,7 +62,7 @@ Le launcher n'accepte une mise à jour que si son manifeste est signé par votre
 dotnet run --project tools/signer -- cle
 ```
 
-Elle est rangée dans `%APPDATA%\Valcombe\publication\cle-privee.pem` (ou là où pointe la variable `VALCOMBE_CLE_PUBLICATION`), jamais dans le dépôt. **Gardez-en une copie** hors de ce PC (clé USB, coffre de mots de passe) : sans elle, plus aucune mise à jour ne peut être publiée pour les launchers déjà installés. La clé publique correspondante est dans `Services/UpdateSignature.cs`.
+Elle est rangée dans `%USERPROFILE%\.valcombe\cle-privee.pem` (ou là où pointe la variable `VALCOMBE_CLE_PUBLICATION`), jamais dans le dépôt. **Gardez-en une copie** hors de ce PC (clé USB, coffre de mots de passe) : sans elle, plus aucune mise à jour ne peut être publiée pour les launchers déjà installés. La clé publique correspondante est dans `Services/UpdateSignature.cs`.
 
 ### Liens permanents
 

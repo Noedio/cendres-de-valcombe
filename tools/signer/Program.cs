@@ -13,7 +13,8 @@ using System.Text;
 //   dotnet run --project tools/signer -- signer <f>     écrit <f>.sig
 //   dotnet run --project tools/signer -- verifier <f>   vérifie <f>.sig avec la clé publique
 //
-// La clé privée vit hors du dépôt : %APPDATA%\Valcombe\publication\cle-privee.pem, ou le fichier désigné par la
+// La clé privée vit hors du dépôt : %USERPROFILE%\.valcombe\cle-privee.pem (pas dans %APPDATA%, que le Python du
+// Microsoft Store cache aux programmes qu'il lance), ou le fichier désigné par la
 // variable d'environnement VALCOMBE_CLE_PUBLICATION. Perdue, plus aucune mise à jour ne passe : gardez-en une copie.
 
 static string KeyFile()
@@ -23,7 +24,7 @@ static string KeyFile()
     {
         return env;
     }
-    return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Valcombe", "publication", "cle-privee.pem");
+    return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".valcombe", "cle-privee.pem");
 }
 
 static ECDsa LoadKey()
