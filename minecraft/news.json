@@ -1,5 +1,10 @@
 [
   {
+    "date": "7 déc. 2026",
+    "title": "Version 0.15.0 : des filets de sécurité et des mises à jour signées",
+    "text": "Rien ne change dans la façon de jouer : cette version rend le serveur, l'Atelier et le launcher plus solides, et les mises à jour plus sûres. Le serveur et les joueurs passent à la 0.15.0 ensemble ; le launcher se met à jour tout seul."
+  },
+  {
     "date": "6 déc. 2026",
     "title": "Version 0.14.1 : des filets de sécurité",
     "text": "Rien ne change dans la façon de jouer, mais tout est plus solide. Une partie dont la sauvegarde est abîmée reprend depuis la copie précédente au lieu de repartir de zéro, et l'hôte est prévenu. Les cartes, structures et paquets de l'Atelier s'enregistrent d'un coup, sans fichier à moitié écrit après une coupure ; un paquet abîmé importe ce qui est lisible, et une carte importée sous un nom déjà pris arrive à côté au lieu de remplacer l'autre. Sur la fiche d'un siège, Tuer, Ressusciter et Empoisonner demandent un second clic. Un incident pendant une partie ne bloque plus les votes ni les minuteurs, et le Conteur en est prévenu. Les invités WorldEdit ne peuvent plus figer le serveur avec un geste géant. Le launcher (0.14.1) garde l'ancienne version si sa mise à jour échoue, protège ses réglages et tient un journal joint au rapport de plantage."
