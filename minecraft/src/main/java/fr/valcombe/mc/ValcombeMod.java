@@ -376,7 +376,7 @@ public final class ValcombeMod implements ModInitializer {
 			state = (session.suspended() ? "Partie en suspens (" : "Partie en cours (") + session.game().size() + " joueurs)";
 		} else {
 			int n = session.lobby().size();
-			state = n == 0 ? "Salon ouvert" : n + " inscrit(s) au salon";
+			state = n == 0 ? "Salon ouvert" : fr.valcombe.rules.Accord.n(n, "inscrit", "inscrits") + " au salon";
 			if (session.scenario() != null) {
 				state += " · « " + session.scenario().nom + " »";
 			}
@@ -654,21 +654,34 @@ public final class ValcombeMod implements ModInitializer {
 			if (cmd.equals("vc") || cmd.startsWith("vc ")) {
 				ServerPlayer p = context.player();
 				Workshop w = workshop;
-				if (w == null || !Workshop.shows(cmd) || !Atelier.isOperator(p)) {
+				boolean atelier = w != null && Workshop.shows(cmd) && Atelier.isOperator(p);
+				// Le client qui sait l'afficher reçoit la réponse à part : dans l'écran ouvert, sans syntaxe de commande
+				// ni ligne rouge dans le chat ; il la remet lui-même dans le chat si aucun écran n'est ouvert.
+				boolean toScreen = ServerPlayNetworking.canSend(p, ValcombeNet.ReplyPayload.TYPE);
+				if (!atelier && !toScreen) {
 					p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), cmd);
 					return;
 				}
-				// Commande de l'Atelier en jeu : la réponse va dans le chat comme d'habitude, et l'écran, qui le cache, la reçoit aussi.
+				// Commande de l'Atelier en jeu : l'écran, qui cache le chat, reçoit aussi la réponse.
 				StringBuilder out = new StringBuilder();
 				boolean[] failed = new boolean[1];
+				com.google.gson.JsonArray lines = new com.google.gson.JsonArray();
 				net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
 					@Override
 					public void sendSystemMessage(net.minecraft.network.chat.Component message) {
 						out.append(out.length() == 0 ? "" : " ").append(message.getString());
 						var color = message.getStyle().getColor();
-						failed[0] |= color != null && color.equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(
+						boolean err = color != null && color.equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(
 							net.minecraft.ChatFormatting.RED));
-						p.sendSystemMessage(message);
+						failed[0] |= err;
+						if (toScreen) {
+							com.google.gson.JsonObject line = new com.google.gson.JsonObject();
+							line.addProperty("t", message.getString());
+							line.addProperty("err", err);
+							lines.add(line);
+						} else {
+							p.sendSystemMessage(message);
+						}
 					}
 
 					@Override
@@ -687,7 +700,19 @@ public final class ValcombeMod implements ModInitializer {
 					}
 				};
 				p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withSource(capture), cmd);
-				w.reply(p.getScoreboardName(), out.toString(), failed[0]);
+				if (toScreen && !lines.isEmpty()) {
+					String json = lines.toString();
+					if (json.length() <= ValcombeNet.MAX) {
+						ServerPlayNetworking.send(p, new ValcombeNet.ReplyPayload(json));
+					} else {
+						for (var e : lines) {
+							p.sendSystemMessage(net.minecraft.network.chat.Component.literal(e.getAsJsonObject().get("t").getAsString()));
+						}
+					}
+				}
+				if (atelier) {
+					w.reply(p.getScoreboardName(), out.toString(), failed[0]);
+				}
 			}
 		});
 		// Vignettes de l'Atelier en jeu (vues de dessus des cartes) : demandées par le client, faites par le serveur.

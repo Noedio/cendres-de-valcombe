@@ -45,6 +45,7 @@ public final class ScreenRouter {
 			case "storyteller" -> new StorytellerScreen();
 			case "atelier" -> fr.valcombe.client.screen.atelier.AtelierPage.open();
 			case "sheets" -> new SheetsScreen();
+			case "revelation" -> new fr.valcombe.client.screen.RevealScreen();
 			case "mondes" -> new fr.valcombe.client.screen.WorldsScreen();
 			case "parties" -> new fr.valcombe.client.screen.PartiesScreen();
 			case "atelier-carte" -> new fr.valcombe.client.screen.MapWorkshopScreen();

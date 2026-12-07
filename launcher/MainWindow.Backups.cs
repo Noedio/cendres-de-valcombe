@@ -89,7 +89,7 @@ public partial class MainWindow
         catch (AdminException ex) when (ex.Status is 404 or 405)
         {
             _bkUnsupported = "Ce serveur ne connaît pas encore les sauvegardes du launcher : mettez-le à jour (Valcombe 0.14 ou plus récent). "
-                + "Réponse du serveur : " + ex.Message;
+                + "Réponse du serveur : " + Errors.Plain(ex);
             return (null, null);
         }
     }
@@ -349,9 +349,9 @@ public partial class MainWindow
         grid.Children.Add(icon);
 
         var text = new StackPanel();
-        var title = new TextBlock { FontSize = 14, Foreground = Res("Ink"), TextTrimming = TextTrimming.CharacterEllipsis };
+        var title = new TextBlock { FontSize = Tx("TxBody"), Foreground = Res("Ink"), TextTrimming = TextTrimming.CharacterEllipsis };
         title.Inlines.Add(new Run(x.When is { } w ? Capitalize(AdminBackupText.When(w)) : name));
-        title.Inlines.Add(new Run("   " + x.SorteTexte) { FontSize = 12, Foreground = x.Sorte == "manuelle" ? Res("Gold") : Res("Ash") });
+        title.Inlines.Add(new Run("   " + x.SorteTexte) { FontSize = Tx("TxSmall"), Foreground = x.Sorte == "manuelle" ? Res("Gold") : Res("Ash") });
         text.Children.Add(title);
         string detail;
         Brush detailBrush = Res("Ash");
@@ -594,7 +594,7 @@ public partial class MainWindow
         }
         catch (AdminException ex) when (gen == _srvGen)
         {
-            BkNotify("Sauvegarde refusée : " + ex.Message, "erreur");
+            BkNotify("Sauvegarde refusée : " + Errors.Plain(ex), "erreur");
         }
         catch (OperationCanceledException) when (gen == _srvGen)
         {
@@ -606,7 +606,7 @@ public partial class MainWindow
             // elle fermerait le launcher.
             if (gen == _srvGen)
             {
-                BkNotify("Sauvegarde impossible : " + ex.Message, "erreur");
+                BkNotify("Sauvegarde impossible : " + Errors.Plain(ex), "erreur");
             }
         }
         finally
@@ -691,7 +691,7 @@ public partial class MainWindow
             // Tout est attrapé : appelé depuis un clic (async void), une exception qui filerait fermerait le launcher.
             TryDeleteFile(partial);
             bool cancelled = ex is OperationCanceledException;
-            BkNotify(cancelled ? "Téléchargement arrêté : rien n'a été gardé." : "Téléchargement impossible : " + ex.Message, cancelled ? "info" : "erreur");
+            BkNotify(cancelled ? "Téléchargement arrêté : rien n'a été gardé." : "Téléchargement impossible : " + Errors.Plain(ex), cancelled ? "info" : "erreur");
             SetStatus(cancelled ? "Téléchargement arrêté." : "Téléchargement impossible.", 0);
         }
         finally
@@ -759,7 +759,7 @@ public partial class MainWindow
         };
         DockPanel.SetDock(icon, Dock.Left);
         row.Children.Add(icon);
-        var body = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 19, Foreground = Res("Parch") };
+        var body = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = Tx("TxSmall"), LineHeight = 19, Foreground = Res("Parch") };
         body.Inlines.Add(new Run(label + " : ") { FontWeight = FontWeights.SemiBold, Foreground = Res("Ink") });
         body.Inlines.Add(new Run(text));
         row.Children.Add(body);
@@ -809,7 +809,7 @@ public partial class MainWindow
         {
             BkConfirmRestart.IsEnabled = true;
             BkConfirmLater.IsEnabled = true;
-            BkNotify("Restauration refusée : " + ex.Message, "erreur");
+            BkNotify("Restauration refusée : " + Errors.Plain(ex), "erreur");
         }
         catch (OperationCanceledException) when (gen == _srvGen)
         {
@@ -824,7 +824,7 @@ public partial class MainWindow
             {
                 BkConfirmRestart.IsEnabled = true;
                 BkConfirmLater.IsEnabled = true;
-                BkNotify("Restauration impossible : " + ex.Message, "erreur");
+                BkNotify("Restauration impossible : " + Errors.Plain(ex), "erreur");
             }
         }
         _bkStale = true;
@@ -854,7 +854,7 @@ public partial class MainWindow
             return;
         }
         int players = ConnectedPlayers;
-        if (players > 0 && MessageBox.Show(this, $"Redémarrer {TargetName} pour restaurer {BkLabel(plan.Nom)} ?\n\n{players} joueur(s) sont connectés : "
+        if (players > 0 && MessageBox.Show(this, $"Redémarrer {TargetName} pour restaurer {BkLabel(plan.Nom)} ?\n\n{Accord.N(players, "joueur est connecté", "joueurs sont connectés")} : "
                 + "ils seront déconnectés une à deux minutes.", "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
@@ -867,7 +867,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            BkNotify((ex is AdminException ? "Redémarrage refusé : " : "Redémarrage impossible : ") + ex.Message, "erreur");
+            BkNotify((ex is AdminException ? "Redémarrage refusé : " : "Redémarrage impossible : ") + Errors.Plain(ex), "erreur");
         }
         BkRender();
     }
@@ -891,7 +891,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            BkNotify("Annulation impossible : " + ex.Message, "erreur");
+            BkNotify("Annulation impossible : " + Errors.Plain(ex), "erreur");
         }
         _bkStale = true;
         BkRender();
@@ -932,7 +932,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            BkNotify("Effacement impossible : " + ex.Message, "erreur");
+            BkNotify("Effacement impossible : " + Errors.Plain(ex), "erreur");
         }
         _bkStale = true;
         BkRender();
@@ -1060,7 +1060,7 @@ public partial class MainWindow
             // Connexion remplacée pendant la requête (rien à dire), ou refus du serveur.
             if (gen == _srvGen)
             {
-                BkSettingsMessage(ex.Message, false);
+                BkSettingsMessage(Errors.Plain(ex), false);
             }
         }
         BkRender();

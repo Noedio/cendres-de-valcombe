@@ -46,13 +46,13 @@ public final class Setup {
 			missing.add("un Démon");
 		}
 		if (ofType(script, RoleType.SBIRE).size() < c.sbire()) {
-			missing.add(c.sbire() + " Sbire(s)");
+			missing.add(Accord.n(c.sbire(), "Sbire", "Sbires"));
 		}
 		if (ofType(script, RoleType.ETRANGER).size() < c.etranger()) {
-			missing.add(c.etranger() + " Étranger(s)");
+			missing.add(Accord.n(c.etranger(), "Étranger", "Étrangers"));
 		}
 		if (ofType(script, RoleType.CITADIN).size() < c.citadin()) {
-			missing.add(c.citadin() + " Citadin(s)");
+			missing.add(Accord.n(c.citadin(), "Citadin", "Citadins"));
 		}
 		return missing.isEmpty() ? null
 			: "Le script ne contient pas assez de rôles pour " + players + " joueurs : il faut au moins "

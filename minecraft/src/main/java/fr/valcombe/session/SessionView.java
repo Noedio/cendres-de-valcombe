@@ -41,6 +41,30 @@ final class SessionView {
 	 * leader : opérateur ou Conteur (accès au panneau). Le grimoire n'est inclus que pour
 	 * le Conteur, ou pour le Mouchard pendant son réveil.
 	 */
+	/** La révélation de la dernière partie (écran de fin) : camp gagnant, raison, et chaque joueur avec son rôle. */
+	static Map<String, Object> reveal(Game g) {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("winner", g.winner() == null ? null : g.winner().name());
+		m.put("reason", g.winReason());
+		m.put("day", g.day());
+		List<Map<String, Object>> players = new ArrayList<>();
+		for (Game.Seat p : g.players()) {
+			Map<String, Object> s = new LinkedHashMap<>();
+			s.put("name", p.name);
+			s.put("role", p.role().name());
+			s.put("roleName", p.role().displayName);
+			if (p.believed() != p.role()) {
+				s.put("believed", p.believed().displayName);
+			}
+			s.put("team", p.team().name());
+			s.put("alive", p.alive());
+			s.put("traveller", p.traveller());
+			players.add(s);
+		}
+		m.put("players", players);
+		return m;
+	}
+
 	static Map<String, Object> build(Session ses, String me, boolean leader) {
 		Map<String, Object> v = new LinkedHashMap<>();
 		v.put("me", me);
@@ -148,6 +172,7 @@ final class SessionView {
 			v.put("lastWinner", ses.lastGame != null && ses.lastGame.winner() != null ? ses.lastGame.winner().name() : null);
 			if (ses.lastGame != null) {
 				v.put("chronicle", ses.lastGame.log());
+				v.put("lastGame", reveal(ses.lastGame));
 			}
 		} else {
 			v.put("phase", g.phase().name());

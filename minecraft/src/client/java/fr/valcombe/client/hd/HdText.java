@@ -13,6 +13,11 @@ public final class HdText {
 	/** Interligne de SERRE, en unités d'interface. */
 	public static final int PAS = 11;
 
+	/** Interligne de SERRE à la taille du texte choisie (11, 12 ou 13 unités) : les lignes agrandies ne se chevauchent pas. */
+	public static int pas() {
+		return PAS + Math.max(0, Math.min(2, fr.valcombe.client.ClientConfig.get().tailleTexte));
+	}
+
 	private HdText() {
 	}
 

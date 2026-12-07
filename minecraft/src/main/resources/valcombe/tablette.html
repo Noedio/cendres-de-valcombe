@@ -223,7 +223,7 @@ function phaseLabel(v) {
 		case "NIGHT": return "Nuit " + v.night;
 		case "DAY": return "Jour " + v.day + (v.dayOver ? " (terminé)" : "");
 		case "READY": return "La partie va commencer";
-		default: return "Salon : " + (v.lobby || []).length + " inscrit(s)";
+		default: { const n = (v.lobby || []).length; return "Salon : " + n + (n > 1 ? " inscrits" : " inscrit"); }
 	}
 }
 
@@ -270,7 +270,7 @@ function renderPrompt(v) {
 		});
 		bar.append(edit);
 	} else if (p.type === "choose") {
-		card.append(el("div", "text", "Choisir " + p.count + " joueur(s)."
+		card.append(el("div", "text", "Choisir " + p.count + (p.count > 1 ? " joueurs." : " joueur.")
 			+ (p.optional ? " Pouvoir à usage unique : valider sans personne le garde pour une autre nuit." : "")));
 		for (const o of p.options) bar.append(btn(o.name, "vc choisir " + o.name, o.selected ? "sel" : ""));
 		bar.append(btn("Valider", "vc valider", "main"));

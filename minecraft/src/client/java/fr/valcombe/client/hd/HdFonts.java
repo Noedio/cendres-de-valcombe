@@ -46,12 +46,17 @@ public final class HdFonts {
 		return Identifier.fromNamespaceAndPath("valcombe", "hd/" + face.id + "_" + size);
 	}
 
+	/** Oublie les polices résolues : la taille du texte vient de changer dans les Préférences. */
+	public static void forgetFits() {
+		FITS.clear();
+	}
+
 	/** Résout un style à une échelle d'interface. */
 	public static Fit fit(HdStyle style, int scale) {
 		Key key = new Key(style, scale);
 		Fit f = FITS.get(key);
 		if (f == null) {
-			float pixels = style.size() * scale;
+			float pixels = style.shown() * scale;
 			int size = FontLadder.pick(style.face(), pixels);
 			f = new Fit(size, pixels / size, Style.EMPTY.withFont(new FontDescription.Resource(id(style.face(), size))));
 			FITS.put(key, f);

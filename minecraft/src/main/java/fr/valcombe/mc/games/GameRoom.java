@@ -168,7 +168,7 @@ public final class GameRoom {
 			return session.paused() ? phase + ", en pause" : phase;
 		}
 		int n = session.lobby().size();
-		return n == 0 ? "salon ouvert" : n + " inscrit(s)";
+		return n == 0 ? "salon ouvert" : fr.valcombe.rules.Accord.n(n, "inscrit", "inscrits");
 	}
 
 	@Override

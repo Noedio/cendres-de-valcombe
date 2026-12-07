@@ -137,7 +137,7 @@ public class PartiesPage extends AtelierPage {
 		if (ClientState.obj(view(), "parties") == null) {
 			join.disabled().tooltip("Depuis le monde d'une partie, on ne voit qu'elle : au hub ou dans un atelier, cet écran montre toutes les parties.");
 		} else {
-			join.tooltip("L'écran Parties du menu J : s'inscrire au salon d'une partie, ou la regarder en spectateur.");
+			join.tooltip("L'écran Parties du menu " + fr.valcombe.client.ValcombeClient.keyName("menu") + " : s'inscrire au salon d'une partie, ou la regarder en spectateur.");
 		}
 		if (creating) {
 			int cw = 70;

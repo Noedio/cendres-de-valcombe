@@ -110,7 +110,7 @@ public class SheetsScreen extends HdScreen {
 		hd.textCentered(HdText.SERRE, shown.type.displayName + ", " + Team.of(shown).displayName, hd.px(dx + dw / 2), hd.px(dy + 64),
 			shown.evil() ? Theme.EVIL : Theme.GOOD);
 		hd.separator(hd.px(dx + 8), hd.px(dy + 79), hd.px(dw - 16));
-		HdText.paragraph(hd, HdText.SERRE, shown.text, hd.px(dx), hd.px(dy + 84), hd.px(dw), Hd.INK, hd.u(HdText.PAS),
+		HdText.paragraph(hd, HdText.SERRE, shown.text, hd.px(dx), hd.px(dy + 84), hd.px(dw), Hd.INK, hd.u(HdText.pas()),
 			hd.px(py + ph - 32 - (dy + 84)));
 	}
 }

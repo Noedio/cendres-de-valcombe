@@ -820,7 +820,7 @@ final class Atelier {
 		boolean trial = o.has("essai") && o.get("essai").getAsBoolean();
 		Session session = session(owner);
 		if (session.game() != null) {
-			throw new GameException("Une partie est en cours : arrêtez-la d'abord (/vc arreter).");
+			throw new GameException("Une partie est en cours : arrêtez-la d'abord (pupitre du Conteur, « Arrêter sans révéler »).");
 		}
 		if (trial) {
 			// Même méthode que /vc atelier essai : mêmes bornes, et la partie attend d'elle-même la fin du chargement de la carte.

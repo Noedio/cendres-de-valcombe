@@ -161,8 +161,8 @@ public class MapWorkshopScreen extends HdScreen {
 			int tx = x + hd.u(5);
 			hd.text(HdStyle.FORT, hd.ellipsize(HdStyle.FORT, "Version du " + str(o, "date"), w - hd.u(8)), tx, y + hd.u(2),
 				sel ? Hd.LIGHT : Hd.INK);
-			String sub = str(o, "sorte") + " · " + ClientState.num(o, "trones", 0) + " trône(s), " + ClientState.num(o, "maisons", 0)
-				+ " maison(s)";
+			String sub = str(o, "sorte") + " · " + fr.valcombe.rules.Accord.n(ClientState.num(o, "trones", 0), "trône", "trônes") + ", " + fr.valcombe.rules.Accord.n(ClientState.num(o, "maisons", 0), "maison", "maisons")
+				;
 			hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, sub, w - hd.u(8)), tx, y + hd.u(13), sel ? Hd.GOLD : Hd.INK_SOFT);
 		});
 		int pick = -1;
@@ -274,15 +274,15 @@ public class MapWorkshopScreen extends HdScreen {
 		int lx = hd.px(px + 12);
 		int lw = hd.px(LEFT_W - 4);
 		if (d == null || !d.has("monde")) {
-			hd.paragraph(HdStyle.TEXTE, "Vous n'êtes pas dans un atelier carte. Menu J › Mondes : « Ouvrir une carte… ».", lx, hd.px(py + 16),
+			hd.paragraph(HdStyle.TEXTE, "Tu n'es pas dans un atelier carte. Menu (" + fr.valcombe.client.ValcombeClient.keyName("menu") + ") › Mondes : « Ouvrir une carte… ».", lx, hd.px(py + 16),
 				hd.px(pw - 24), Hd.INK_SOFT);
 			return;
 		}
 		int y = hd.px(py + 12);
 		hd.text(HdStyle.SECTION, hd.ellipsize(HdStyle.SECTION, str(d, "nom"), lw), lx, y, Hd.WINE);
 		y += hd.lineHeight(HdStyle.SECTION) + hd.u(2);
-		String kind = ClientState.bool(d, "genere") ? "village généré (" + str(d, "theme") + ")" : "carte faite à la main";
-		hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, str(d, "carte") + " · " + kind, lw), lx, y, Hd.INK_SOFT);
+		String kind = ClientState.bool(d, "genere") ? "Village généré (" + str(d, "theme") + ")" : "Carte faite à la main";
+		hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, kind, lw), lx, y, Hd.INK_SOFT);
 		y += hd.lineHeight(HdStyle.PETIT) + hd.u(3);
 		hd.separator(lx, y, lw);
 		y += hd.u(5);

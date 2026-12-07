@@ -20,6 +20,33 @@ public final class ValcombeClient implements ClientModInitializer {
 	private static KeyMapping roleKey;
 	private static KeyMapping voiceKey;
 
+	/**
+	 * Le nom de la touche que le joueur a réglée pour ce geste (« J » par défaut pour le menu), pour l'écrire dans les
+	 * textes au lieu d'une lettre en dur : menu, hand, sign, role, voice.
+	 */
+	public static String keyName(String which) {
+		KeyMapping k = switch (which) {
+			case "hand" -> handKey;
+			case "sign" -> signKey;
+			case "role" -> roleKey;
+			case "voice" -> voiceKey;
+			default -> menuKey;
+		};
+		if (k == null) {
+			return switch (which) {
+				case "hand" -> "H";
+				case "sign" -> "G";
+				case "role" -> "K";
+				case "voice" -> "B";
+				default -> "J";
+			};
+		}
+		if (k.isUnbound()) {
+			return "sans touche";
+		}
+		return k.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
+	}
+
 	@Override
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.ViewPayload.TYPE,
@@ -31,6 +58,11 @@ public final class ValcombeClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ClientState::forgetServer));
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.OpenPayload.TYPE,
 			(payload, context) -> context.client().execute(() -> ScreenRouter.open(payload.screen())));
+		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.ReplyPayload.TYPE,
+			(payload, context) -> context.client().execute(() -> Replies.receive(payload.json())));
+		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.BannerPayload.TYPE,
+			(payload, context) -> context.client().execute(() -> Banner.show(payload.title(), payload.subtitle())));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Banner::clear));
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.PreviewPayload.TYPE,
 			(payload, context) -> context.client().execute(() -> ClientState.applyPreview(payload.json())));
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.SelectionPayload.TYPE,

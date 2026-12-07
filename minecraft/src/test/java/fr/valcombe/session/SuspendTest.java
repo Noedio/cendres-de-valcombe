@@ -129,7 +129,7 @@ class SuspendTest {
 		int left = s.discussionLeft;
 
 		String said = s.suspend();
-		assertTrue(said.contains("8 joueur(s) renvoyé(s) au hub"), said);
+		assertTrue(said.contains("8 joueurs renvoyés au hub"), said);
 		assertTrue(s.suspended() && s.paused(), "en suspens, donc en pause");
 		assertTrue(h.frozen, "horloge gelée");
 		assertTrue(h.away.containsAll(PLAYERS) && h.away.contains(CONTEUR), "tous au hub, le Conteur aussi");

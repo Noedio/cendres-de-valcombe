@@ -429,19 +429,21 @@ public class StorytellerHdGameTest implements FabricClientGameTest {
 
 			// 3. Journée chargée : la colonne d'actions ne tient pas à 427 x 240 et défile ; aucune ne se perd.
 			JsonObject day = gameView(me, "DAY", 12, true);
-			show(ctx, day, StorytellerScreen::new, "9-pupitre-jour", "Rassembler le village", "Retour");
-			check(ctx.computeOnClient(mc -> find(mc, "Mettre en pause") != null && !find(mc, "Mettre en pause").visible),
-				"journée chargée : « Mettre en pause » est plus bas dans la colonne");
+			// Le minuteur tient sur une ligne au-dessus de la colonne ; Pause et Ma voix restent fixes en bas.
+			show(ctx, day, StorytellerScreen::new, "9-pupitre-jour", "Lancer le vote", "Rassembler le village", "Passer", "+30 s",
+				"Arrêter", "Pause", "Ma voix à tous : oui", "Retour");
+			check(ctx.computeOnClient(mc -> find(mc, "Exécuter et clore le jour") != null
+				&& !find(mc, "Exécuter et clore le jour").visible), "journée chargée : la fin de la colonne est plus bas");
 			ctx.runOnClient(mc -> {
-				HdButton first = find(mc, "Rassembler le village");
+				HdButton first = find(mc, "Lancer le vote");
 				double x = first.getX() + 10;
 				double y = first.getY() + 5;
 				for (int i = 0; i < 20; i++) {
 					mc.gui.screen().mouseScrolled(x, y, 0, -1);
 				}
 			});
-			check(ctx.computeOnClient(mc -> find(mc, "Mettre en pause").visible && !find(mc, "Rassembler le village").visible),
-				"la molette fait défiler la colonne d'actions jusqu'en bas");
+			check(ctx.computeOnClient(mc -> find(mc, "Exécuter et clore le jour").visible && !find(mc, "Lancer le vote").visible
+				&& find(mc, "Pause").visible), "la molette fait défiler la colonne d'actions jusqu'en bas, la barre reste");
 			verify(ctx, "9b-pupitre-jour-defile", "Ma voix à tous : oui");
 			// Onglets : Partie (interrupteur « Rôles affichés »), Parole, Fin.
 			for (int t : new int[] {0, 3, 4}) {
@@ -480,7 +482,8 @@ public class StorytellerHdGameTest implements FabricClientGameTest {
 			// chargée tient sans défiler, le grimoire grandit.
 			scale(ctx, 2, 1281, 720);
 			show(ctx, day, StorytellerScreen::new, "18-pupitre-grande-interface", "Retour");
-			check(ctx.computeOnClient(mc -> find(mc, "Mettre en pause").visible), "grande interface : toute la colonne se voit");
+			check(ctx.computeOnClient(mc -> find(mc, "Exécuter et clore le jour").visible && find(mc, "Lancer le vote").visible),
+				"grande interface : toute la colonne se voit");
 			show(ctx, lobby, ScriptScreen::new, "19-script-grande-interface", "Retour");
 
 			// Retour à l'état du départ : onglet du moment de la partie, réglages de la fenêtre.

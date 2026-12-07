@@ -175,7 +175,8 @@ final class TestKit {
 
 	/** Le titre et le sous-titre affichés en ce moment sur le client, lus par réflexion. */
 	static String titleText(Minecraft mc) {
-		StringBuilder out = new StringBuilder();
+		// Les joueurs de Valcombe reçoivent les titres en bandeau haute résolution, les autres en titre de Minecraft.
+		StringBuilder out = new StringBuilder(fr.valcombe.client.Banner.current()).append(' ');
 		for (Class<?> c = mc.gui.hud.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
 			for (var f : c.getDeclaredFields()) {
 				if ((f.getName().equals("title") || f.getName().equals("subtitle")) && Component.class.isAssignableFrom(f.getType())) {

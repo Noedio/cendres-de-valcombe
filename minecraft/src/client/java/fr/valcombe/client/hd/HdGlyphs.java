@@ -23,12 +23,12 @@ public final class HdGlyphs {
 
 	/** Côté du carré où se dessine un symbole, pour un style, en pixels réels (un peu plus haut que les capitales). */
 	public static int size(Hd hd, HdStyle style) {
-		return Math.max(4, Math.round(style.size() * hd.scale() * 0.78f));
+		return Math.max(4, Math.round(style.shown() * hd.scale() * 0.78f));
 	}
 
 	/** Largeur réservée à un symbole dans une ligne : son carré et une espace fine de chaque côté. */
 	private static int advance(Hd hd, HdStyle style) {
-		return size(hd, style) + Math.max(1, Math.round(style.size() * hd.scale() * 0.12f));
+		return size(hd, style) + Math.max(1, Math.round(style.shown() * hd.scale() * 0.12f));
 	}
 
 	/** Largeur d'une ligne en pixels réels, symboles dessinés compris. */

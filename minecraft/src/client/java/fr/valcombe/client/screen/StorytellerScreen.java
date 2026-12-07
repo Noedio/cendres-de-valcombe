@@ -17,7 +17,6 @@ import fr.valcombe.rules.Role;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /**
  * Pupitre du Conteur : à gauche le grimoire (ou les inscrits), à droite les actions,
@@ -60,6 +59,12 @@ public class StorytellerScreen extends HdScreen {
 	/** Haut du texte de tête ; vrai si le mode du Conteur tient sur la ligne de la phase. */
 	private int headTop;
 	private boolean modeInline;
+	/** Minuteur en cours de l'onglet Jour (une ligne au-dessus de la colonne), ou null. */
+	private JsonObject dayTimer;
+	/** Barre fixe sous la colonne (Pause, Ma voix à tous) : elle ne défile pas avec les actions. */
+	private final List<Entry> bar = new ArrayList<>();
+	/** Hauteur de la ligne du minuteur, en unités. */
+	private static final int TIMER_H = 34;
 
 	public StorytellerScreen() {
 		super("Pupitre du Conteur");
@@ -129,6 +134,8 @@ public class StorytellerScreen extends HdScreen {
 		boolean paused = ClientState.bool(v, "paused");
 		String phase = ClientState.phase();
 		colX = px + pw - MARGIN - COL_W;
+		dayTimer = null;
+		bar.clear();
 
 		List<Entry> col = new ArrayList<>();
 		if (lobby) {
@@ -186,18 +193,26 @@ public class StorytellerScreen extends HdScreen {
 						ClientConfig.get().save();
 						rebuildSoon();
 					}, false, over));
-					col.add(new Entry("Accueillir un voyageur", () -> minecraft.gui.setScreen(new ChatScreen("/vc voyageur ", false)), false));
+					col.add(new Entry("Accueillir un voyageur", () -> minecraft.gui.setScreen(new TextInputScreen(
+						"Accueillir un voyageur", "Le nom du joueur connecté qui rejoint la partie, puis son camp.",
+						StorytellerScreen::new).hint("Nom du joueur…").max(16)
+						.submit("Camp du bien", who -> "vc voyageur " + who + " bien")
+						.submit("Camp du mal", who -> "vc voyageur " + who + " mal")), false));
 					col.add(new Entry("Réglages de la nuit…", () -> minecraft.gui.setScreen(new SettingsScreen()), false));
 					col.add(new Entry("Durées et minuteurs…", () -> minecraft.gui.setScreen(new DurationsScreen()), false));
 					col.add(new Entry("Ordre de réveil…", () -> minecraft.gui.setScreen(new OrderScreen()), false));
 					if ("HUMAIN".equals(ClientState.str(v, "mode"))) {
 						String pol = ClientState.str(ClientState.obj(v, "policies"), "misregister");
 						String next = "HASARD".equals(pol) ? "toujours" : "TOUJOURS".equals(pol) ? "jamais" : "hasard";
-						col.add(new Entry("Trompe : " + (pol == null ? "hasard" : pol.toLowerCase()),
+						// Espion, Reclus... : leur rôle peut apparaître autre qu'il n'est ; le Conteur choisit quand.
+						col.add(new Entry("Rôles trompeurs : " + ("TOUJOURS".equals(pol) ? "toujours" : "JAMAIS".equals(pol) ? "jamais" : "au hasard"),
 							() -> send("vc consigne enregistrement " + next), false));
 					}
 					col.add(new Entry("Journal de la partie…", () -> minecraft.gui.setScreen(new ChronicleScreen("journal")), true));
-					col.add(new Entry("Note de partie", () -> minecraft.gui.setScreen(new ChatScreen("/vc note partie ", false)), false));
+					String gameNote = ClientState.str(v, "gameNote");
+					col.add(new Entry("Note de partie", () -> minecraft.gui.setScreen(new TextInputScreen("Note de partie",
+							"Ta note de Conteur pour cette partie, gardée dans le journal. La nouvelle remplace l'ancienne.",
+						StorytellerScreen::new).initial(gameNote).hint("La note…").submit("Noter", text -> "vc note partie " + text)), false));
 					col.add(new Entry(pause, () -> send(pauseCmd), true));
 					if (!suspended) {
 						// Tout le monde au hub, la partie reprendra là où elle en est (second clic pour confirmer).
@@ -236,7 +251,17 @@ public class StorytellerScreen extends HdScreen {
 						boolean open = ClientState.bool(v, "nominationsOpen");
 						JsonObject vote = ClientState.obj(v, "vote");
 						JsonObject today = ClientState.obj(v, "today");
-						col.add(new Entry("Rassembler le village", () -> send("vc rassembler"), false));
+						// Bloc « Vote en cours » en tête (son titre est dans la tête du pupitre) : ce qui presse est en haut.
+						if (vote != null) {
+							if ("DEFENSE".equals(ClientState.str(vote, "stage"))) {
+								col.add(new Entry("Lancer le vote", () -> send("vc voter"), false));
+							}
+							col.add(new Entry("Annuler le vote", () -> send("vc vote annuler"), false));
+						}
+						if (ClientState.bool(v, "waitingNextVote")) {
+							col.add(new Entry("Vote suivant", () -> send("vc voter"), false));
+						}
+						col.add(new Entry("Rassembler le village", () -> send("vc rassembler"), !col.isEmpty()));
 						String here = ClientState.str(v, "summoned");
 						if (here != null && !here.isEmpty()) {
 							col.add(new Entry("Renvoyer " + here + " au village", () -> send("vc convoquer fin"), false));
@@ -252,33 +277,21 @@ public class StorytellerScreen extends HdScreen {
 							col.add(new Entry(open ? "Fermer les nominations" : "Ouvrir les nominations",
 								() -> send("vc nominations " + (open ? "fermer" : "ouvrir")), true));
 						}
-						if (vote != null && "DEFENSE".equals(ClientState.str(vote, "stage"))) {
-							col.add(new Entry("Lancer le vote", () -> send("vc voter"), false));
-						}
-						if (ClientState.bool(v, "waitingNextVote")) {
-							col.add(new Entry("Vote suivant", () -> send("vc voter"), true));
-						}
-						JsonObject timer = ClientState.obj(v, "timer");
-						if (timer != null) {
-							col.add(new Entry(ClientState.str(timer, "kind") + " : passer", () -> send("vc minuteur passer"), true));
-							col.add(new Entry(ClientState.str(timer, "kind") + " : +30 s", () -> send("vc minuteur prolonger 30"), false));
-							col.add(new Entry(ClientState.str(timer, "kind") + " : arrêter", () -> send("vc minuteur arreter"), false));
-						}
-						if (vote != null) {
-							col.add(new Entry("Annuler le vote", () -> send("vc vote annuler"), false));
-						}
+						// Le minuteur tient en une ligne au-dessus de la colonne (temps restant et ses trois gestes).
+						dayTimer = ClientState.obj(v, "timer");
 						String block = ClientState.str(today, "block");
 						if (block != null && !block.isEmpty() && vote == null) {
 							col.add(new Entry("Gracier " + block, () -> send("vc gracier"), false));
 						}
 						col.add(new Entry(block != null && !block.isEmpty() ? "Exécuter et clore le jour" : "Clore la journée",
-							() -> send("vc finjour"), false));
+							() -> send("vc finjour"), true));
 						boolean all = ClientState.bool(v, "broadcast");
-						col.add(new Entry("Ma voix à tous", () -> send("vc diffusion"), true, all));
+						bar.add(new Entry(paused ? "Reprendre" : suspended ? "Reprendre" : "Pause", () -> send(pauseCmd), false));
+						bar.add(new Entry("Ma voix à tous", () -> send("vc diffusion"), false, all));
 					} else {
 						col.add(new Entry("Clore la journée", () -> send("vc finjour"), false));
+						bar.add(new Entry(pause, () -> send(pauseCmd), false));
 					}
-					col.add(new Entry(pause, () -> send(pauseCmd), !phase.equals("DAY")));
 				}
 				case 3 -> {
 					JsonObject speech = ClientState.obj(v, "speech");
@@ -298,7 +311,33 @@ public class StorytellerScreen extends HdScreen {
 			}
 		}
 
-		layoutColumn(col, contentTop());
+		int colStart = contentTop();
+		if (dayTimer != null) {
+			// Le minuteur : son libellé (dessiné par drawHd), puis passer, prolonger, arrêter sur une rangée.
+			int third = (COL_W - 8) / 3;
+			int ty = colStart + 14;
+			button(colX, ty, third, "Passer", () -> send("vc minuteur passer")).style(HdStyle.PETIT)
+				.tooltip("Passer à la suite sans attendre la fin du minuteur.");
+			button(colX + third + 4, ty, third, "+30 s", () -> send("vc minuteur prolonger 30")).style(HdStyle.PETIT)
+				.tooltip("Trente secondes de plus.");
+			button(colX + COL_W - third, ty, third, "Arrêter", () -> send("vc minuteur arreter")).style(HdStyle.PETIT)
+				.tooltip("Arrêter le minuteur (le temps ne compte plus).");
+			colStart += TIMER_H;
+		}
+		layoutColumn(col, colStart);
+		if (!bar.isEmpty()) {
+			int by = py + ph - 48;
+			int w = bar.size() == 1 ? COL_W : (COL_W - 4) / 2;
+			for (int i = 0; i < bar.size(); i++) {
+				Entry e = bar.get(i);
+				int bx = colX + i * (w + 4);
+				if (e.on() != null) {
+					addRenderableWidget(new HdToggle(bx, by, w, 18, e.label(), e.on(), e.run()));
+				} else {
+					button(bx, by, w, e.label(), e.run());
+				}
+			}
+		}
 		button(colX, py + ph - 26, COL_W, "Retour", () -> {
 			armed = null;
 			minecraft.gui.setScreen(new MainScreen());
@@ -309,6 +348,31 @@ public class StorytellerScreen extends HdScreen {
 		modeInline = StorytellerKit.textWidth(HdStyle.FORT, phaseLine(v)) + 10
 			+ StorytellerKit.textWidth(HdStyle.PETIT, modeLabel(v)) <= lw;
 		headTop = contentTop() + (modeInline ? 17 : 29);
+		if (lobby && isSt) {
+			// Au salon, chaque inscrit est un bouton : un premier clic propose de l'exclure, un second l'exclut.
+			List<String> names = strings(v, "lobby");
+			int[] l = lobbyLayout(v, lw, names.size());
+			for (int i = 0; i < Math.min(names.size(), l[4]); i++) {
+				if (i == l[4] - 1 && names.size() > l[4]) {
+					break; // la dernière case dit « et N autres »
+				}
+				String name = names.get(i);
+				String cmd = "vc exclure " + name;
+				boolean ready = cmd.equals(armed);
+				// Hauteur 12 pour un pas de 13 : les boutons de deux rangées ne se chevauchent pas.
+				addRenderableWidget(new HdButton(leftX() + (i / l[1]) * l[3], l[0] + (i % l[1]) * 13, l[3] - 4, 12,
+					ready ? "Exclure " + name + " ?" : name, () -> {
+						if (!ready) {
+							armed = cmd;
+							rebuildSoon();
+							return;
+						}
+						armed = null;
+						send(cmd);
+					})).style(HdStyle.PETIT).key("inscrit:" + name)
+					.tooltip(ready ? "Second clic : " + name + " quitte le salon." : "Un clic pour proposer d'exclure " + name + " du salon.");
+			}
+		}
 		if (!lobby && isSt) {
 			// Le grimoire occupe la place entre le texte de tête (et l'avertissement) et l'aide du bas.
 			int top = headTop + headHeight(v, lw) + warnHeight(v, lw) + 4;
@@ -327,7 +391,7 @@ public class StorytellerScreen extends HdScreen {
 	 */
 	private void layoutColumn(List<Entry> col, int top) {
 		colTop = top;
-		colBottom = py + ph - 30;
+		colBottom = py + ph - 30 - (bar.isEmpty() ? 0 : 22);
 		int avail = colBottom - colTop;
 		int n = col.size();
 		int gaps = 0;
@@ -387,13 +451,20 @@ public class StorytellerScreen extends HdScreen {
 		return super.mouseScrolled(mouseX, mouseY, dx, dy);
 	}
 
-	/** Bluffs, orateur et note de partie : ce que le Conteur garde sous les yeux. */
+	/** Vote en cours, bluffs, orateur et note de partie : ce que le Conteur garde sous les yeux. */
 	private static String headText(JsonObject v) {
-		StringBuilder bl = new StringBuilder("Bluffs : ");
+		JsonObject vote = ClientState.obj(v, "vote");
+		String head = "";
+		if (vote != null && currentTab() == 2) {
+			head = "Vote en cours : " + ClientState.str(vote, "nominee") + ", accusé par " + ClientState.str(vote, "nominator")
+				+ ". " + fr.valcombe.rules.Accord.n(ClientState.num(vote, "count", 0), "main levée", "mains levées") + ", " + ClientState.num(vote, "threshold", 0)
+				+ " pour exécuter" + ("DEFENSE".equals(ClientState.str(vote, "stage")) ? " (défense en cours)." : ".") + "\n";
+		}
+		StringBuilder bl = new StringBuilder(head + "Bluffs : ");
 		for (String b : strings(v, "bluffs")) {
 			bl.append(Role.valueOf(b).displayName).append(", ");
 		}
-		String text = bl.length() > 9 ? bl.substring(0, bl.length() - 2) : bl.toString();
+		String text = bl.length() > head.length() + 9 ? bl.substring(0, bl.length() - 2) : bl.toString();
 		JsonObject speech = ClientState.obj(v, "speech");
 		// L'orateur se lit dans l'onglet Parole, la note de partie dans l'onglet Partie : le cercle garde sa place.
 		if (speech != null && currentTab() == 3) {
@@ -454,29 +525,53 @@ public class StorytellerScreen extends HdScreen {
 			}
 			hd.text(HdStyle.PETIT, "Un clic sur un jeton : la fiche du joueur.", hd.px(lx), hd.px(py + ph - 20), Hd.INK_SOFT);
 		}
+		if (dayTimer != null) {
+			JsonObject t = dayTimer;
+			boolean frozen = ClientState.bool(t, "held") || ClientState.bool(t, "frozen");
+			int s = ClientState.liveSeconds(t, "left");
+			String state = ClientState.bool(t, "held") ? "attend le Conteur" : String.format("%d:%02d", s / 60, s % 60)
+				+ (frozen && s > 0 ? " (arrêté)" : "");
+			String label = hd.ellipsize(HdStyle.FORT, ClientState.str(t, "kind") + " : " + state, hd.px(COL_W));
+			hd.text(HdStyle.FORT, label, hd.px(colX), hd.px(contentTop()), s <= 10 && !frozen ? Theme.BLOOD : Hd.WINE);
+		}
 		// Ascenseur de la colonne d'actions quand elle défile.
 		StorytellerKit.rail(hd, colX + COL_W - 4, colTop, colBottom - colTop, first, colShown, colTotal);
+	}
+
+	/** Place des inscrits au salon : haut de la liste, rangées, colonnes, largeur d'une colonne, cases, haut de l'état. */
+	private int[] lobbyLayout(JsonObject v, int lw, int count) {
+		String status = ClientState.str(v, "lobbyStatus");
+		int statusH = status == null ? 0 : StorytellerKit.textHeight(HEAD, status, lw, HEAD_LINES);
+		int statusTop = py + ph - 52 - statusH;
+		int top = headTop + 16;
+		int rows = Math.max(1, (statusTop - 4 - top) / 13);
+		int cols = Math.max(1, (count + rows - 1) / rows);
+		cols = Math.min(cols, Math.max(1, lw / 56));
+		return new int[] {top, rows, cols, lw / cols, rows * cols, statusTop};
 	}
 
 	/** Salon : les inscrits en colonnes, puis l'état de la partie à lancer, au-dessus des boutons du bas. */
 	private void drawLobby(Hd hd, JsonObject v, int lx, int lw, int y) {
 		List<String> names = strings(v, "lobby");
-		hd.text(HdStyle.FORT, "Inscrits (" + names.size() + ") :", hd.px(lx), hd.px(y), Hd.INK);
+		boolean buttons = ClientState.bool(v, "isStoryteller");
+		hd.text(HdStyle.FORT, "Inscrits (" + names.size() + ")" + (buttons && !names.isEmpty() ? " : un clic pour exclure" : " :"),
+			hd.px(lx), hd.px(y), Hd.INK);
 		String status = ClientState.str(v, "lobbyStatus");
-		int statusH = status == null ? 0 : StorytellerKit.textHeight(HEAD, status, lw, HEAD_LINES);
-		int statusTop = py + ph - 52 - statusH;
-		int top = y + 16;
+		int[] l = lobbyLayout(v, lw, names.size());
+		int statusTop = l[5];
+		int top = l[0];
 		int rowH = 13;
-		int rows = Math.max(1, (statusTop - 4 - top) / rowH);
-		int cols = Math.max(1, (names.size() + rows - 1) / rows);
-		cols = Math.min(cols, Math.max(1, lw / 56));
-		int colW = lw / cols;
-		int capacity = rows * cols;
+		int rows = l[1];
+		int colW = l[3];
+		int capacity = l[4];
 		HdStyle st = HEAD;
 		for (int i = 0; i < Math.min(names.size(), capacity); i++) {
 			int x = lx + (i / rows) * colW;
 			int ry = top + (i % rows) * rowH;
 			boolean last = i == capacity - 1 && names.size() > capacity;
+			if (buttons && !last) {
+				continue; // un bouton par inscrit (build)
+			}
 			String text = last ? "et " + (names.size() - capacity + 1) + " autres" : names.get(i);
 			int lineY = hd.px(ry);
 			int mid = lineY + hd.lineHeight(st) / 2;

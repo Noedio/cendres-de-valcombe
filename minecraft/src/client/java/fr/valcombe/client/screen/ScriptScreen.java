@@ -14,7 +14,6 @@ import fr.valcombe.rules.Team;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /**
  * Éditeur de script : choisir les rôles de la prochaine partie, enregistrer, recharger, appliquer un groupe de rôles.
@@ -24,6 +23,8 @@ import net.minecraft.client.gui.screens.ChatScreen;
 public class ScriptScreen extends HdScreen {
 	/** Groupe choisi : gardé d'une ouverture à l'autre ; ses jetons sont soulignés d'or. */
 	private static String group;
+	/** Groupe dont l'effacement attend un second clic. */
+	private String deleteArmed;
 	private static final int COL_W = 128;
 	/** Haut de l'intertitre des groupes, sous les trois rangées de boutons des scripts (unités depuis py). */
 	private static final int GROUPS_TITLE = 78;
@@ -100,7 +101,9 @@ public class ScriptScreen extends HdScreen {
 			.tooltip("Le script complet des Cendres de Valcombe.");
 		button(bx + COL_W - half, y, half, "Brumes", () -> send("vc script brumes"))
 			.tooltip("Le script des Brumes de Valcombe.");
-		button(bx, y += 22, COL_W, "Enregistrer sous…", () -> minecraft.gui.setScreen(new ChatScreen("/vc script sauver ", false)));
+		button(bx, y += 22, COL_W, "Enregistrer sous…", () -> minecraft.gui.setScreen(new TextInputScreen("Enregistrer le script",
+			"Le script en cours est gardé sous ce nom, pour le recharger plus tard.", ScriptScreen::new)
+			.hint("Nom du script…").max(40).submit("Enregistrer", t -> "vc script sauver " + t)));
 		button(bx, y += 22, COL_W, "Scénarios…", () -> minecraft.gui.setScreen(new ScenarioScreen()));
 		// Intertitre « Groupes de rôles » (dessiné par drawHd) entre les scripts et les groupes.
 		y = buildGroups(script, bx, py + GROUPS_TITLE + 14) + 8;
@@ -130,7 +133,9 @@ public class ScriptScreen extends HdScreen {
 		if (group == null && !names.isEmpty()) {
 			group = names.get(0);
 		}
-		Runnable ranger = () -> minecraft.gui.setScreen(new ChatScreen("/vc script groupe ranger ", false));
+		Runnable ranger = () -> minecraft.gui.setScreen(new TextInputScreen("Ranger dans un groupe",
+			"Les rôles du script en cours sont rangés dans ce groupe (nouveau, ou remplacé s'il porte déjà ce nom).",
+			ScriptScreen::new).hint("Nom du groupe…").max(40).submit("Ranger", t -> "vc script groupe ranger " + t));
 		if (group == null) {
 			button(bx, y, COL_W, "Ranger dans un groupe…", ranger)
 				.tooltip("Ranger le script en cours sous un nom, pour le retrouver ou l'ajouter à un autre script. "
@@ -161,9 +166,18 @@ public class ScriptScreen extends HdScreen {
 		int half = (COL_W - 4) / 2;
 		button(bx, y, half, "Ranger…", ranger)
 			.tooltip("Ranger le script en cours dans un groupe (nouveau, ou du même nom).");
-		button(bx + COL_W - half, y, half, "Effacer…",
-			() -> minecraft.gui.setScreen(new ChatScreen("/vc script groupe supprimer " + group, false)))
-			.tooltip("Supprimer le groupe « " + group + " » (Entrée dans le chat pour confirmer). Les rôles, eux, restent.");
+		// Un premier clic arme l'effacement, le second le fait.
+		boolean armed = group.equals(deleteArmed);
+		button(bx + COL_W - half, y, half, armed ? "Confirmer" : "Effacer…", () -> {
+			if (group.equals(deleteArmed)) {
+				deleteArmed = null;
+				send("vc script groupe supprimer " + group);
+			} else {
+				deleteArmed = group;
+			}
+			rebuildSoon();
+		}).tooltip(armed ? "Cliquer encore pour supprimer le groupe « " + group + " ». Les rôles, eux, restent."
+			: "Supprimer le groupe « " + group + " » (un second clic confirme). Les rôles, eux, restent.");
 		return y + 18;
 	}
 

@@ -1,6 +1,7 @@
 <Application x:Class="Valcombe.Launcher.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              StartupUri="MainWindow.xaml">
   <Application.Resources>
     <!-- Palette : la nuit de Valcombe. Texte clair sur fond sombre ; l'accent change selon la personnalisation. -->
@@ -19,6 +20,16 @@
     <SolidColorBrush x:Key="FieldLine" Color="#5A434A"/>
     <SolidColorBrush x:Key="Good" Color="#6FC27A"/>
     <SolidColorBrush x:Key="Bad" Color="#D8605A"/>
+    <SolidColorBrush x:Key="Muted" Color="#A39686"/>
+    <!-- Échelle des textes : six tailles en tout, aucune sous 13 px (les icônes ont la leur). -->
+    <sys:Double x:Key="TxSmall">13</sys:Double>
+    <sys:Double x:Key="TxBody">14</sys:Double>
+    <sys:Double x:Key="TxLead">16</sys:Double>
+    <sys:Double x:Key="TxTitle">20</sys:Double>
+    <sys:Double x:Key="TxHead">26</sys:Double>
+    <sys:Double x:Key="TxDisplay">36</sys:Double>
+    <!-- Le gros bouton Jouer, entre le titre et l'en-tête. -->
+    <sys:Double x:Key="TxPlay">22</sys:Double>
     <FontFamily x:Key="Title">Georgia</FontFamily>
     <FontFamily x:Key="Body">Segoe UI</FontFamily>
     <FontFamily x:Key="Icons">Segoe MDL2 Assets</FontFamily>
@@ -38,7 +49,7 @@
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="FontFamily" Value="{StaticResource Body}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontSize" Value="{StaticResource TxBody}"/>
       <Setter Property="Padding" Value="18,9"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -103,7 +114,7 @@
     <Style x:Key="Play" TargetType="Button">
       <Setter Property="Foreground" Value="#24130F"/>
       <Setter Property="FontFamily" Value="{StaticResource Title}"/>
-      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontSize" Value="{StaticResource TxPlay}"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Padding" Value="54,13"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -159,7 +170,7 @@
     <Style x:Key="Nav" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{StaticResource ParchDark}"/>
       <Setter Property="FontFamily" Value="{StaticResource Body}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="{StaticResource TxBody}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Margin" Value="10,1"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -199,34 +210,34 @@
     </Style>
     <Style x:Key="NavGroup" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Body}"/>
-      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="#8C7F74"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
       <Setter Property="Margin" Value="24,16,0,6"/>
     </Style>
 
     <!-- Textes -->
     <Style x:Key="H1" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Title}"/>
-      <Setter Property="FontSize" Value="26"/>
+      <Setter Property="FontSize" Value="{StaticResource TxHead}"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Title}"/>
-      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="FontSize" Value="{StaticResource TxTitle}"/>
       <Setter Property="Foreground" Value="{StaticResource Gold}"/>
       <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
     <Style x:Key="Label" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Body}"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="Margin" Value="0,12,0,5"/>
     </Style>
     <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Label}">
       <Setter Property="Foreground" Value="{StaticResource Ash}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="LineHeight" Value="18"/>
       <Setter Property="Margin" Value="0,2,0,6"/>
@@ -234,7 +245,7 @@
 
     <!-- Champs de saisie -->
     <Style TargetType="TextBox">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Padding" Value="9,3"/>
       <Setter Property="MinHeight" Value="34"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -263,7 +274,7 @@
 
     <!-- Champ secret (clé d'administration) : même allure qu'un champ de texte -->
     <Style TargetType="PasswordBox">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Padding" Value="9,3"/>
       <Setter Property="MinHeight" Value="34"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -352,7 +363,7 @@
 
     <!-- Case à cocher : un interrupteur -->
     <Style TargetType="CheckBox">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="Margin" Value="0,9,0,0"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -396,7 +407,7 @@
 
     <!-- Choix (couleur d'accent, fond) : des pastilles -->
     <Style TargetType="RadioButton">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Foreground" Value="{StaticResource ParchDark}"/>
       <Setter Property="Margin" Value="0,4,8,0"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -538,7 +549,7 @@
     <!-- Liste déroulante -->
     <Style TargetType="ComboBoxItem">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ComboBoxItem">
@@ -559,7 +570,7 @@
     </Style>
     <Style TargetType="ComboBox">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
@@ -605,7 +616,7 @@
     <!-- Liste -->
     <Style TargetType="ListBoxItem">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
@@ -643,7 +654,7 @@
 
     <Style TargetType="ToolTip">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">

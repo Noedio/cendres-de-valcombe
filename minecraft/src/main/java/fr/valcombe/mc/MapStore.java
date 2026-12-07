@@ -226,7 +226,7 @@ public final class MapStore {
 			throw new GameException("Aucune carte à enregistrer : construisez ou générez d'abord un village.");
 		}
 		if (v.seatCount() < 5) {
-			throw new GameException("La carte n'a que " + v.seatCount() + " trône(s) : il en faut au moins 5.");
+			throw new GameException("La carte n'a que " + fr.valcombe.rules.Accord.n(v.seatCount(), "trône", "trônes") + " : il en faut au moins 5.");
 		}
 		if (host.busy()) {
 			throw new GameException("Une construction est en cours : enregistrez la carte à la fin de la barre de progression.");

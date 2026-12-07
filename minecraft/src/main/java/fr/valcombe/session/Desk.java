@@ -113,7 +113,7 @@ final class Desk {
 			case MINION_INFO -> "Les Sbires se réveillent ensemble : ils apprennent qui est le Démon et se reconnaissent.";
 			case DEMON_INFO -> "Le Démon apprend qui sont ses Sbires, et trois rôles du bien absents de la partie, pour bluffer.";
 			case NEW_DEMON -> "Ce joueur est devenu le Démon : il l'apprend à son réveil.";
-			case ROLE -> step.role.text + (step.choose() > 0 ? " Il désigne " + step.choose() + " joueur(s), puis tu relis ce qu'il apprend."
+			case ROLE -> step.role.text + (step.choose() > 0 ? " Il désigne " + fr.valcombe.rules.Accord.n(step.choose(), "joueur", "joueurs") + ", puis tu relis ce qu'il apprend."
 				: " Tu relis ce qu'il apprend avant l'envoi.");
 		};
 	}
@@ -195,7 +195,7 @@ final class Desk {
 		}
 		asks.put(name, new Ask(count));
 		sendAsk(name);
-		return "Question posée à " + name + " : il désigne " + count + " joueur(s).";
+		return "Question posée à " + name + " : il désigne " + fr.valcombe.rules.Accord.n(count, "joueur", "joueurs") + ".";
 	}
 
 	private void sendAsk(String name) {
@@ -209,8 +209,8 @@ final class Desk {
 			row.button((a.picked.contains(i) ? "✔ " : "") + p.name + (p.alive() ? "" : " †"), "/vc choisir " + p.name, "Désigner " + p.name);
 		}
 		row.button("Valider", "/vc valider", "Valider ton choix");
-		s.tell(name, new Msg().colored("[Conteur] Désigne " + a.count + " joueur(s).", "gold"));
-		s.tell(name, row);
+		s.tellPlain(name, new Msg().colored("[Conteur] Désigne " + fr.valcombe.rules.Accord.n(a.count, "joueur", "joueurs") + ".", "gold"));
+		s.tellPlain(name, row);
 		s.setPrompt(name, new Prompt.Choose("Le Conteur te demande", a.count, options, false));
 	}
 
@@ -233,7 +233,7 @@ final class Desk {
 	String validate(String name) {
 		Ask a = asks.get(name);
 		if (a.picked.size() != a.count) {
-			throw new GameException("Il faut désigner " + a.count + " joueur(s).");
+			throw new GameException("Il faut désigner " + fr.valcombe.rules.Accord.n(a.count, "joueur", "joueurs") + ".");
 		}
 		answer(name, new ArrayList<>(a.picked));
 		return "Choix transmis au Conteur.";

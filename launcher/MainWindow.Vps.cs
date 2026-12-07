@@ -226,7 +226,7 @@ public partial class MainWindow
             line.Children.Add(dot);
             line.Children.Add(new TextBlock
             {
-                Text = VpsStepNames[i], FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center,
+                Text = VpsStepNames[i], FontSize = Tx("TxSmall"), VerticalAlignment = VerticalAlignment.Center,
                 Foreground = current ? Res("Gold") : done ? Res("Parch") : Res("Ash"), FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
             });
             VpsSteps.Children.Add(line);
@@ -353,13 +353,13 @@ public partial class MainWindow
         {
             if (_vpsOpen)
             {
-                VpsSay(ex.Message, "erreur");
+                VpsSay(Errors.Plain(ex), "erreur");
             }
         }
         catch (Exception ex) when (_vpsOpen)
         {
             // Rien ne doit faire tomber le launcher depuis ce parcours : l'imprévu est montré tel quel.
-            VpsSay("Erreur inattendue : " + ex.Message, "erreur");
+            VpsSay("Erreur inattendue : " + Errors.Plain(ex), "erreur");
         }
         finally
         {
@@ -621,7 +621,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or System.Text.Json.JsonException)
         {
-            throw new InvalidOperationException("Impossible de lire la dernière version publiée de Valcombe : " + ex.Message);
+            throw new InvalidOperationException("Impossible de lire la dernière version publiée de Valcombe : " + Errors.Plain(ex));
         }
     }
 
@@ -708,10 +708,10 @@ public partial class MainWindow
             _ => ("\uE7BA", Res("Gold")),
         };
         row.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 12, Foreground = color, Margin = new Thickness(0, 3, 0, 0) });
-        var name = new TextBlock { Text = label, FontSize = 13, Foreground = Res("Ash") };
+        var name = new TextBlock { Text = label, FontSize = Tx("TxSmall"), Foreground = Res("Ash") };
         Grid.SetColumn(name, 1);
         row.Children.Add(name);
-        var text = new TextBlock { Text = value, FontSize = 13, Foreground = verdict == "non" ? Res("Bad") : Res("Ink"), TextWrapping = TextWrapping.Wrap };
+        var text = new TextBlock { Text = value, FontSize = Tx("TxSmall"), Foreground = verdict == "non" ? Res("Bad") : Res("Ink"), TextWrapping = TextWrapping.Wrap };
         Grid.SetColumn(text, 2);
         row.Children.Add(text);
         VpsSystemList.Children.Add(row);
@@ -939,7 +939,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is TimeoutException or InvalidOperationException or AdminException)
         {
-            throw new InvalidOperationException(ex.Message + $" La fiche « {v.Profile.Name} » est enregistrée : fermez ce parcours, elle dira quand le serveur répond.", ex);
+            throw new InvalidOperationException(Errors.Plain(ex) + $" La fiche « {v.Profile.Name} » est enregistrée : fermez ce parcours, elle dira quand le serveur répond.", ex);
         }
         if (_vpsAdmin != null)
         {
@@ -1280,7 +1280,7 @@ public partial class MainWindow
         int players = ConnectedPlayers;
         if (MessageBox.Show(this, $"Mettre le serveur de ce PC à jour vers Valcombe {_release?.Tag} ?\n\n"
                 + "Il s'arrête proprement (la partie en cours est enregistrée et reprend après), se met à jour, puis redémarre. "
-                + (players > 0 ? $"{players} joueur(s) connecté(s) seront déconnectés une à deux minutes." : ""),
+                + (players > 0 ? $"{Accord.N(players, "joueur connecté sera déconnecté", "joueurs connectés seront déconnectés")} une à deux minutes." : ""),
                 "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
             return;
@@ -1306,7 +1306,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            SetStatus("Mise à jour du serveur impossible : " + ex.Message, 0);
+            SetStatus("Mise à jour du serveur impossible : " + Errors.Plain(ex), 0);
         }
         finally
         {
@@ -1338,7 +1338,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             // Aussi le délai dépassé de GitHub (TaskCanceledException) : rien ne sort d'un async void.
-            SetStatus(ex is InvalidOperationException ? ex.Message : "Impossible de lire la dernière version publiée de Valcombe : " + ex.Message, 0);
+            SetStatus(ex is InvalidOperationException ? Errors.Plain(ex) : "Impossible de lire la dernière version publiée de Valcombe : " + Errors.Plain(ex), 0);
             return;
         }
         int players = ConnectedPlayers;
@@ -1346,7 +1346,7 @@ public partial class MainWindow
         if (MessageBox.Show(this, $"Mettre {TargetName} à jour vers Valcombe {release.Tag} ?\n\n"
                 + $"Le serveur télécharge Java, Fabric et les mods de cette version (installée : {_srvManaged?.Version ?? "inconnue"}), "
                 + "les vérifie, puis " + (running ? "redémarre pour les prendre en compte : la partie en cours est enregistrée et reprend après. "
-                    + (players > 0 ? $"{players} joueur(s) connecté(s) seront déconnectés une à deux minutes." : "")
+                    + (players > 0 ? $"{Accord.N(players, "joueur connecté sera déconnecté", "joueurs connectés seront déconnectés")} une à deux minutes." : "")
                     : "les prend en compte à son prochain démarrage.")
                 + "\n\nPensez à mettre à jour le jeu des joueurs (le launcher le fait à leur prochain lancement).",
                 "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
@@ -1372,8 +1372,8 @@ public partial class MainWindow
         {
             // Tout est attrapé (une coupure SSH en pleine mise à jour lève une SshException) : un async void qui
             // laisse filer une exception ferme le launcher.
-            SetStatus("Mise à jour impossible : " + ex.Message, 0);
-            MessageBox.Show(this, "La mise à jour n'a pas abouti :\n\n" + ex.Message + "\n\nRelancer la mise à jour reprend là où elle s'est arrêtée.",
+            SetStatus("Mise à jour impossible : " + Errors.Plain(ex), 0);
+            MessageBox.Show(this, "La mise à jour n'a pas abouti :\n\n" + Errors.Plain(ex) + "\n\nRelancer la mise à jour reprend là où elle s'est arrêtée.",
                 "Les Cendres de Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally

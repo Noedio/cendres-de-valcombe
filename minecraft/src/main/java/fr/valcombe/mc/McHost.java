@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -314,7 +315,7 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 				+ " le remet à neuf, plat et vide.";
 		}
 		if (gameRunning()) {
-			return "Une partie se joue dans « " + e.nom() + " » : arrêtez-la d'abord (/vc arreter), puis "
+			return "Une partie se joue dans « " + e.nom() + " » : arrêtez-la d'abord (pupitre du Conteur, « Arrêter sans révéler »), puis "
 				+ (recreate ? "remettez ce monde à neuf." : "supprimez-le.");
 		}
 		Village v = village;
@@ -641,7 +642,7 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			? "Partie en cours (" + (g.phase() == fr.valcombe.rules.Game.Phase.NIGHT ? "nuit " + g.night() : "jour " + g.day()) + ")"
 				+ "\nRôles du script : " + name
 			: "Prochaine partie : " + name + "\n" + (lobby.isEmpty() ? "Personne n'est encore inscrit"
-				: lobby.size() + " inscrit(s) : " + String.join(", ", lobby.stream().limit(8).toList())
+				: fr.valcombe.rules.Accord.n(lobby.size(), "inscrit", "inscrits") + " : " + String.join(", ", lobby.stream().limit(8).toList())
 					+ (lobby.size() > 8 ? "…" : ""))
 				+ "\nConteur : " + (st == null ? "automatique" : st);
 	}
@@ -1790,7 +1791,7 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		Village v = requireVillage();
 		return (v.libraryName().isEmpty() ? "" : "« " + v.libraryName() + " »" + (v.modified() ? " (retouchée depuis)" : "") + ", ")
 			+ (v.isGenerated() ? "village généré" : "carte faite à la main") + ", place en " + v.center().toShortString()
-			+ ", " + v.seatCount() + " trône(s), " + v.houseCount() + " maison(s), salle de convocation "
+			+ ", " + fr.valcombe.rules.Accord.n(v.seatCount(), "trône", "trônes") + ", " + fr.valcombe.rules.Accord.n(v.houseCount(), "maison", "maisons") + ", salle de convocation "
 			+ (v.convocation() != null ? "posée." : "absente.");
 	}
 
@@ -1998,8 +1999,8 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			throw new fr.valcombe.rules.GameException("Une construction est déjà en cours : attendez la fin de la barre de progression.");
 		}
 		if (restoreAt >= 0) {
-			throw new fr.valcombe.rules.GameException("La carte va être remise en état après la partie : patientez quelques secondes "
-				+ "(/vc arreter la lance tout de suite).");
+			throw new fr.valcombe.rules.GameException("La carte va être remise en état après la partie : patientez quelques secondes, "
+				+ "le temps de la veillée sur la place (le Conteur peut la lancer tout de suite par /vc arreter).");
 		}
 	}
 
@@ -2462,8 +2463,8 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 					pair = near.label() + (seat ? " : pas de maison à ce numéro · " : " : pas de trône à ce numéro · ");
 				}
 			}
-			String check = pair + seats + " trône(s) " + (seats >= 5 ? "✔" : "(5 au moins)") + " · " + houses
-				+ " maison(s)" + (houses == 0 || houses >= seats ? "" : " (moins que de trônes)")
+			String check = pair + fr.valcombe.rules.Accord.n(seats, "trône", "trônes") + " " + (seats >= 5 ? "✔" : "(5 au moins)") + " · " + houses
+				+ " " + fr.valcombe.rules.Accord.pl(houses, "maison", "maisons") + (houses == 0 || houses >= seats ? "" : " (moins que de trônes)")
 				+ " · salle de convocation " + (village.convocation() != null ? "✔" : "absente");
 			if (editor != null && editor.status(p) != null) {
 				continue; // un outil de l'éditeur en main : sa ligne d'état remplace la liste de contrôle
@@ -2539,6 +2540,37 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		return out;
 	}
 
+	/** Comme announce, pour les seuls joueurs sans le mod (ceux qui l'ont voient la même chose dans un écran). */
+	@Override
+	public void announcePlain(String text) {
+		if (server == null) {
+			return;
+		}
+		Component line = Component.empty().append(PREFIX).append(Component.literal(text).withStyle(ChatFormatting.GOLD));
+		for (ServerPlayer p : here()) {
+			if (!ServerPlayNetworking.canSend(p, fr.valcombe.net.ValcombeNet.ViewPayload.TYPE)) {
+				p.sendSystemMessage(line);
+			}
+		}
+		server.sendSystemMessage(Component.literal("[" + worldName() + "] ").append(line));
+	}
+
+	@Override
+	public boolean hasMod(String name) {
+		ServerPlayer p = player(name);
+		return p != null && ServerPlayNetworking.canSend(p, fr.valcombe.net.ValcombeNet.ViewPayload.TYPE);
+	}
+
+	@Override
+	public void openScreen(List<String> players, String screen) {
+		for (String name : players) {
+			ServerPlayer p = present(name);
+			if (p != null && ServerPlayNetworking.canSend(p, fr.valcombe.net.ValcombeNet.OpenPayload.TYPE)) {
+				ServerPlayNetworking.send(p, new fr.valcombe.net.ValcombeNet.OpenPayload(screen));
+			}
+		}
+	}
+
 	/** Annonce de la partie : aux joueurs de son monde seulement (une autre partie, le hub et les ateliers n'en savent rien). */
 	@Override
 	public void announce(String text) {
@@ -2568,6 +2600,26 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 
 	@Override
 	public void title(List<String> players, String title, String subtitle) {
+		// Un joueur qui a le mod reçoit un bandeau haute résolution ; les autres, le titre de Minecraft.
+		List<String> plain = new ArrayList<>();
+		for (String name : players) {
+			ServerPlayer p = present(name);
+			if (p != null && ServerPlayNetworking.canSend(p, fr.valcombe.net.ValcombeNet.BannerPayload.TYPE)) {
+				ServerPlayNetworking.send(p, new fr.valcombe.net.ValcombeNet.BannerPayload(cut(title, 256),
+					cut(subtitle == null ? "" : subtitle, 1024)));
+			} else {
+				plain.add(name);
+			}
+		}
+		vanillaTitle(plain, title, subtitle);
+	}
+
+	private static String cut(String s, int max) {
+		return s.length() <= max ? s : s.substring(0, max - 1) + "…";
+	}
+
+	/** Le titre de Minecraft, pour les joueurs sans le mod. */
+	private void vanillaTitle(List<String> players, String title, String subtitle) {
 		// Le grand titre de Minecraft est énorme : seuls les titres courts (« Jour 2 », « 3 voix »)
 		// y vont ; une phrase passe en sous-titre doré, plus discret, avec sa précision à la suite.
 		boolean big = title.length() <= 12;
@@ -3515,7 +3567,7 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			loadAround(level, village.center(), 48);
 			int n = players.size();
 			if (village.seatCount() < n) {
-				announce("Attention : la carte n'a que " + village.seatCount() + " trône(s) pour " + n + " joueurs.");
+				announce("Attention : la carte n'a que " + fr.valcombe.rules.Accord.n(village.seatCount(), "trône", "trônes") + " pour " + n + " joueurs.");
 			}
 			seats.clear();
 			for (int i = 0; i < n; i++) {

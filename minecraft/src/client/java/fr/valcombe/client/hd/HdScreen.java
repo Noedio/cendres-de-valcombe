@@ -49,7 +49,27 @@ public abstract class HdScreen extends BaseScreen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (showsReplies()) {
+			g.nextStratum();
+			try (Hd hd = Hd.begin(g)) {
+				fr.valcombe.client.Replies.draw(hd, px, py + ph, pw, height);
+			}
+		}
 		extractTooltip(g);
+	}
+
+	/**
+	 * Cet écran montre-t-il la réponse du serveur à ses boutons (voir Replies) ? Les pages de l'Atelier ont leur
+	 * propre ligne de réponse.
+	 */
+	public boolean showsReplies() {
+		return true;
+	}
+
+	@Override
+	public void removed() {
+		super.removed();
+		fr.valcombe.client.Replies.clear();
 	}
 
 	/** Infobulle de l'élément survolé (ou qui a le focus du clavier), dans une strate au-dessus de tout. */

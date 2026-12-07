@@ -202,7 +202,7 @@ public final class BackupCommands {
 		if (all.isEmpty()) {
 			return "Aucune sauvegarde pour l'instant. /vc sauvegarde maintenant en fait une.";
 		}
-		say(src, all.size() + " sauvegarde(s), de la plus récente à la plus ancienne :");
+		say(src, fr.valcombe.rules.Accord.n(all.size(), "sauvegarde", "sauvegardes") + ", de la plus récente à la plus ancienne :");
 		for (BackupStore.Backup bk : all.subList(0, Math.min(LIST_MAX, all.size()))) {
 			String line = "  " + bk.name() + " · " + bk.kind().label() + " · " + BackupService.mb(bk.size());
 			if (src.getPlayer() != null && b.canRestore()) {
@@ -214,7 +214,7 @@ public final class BackupCommands {
 				say(src, line);
 			}
 		}
-		return all.size() > LIST_MAX ? "... et " + (all.size() - LIST_MAX) + " plus ancienne(s)." : "";
+		return all.size() > LIST_MAX ? "... et " + fr.valcombe.rules.Accord.n(all.size() - LIST_MAX, "plus ancienne", "plus anciennes") + "." : "";
 	}
 
 	/** /vc sauvegarde reglages */

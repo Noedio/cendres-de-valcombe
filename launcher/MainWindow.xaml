@@ -28,11 +28,11 @@
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,0,6" MouseLeftButtonDown="DragWindow" Background="Transparent">
             <Image Source="Assets/logo.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
             <StackPanel Margin="12,2,0,0">
-              <TextBlock Text="Les Cendres" FontFamily="{StaticResource Title}" FontSize="18" Foreground="{StaticResource Gold}"/>
-              <TextBlock Text="de Valcombe" FontFamily="{StaticResource Title}" FontSize="14" Foreground="{StaticResource ParchDark}"/>
+              <TextBlock Text="Les Cendres" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}"/>
+              <TextBlock Text="de Valcombe" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxBody}" Foreground="{StaticResource ParchDark}"/>
             </StackPanel>
           </StackPanel>
-          <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="#8C7F74" FontSize="11" Margin="24,0,0,14"/>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{StaticResource Muted}" FontSize="{StaticResource TxSmall}" Margin="24,0,0,14"/>
           <StackPanel>
             <TextBlock Style="{StaticResource NavGroup}" Text="JOUER"/>
             <RadioButton Style="{StaticResource Nav}" x:Name="NavHome" IsChecked="True" Checked="Navigate" Tag="Home">
@@ -85,6 +85,8 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Content="&#xE921;" FontFamily="{StaticResource Icons}" FontSize="10" Width="46" Click="Minimize" Background="Transparent"
                     Foreground="{StaticResource ParchDark}" BorderThickness="0" Cursor="Hand" ToolTip="Réduire"/>
+            <Button x:Name="MaximizeButton" Content="&#xE922;" FontFamily="{StaticResource Icons}" FontSize="10" Width="46" Click="ToggleMaximize" Background="Transparent"
+                    Foreground="{StaticResource ParchDark}" BorderThickness="0" Cursor="Hand" ToolTip="Agrandir"/>
             <Button Content="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="10" Width="46" Click="CloseWindow" Background="Transparent"
                     Foreground="{StaticResource ParchDark}" BorderThickness="0" Cursor="Hand" ToolTip="Fermer"/>
           </StackPanel>
@@ -100,15 +102,15 @@
               <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <StackPanel Margin="0,6,0,14">
-              <TextBlock Text="UN JEU DE DÉDUCTION À CONTEUR, DANS MINECRAFT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Gold}"/>
-              <TextBlock FontFamily="{StaticResource Title}" FontSize="36" Foreground="{StaticResource Ink}" Margin="0,6,0,0" LineHeight="42">
+              <TextBlock Text="UN JEU DE DÉDUCTION À CONTEUR, DANS MINECRAFT" FontSize="{StaticResource TxSmall}" FontWeight="SemiBold" Foreground="{StaticResource Gold}"/>
+              <TextBlock FontFamily="{StaticResource Title}" FontSize="{StaticResource TxDisplay}" Foreground="{StaticResource Ink}" Margin="0,6,0,0" LineHeight="42">
                 <Run Text="Un bourg maudit."/><LineBreak/><Run Text="Un Démon parmi vous."/>
               </TextBlock>
-              <TextBlock Style="{StaticResource Hint}" FontSize="14" Foreground="{StaticResource Parch}" Margin="0,10,0,0" MaxWidth="560" HorizontalAlignment="Left"
+              <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" Foreground="{StaticResource Parch}" Margin="0,10,0,0" MaxWidth="560" HorizontalAlignment="Left"
                          Text="Le jour, on débat, on accuse et on vote à l'horloge. La nuit, chacun se terre chez soi, et les pouvoirs s'éveillent."/>
               <Border x:Name="SoireeBox" Visibility="Collapsed" Margin="0,14,0,0" Padding="14,8" CornerRadius="18" HorizontalAlignment="Left"
                       Background="#B37A2433" BorderBrush="{StaticResource Gold}" BorderThickness="1">
-                <TextBlock x:Name="SoireeText" TextWrapping="Wrap" FontSize="13.5" Foreground="{StaticResource Ink}"/>
+                <TextBlock x:Name="SoireeText" TextWrapping="Wrap" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Ink}"/>
               </Border>
             </StackPanel>
             <Grid Grid.Row="1">
@@ -126,11 +128,11 @@
                         <DataTemplate>
                           <Border BorderBrush="#26FFFFFF" BorderThickness="0,0,0,1" Padding="0,8,10,10">
                             <StackPanel>
-                              <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap">
+                              <TextBlock FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap">
                                 <Run Text="{Binding Title, Mode=OneWay}"/>
-                                <Run Text="{Binding Date, Mode=OneWay}" Foreground="{StaticResource Ash}" FontSize="11" FontWeight="Normal"/>
+                                <Run Text="{Binding Date, Mode=OneWay}" Foreground="{StaticResource Ash}" FontSize="{StaticResource TxSmall}" FontWeight="Normal"/>
                               </TextBlock>
-                              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12.5" LineHeight="18" Foreground="{StaticResource Ash}" Margin="0,4,0,0"/>
+                              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="{StaticResource TxSmall}" LineHeight="18" Foreground="{StaticResource Ash}" Margin="0,4,0,0"/>
                             </StackPanel>
                           </Border>
                         </DataTemplate>
@@ -173,14 +175,14 @@
           <ScrollViewer x:Name="PageHost" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
               <TextBlock Style="{StaticResource H1}" Text="Héberger une partie"/>
-              <TextBlock Style="{StaticResource Hint}" FontSize="13.5" Margin="0,0,0,14" MaxWidth="700" HorizontalAlignment="Left"
+              <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Margin="0,0,0,14" MaxWidth="700" HorizontalAlignment="Left"
                          Text="Le launcher installe et démarre le serveur de Valcombe sur ce PC : rien d'autre à télécharger. Laissez le launcher ouvert pendant la soirée ; le serveur s'arrête quand vous le fermez."/>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
                   <DockPanel>
                     <Ellipse x:Name="HostDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8A8080" Margin="0,6,12,0" VerticalAlignment="Top"/>
                     <StackPanel>
-                      <TextBlock x:Name="HostStateText" FontFamily="{StaticResource Title}" FontSize="20" Foreground="{StaticResource Ink}" Text="Serveur arrêté"/>
+                      <TextBlock x:Name="HostStateText" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" Text="Serveur arrêté"/>
                       <TextBlock x:Name="HostDetail" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
                     </StackPanel>
                   </DockPanel>
@@ -206,8 +208,14 @@
                   <TextBlock Style="{StaticResource Label}" Text="Par Internet"/>
                   <TextBlock Style="{StaticResource Hint}"
                              Text="Deux façons de faire. Sur votre box, ouvrez le port 25565 en TCP (le jeu) et le port 24454 en UDP (le vocal) vers ce PC, puis donnez votre adresse publique à vos amis. Ou, sans toucher à la box, créez un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg : vos amis utilisent alors l'adresse que ces services vous donnent."/>
-                  <Button Style="{StaticResource Ghost}" Content="Voir mon adresse publique" Click="ShowPublicAddress" HorizontalAlignment="Left" Padding="12,5"/>
-                  <TextBlock x:Name="HostPublicText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                  <WrapPanel>
+                    <Button Style="{StaticResource Ghost}" Content="Voir mon adresse publique" Click="ShowPublicAddress" Padding="12,5" Margin="0,0,8,6"/>
+                    <Button Style="{StaticResource Ghost}" Content="Autoriser dans le pare-feu" Click="AllowFirewall" Padding="12,5" Margin="0,0,8,6"
+                            ToolTip="Ouvre le jeu (TCP) et le vocal (UDP) de ce serveur dans le pare-feu de Windows. Windows demande votre accord."/>
+                    <Button Style="{StaticResource Ghost}" Content="Mes amis me voient-ils ?" Click="TestReachable" Padding="12,5" Margin="0,0,8,6"
+                            ToolTip="Essaie de joindre ce serveur par votre adresse publique, comme le ferait un ami."/>
+                  </WrapPanel>
+                  <TextBlock x:Name="HostPublicText" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
                 </StackPanel>
               </Border>
 
@@ -311,7 +319,7 @@
                 <DockPanel>
                   <Ellipse x:Name="SrvDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8A8080" Margin="0,8,12,0" VerticalAlignment="Top"/>
                   <StackPanel>
-                    <TextBlock x:Name="SrvTitle" FontFamily="{StaticResource Title}" FontSize="20" Foreground="{StaticResource Ink}" Text="Serveur arrêté"/>
+                    <TextBlock x:Name="SrvTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" Text="Serveur arrêté"/>
                     <TextBlock x:Name="SrvDetail" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -531,7 +539,7 @@
                     <DockPanel Margin="0,0,0,4">
                       <TextBlock DockPanel.Dock="Left" Text="&#xE74D;" FontFamily="{StaticResource Icons}" FontSize="20" Foreground="{StaticResource Bad}"
                                  Margin="0,3,12,0" VerticalAlignment="Top"/>
-                      <TextBlock x:Name="GmConfirmTitle" FontFamily="{StaticResource Title}" FontSize="19" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="GmConfirmTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
                     </DockPanel>
                     <TextBlock x:Name="GmConfirmText" Style="{StaticResource Hint}" Margin="32,4,0,4"/>
                     <WrapPanel Margin="32,8,0,0">
@@ -609,7 +617,7 @@
                     <DockPanel Margin="0,0,0,4">
                       <TextBlock DockPanel.Dock="Left" Text="&#xE777;" FontFamily="{StaticResource Icons}" FontSize="20" Foreground="{StaticResource Gold}"
                                  Margin="0,3,12,0" VerticalAlignment="Top"/>
-                      <TextBlock x:Name="BkConfirmTitle" FontFamily="{StaticResource Title}" FontSize="19" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="BkConfirmTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
                     </DockPanel>
                     <StackPanel x:Name="BkConfirmPoints" Margin="32,6,0,4"/>
                     <WrapPanel Margin="32,10,0,0">
@@ -636,7 +644,7 @@
                       <Button Style="{StaticResource Ghost}" Content="Annuler la restauration" Click="BkCancelRestore" Padding="14,6"/>
                     </WrapPanel>
                     <StackPanel>
-                      <TextBlock x:Name="BkPlannedTitle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="BkPlannedTitle" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
                       <TextBlock x:Name="BkPlannedText" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
                     </StackPanel>
                   </DockPanel>
@@ -654,7 +662,7 @@
                       </StackPanel>
                     </Button>
                     <StackPanel>
-                      <TextBlock x:Name="BkRestoredTitle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="BkRestoredTitle" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
                       <TextBlock x:Name="BkRestoredText" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
                     </StackPanel>
                   </DockPanel>
@@ -689,8 +697,8 @@
                               Margin="0,10,0,2" Visibility="Collapsed">
                         <StackPanel>
                           <DockPanel>
-                            <TextBlock x:Name="BkJobPercent" DockPanel.Dock="Right" FontFamily="{StaticResource Title}" FontSize="16" Foreground="{StaticResource Gold}"/>
-                            <TextBlock x:Name="BkJobTitle" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="BkJobPercent" DockPanel.Dock="Right" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxLead}" Foreground="{StaticResource Gold}"/>
+                            <TextBlock x:Name="BkJobTitle" FontSize="{StaticResource TxSmall}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
                           </DockPanel>
                           <ProgressBar x:Name="BkJobBar" Maximum="100" Margin="0,8,0,6"/>
                           <TextBlock x:Name="BkJobDetail" Style="{StaticResource Hint}" Margin="0"/>
@@ -819,10 +827,10 @@
                           <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <TextBlock Style="{StaticResource H2}" Text="Serveur loué (VPS)" Margin="0,0,10,0"/>
                             <Border Style="{StaticResource Badge}">
-                              <TextBlock Text="Conseillé" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Gold}"/>
+                              <TextBlock Text="Conseillé" FontSize="{StaticResource TxSmall}" FontWeight="SemiBold" Foreground="{StaticResource Gold}"/>
                             </Border>
                           </StackPanel>
-                          <TextBlock Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"
+                          <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
                                      Text="Un serveur Linux chez un hébergeur (Debian ou Ubuntu). Le launcher s'y connecte par SSH, y installe Valcombe, le démarre, le sauvegarde et le met à jour : rien à taper dans un terminal."/>
                           <TextBlock Style="{StaticResource Hint}"
                                      Text="Tout passe par SSH, chiffré : seuls les ports du jeu et du vocal sont ouverts au public. Il vous faut l'adresse du serveur et son compte (mot de passe ou clé), donnés par l'hébergeur."/>
@@ -834,7 +842,7 @@
                         <Button DockPanel.Dock="Bottom" Style="{StaticResource Ghost}" Content="Accès direct" Click="VpsChooseDirect" HorizontalAlignment="Left" Margin="0,12,0,0"/>
                         <StackPanel>
                           <TextBlock Style="{StaticResource H2}" Text="Accès direct à l'API" Margin="0,0,0,6"/>
-                          <TextBlock Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"
+                          <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
                                      Text="Un serveur Valcombe déjà en place, que ce PC joint par un réseau privé ou un VPN : vous donnez son adresse et sa clé d'administration."/>
                           <TextBlock Style="{StaticResource Hint}"
                                      Text="L'API parle sans chiffrement : à réserver à un réseau de confiance. Le launcher ne peut alors ni démarrer, ni installer, ni mettre à jour ce serveur."/>
@@ -857,7 +865,7 @@
 
                     <!-- 1. Adresse -->
                     <StackPanel x:Name="VpsStepAddress">
-                      <TextBlock Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"
+                      <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
                                  Text="L'adresse et le port SSH figurent dans l'e-mail de livraison ou le panneau de votre hébergeur (OVH, Scaleway, Hetzner, IONOS...). Le port est 22, sauf mention contraire."/>
                       <TextBlock Style="{StaticResource Label}" Text="Nom de la fiche"/>
                       <TextBox x:Name="VpsName" MaxLength="40" ToolTip="Pour vous y retrouver : « VPS de la guilde », « Serveur du vendredi »"/>
@@ -930,7 +938,7 @@
                     <!-- 3. Empreinte du serveur -->
                     <StackPanel x:Name="VpsStepKey" Visibility="Collapsed">
                       <StackPanel x:Name="VpsKeyNew">
-                        <TextBlock Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"
+                        <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
                                    Text="Première connexion à ce serveur. Pour être sûr de parler au bon serveur, et pas à quelqu'un qui se ferait passer pour lui, comparez l'empreinte de sa clé à celle que donne votre hébergeur. Elles doivent être identiques, caractère pour caractère."/>
                         <Border Background="{StaticResource Field}" BorderBrush="#80E2BD63" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,8,0,4">
                           <DockPanel>
@@ -953,7 +961,7 @@
                           <DockPanel>
                             <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource Bad}"
                                        Margin="0,2,12,0" VerticalAlignment="Top"/>
-                            <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"
+                            <TextBlock FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"
                                        Text="Connexion refusée : la clé de ce serveur a changé"/>
                           </DockPanel>
                           <TextBlock x:Name="VpsKeyChangedText" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="30,6,0,0" FontFamily="Consolas" FontSize="12"/>
@@ -967,7 +975,7 @@
 
                     <!-- 4. Système -->
                     <StackPanel x:Name="VpsStepSystem" Visibility="Collapsed">
-                      <TextBlock x:Name="VpsSystemIntro" Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"/>
+                      <TextBlock x:Name="VpsSystemIntro" Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"/>
                       <StackPanel x:Name="VpsSystemList" Margin="0,6,0,0"/>
                       <StackPanel x:Name="VpsSudoRetry" Visibility="Collapsed" Margin="0,6,0,0">
                         <TextBlock Style="{StaticResource Label}" Text="Mot de passe sudo"/>
@@ -985,7 +993,7 @@
                     <!-- 5. Installation -->
                     <StackPanel x:Name="VpsStepInstall" Visibility="Collapsed">
                       <StackPanel x:Name="VpsInstallOptions">
-                        <TextBlock x:Name="VpsInstallIntro" Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"/>
+                        <TextBlock x:Name="VpsInstallIntro" Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"/>
                         <Grid Margin="0,2,0,0">
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -1058,8 +1066,8 @@
                       </StackPanel>
                       <StackPanel x:Name="VpsProgressBox" Visibility="Collapsed">
                         <DockPanel>
-                          <TextBlock x:Name="VpsProgressPercent" DockPanel.Dock="Right" FontFamily="{StaticResource Title}" FontSize="16" Foreground="{StaticResource Gold}"/>
-                          <TextBlock x:Name="VpsProgressText" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock x:Name="VpsProgressPercent" DockPanel.Dock="Right" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxLead}" Foreground="{StaticResource Gold}"/>
+                          <TextBlock x:Name="VpsProgressText" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
                         <ProgressBar x:Name="VpsProgress" Maximum="1" Margin="0,8,0,6"/>
                         <TextBlock x:Name="VpsProgressDetail" Style="{StaticResource Hint}"/>
@@ -1075,7 +1083,7 @@
 
                     <!-- 6. Joueurs -->
                     <StackPanel x:Name="VpsStepPlayers" Visibility="Collapsed">
-                      <TextBlock Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"
+                      <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
                                  Text="Le serveur est en ligne et sa fiche est enregistrée. Dernière touche : qui le commande, et qui peut y entrer."/>
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -1107,8 +1115,8 @@
                         <TextBlock DockPanel.Dock="Left" Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="26" Foreground="{StaticResource Good}"
                                    Margin="0,2,16,0" VerticalAlignment="Top"/>
                         <StackPanel>
-                          <TextBlock x:Name="VpsDoneTitle" FontFamily="{StaticResource Title}" FontSize="20" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
-                          <TextBlock x:Name="VpsDoneText" Style="{StaticResource Hint}" FontSize="13" Foreground="{StaticResource Parch}"/>
+                          <TextBlock x:Name="VpsDoneTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                          <TextBlock x:Name="VpsDoneText" Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"/>
                         </StackPanel>
                       </DockPanel>
                       <TextBlock Style="{StaticResource Label}" Text="Adresse à donner à vos joueurs" Margin="42,10,0,5"/>
@@ -1148,12 +1156,12 @@
           <ScrollViewer x:Name="PageAtelier" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
               <TextBlock Style="{StaticResource H1}" Text="L'Atelier"/>
-              <TextBlock Style="{StaticResource Hint}" FontSize="13.5" Margin="0,0,0,14" MaxWidth="700" HorizontalAlignment="Left"
+              <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Margin="0,0,0,14" MaxWidth="700" HorizontalAlignment="Left"
                          Text="Inventez vos rôles, composez vos scénarios et préparez vos cartes, sans écrire une ligne de code. L'Atelier s'ouvre dans votre navigateur ; le launcher démarre pour cela le serveur de Valcombe sur ce PC."/>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
                   <WrapPanel>
-                    <Button x:Name="AtelierOpenButton" Style="{StaticResource Wax}" Content="Ouvrir l'Atelier" Click="OpenAtelier" Padding="26,11" FontSize="15" Margin="0,0,12,0"/>
+                    <Button x:Name="AtelierOpenButton" Style="{StaticResource Wax}" Content="Ouvrir l'Atelier" Click="OpenAtelier" Padding="26,11" FontSize="{StaticResource TxLead}" Margin="0,0,12,0"/>
                     <Button Style="{StaticResource Ghost}" Content="Copier le lien" Click="CopyAtelierLink" x:Name="AtelierCopyButton" Margin="0,0,12,0"
                             ToolTip="Pour l'ouvrir dans un autre navigateur de ce PC. Ne le partagez pas : il donne tous les droits sur l'Atelier."/>
                   </WrapPanel>
@@ -1203,7 +1211,7 @@
               <TextBlock Style="{StaticResource H1}" Text="Guide du joueur"/>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource Hint}" FontSize="13.5" Foreground="{StaticResource Parch}"
+                  <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
                              Text="Valcombe se joue de 5 à 16 joueurs, autour d'un Conteur (un joueur, ou le jeu lui-même). Chacun reçoit un rôle secret."/>
                   <TextBlock Style="{StaticResource H2}" Text="Les camps" Margin="0,12,0,6"/>
                   <TextBlock Style="{StaticResource Hint}"
@@ -1275,7 +1283,7 @@
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
                   <TextBlock x:Name="CarnetHint" Style="{StaticResource Hint}"/>
-                  <TextBlock x:Name="CarnetTitle" FontFamily="{StaticResource Title}" FontSize="20" Foreground="{StaticResource Gold}" Margin="0,8,0,0"/>
+                  <TextBlock x:Name="CarnetTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}" Margin="0,8,0,0"/>
                   <UniformGrid x:Name="CarnetStats" Columns="3" Margin="0,14,0,0"/>
                   <TextBlock Style="{StaticResource H2}" Text="Rôles joués" Margin="0,6,0,6"/>
                   <TextBlock x:Name="CarnetRoles" Style="{StaticResource Hint}"/>
@@ -1441,7 +1449,7 @@
               <TextBlock Style="{StaticResource H1}" Text="Compte Minecraft"/>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel MaxWidth="620" HorizontalAlignment="Left">
-                  <TextBlock x:Name="AccountText" Style="{StaticResource Label}" Margin="0" FontSize="15" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="AccountText" Style="{StaticResource Label}" Margin="0" FontSize="{StaticResource TxLead}" TextWrapping="Wrap"/>
                   <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                              Text="La connexion se fait une seule fois avec votre compte Microsoft, sur la page de Microsoft : le launcher ne voit jamais votre mot de passe. Elle est ensuite gardée, chiffrée, sur ce PC."/>
                   <WrapPanel Margin="0,14,0,0">
@@ -1466,7 +1474,7 @@
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
-              <TextBlock x:Name="StatusText" Foreground="{StaticResource Parch}" FontSize="13" Text="Prêt." TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="StatusText" Foreground="{StaticResource Parch}" FontSize="{StaticResource TxSmall}" Text="Prêt." TextTrimming="CharacterEllipsis"/>
               <ProgressBar x:Name="Progress" Margin="0,8,0,0" Maximum="1"/>
             </StackPanel>
             <Button x:Name="PlayButton" Grid.Column="1" Style="{StaticResource Play}" Content="JOUER" Click="Play"/>

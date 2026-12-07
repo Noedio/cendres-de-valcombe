@@ -44,6 +44,11 @@ import net.minecraft.util.Util;
  * cours sur la page ({@link #cancelPending()}), puis ferme l'Atelier.
  */
 public abstract class AtelierPage extends HdScreen {
+	@Override
+	public boolean showsReplies() {
+		return false; // la réponse revient dans la vue de l'Atelier, affichée par la page
+	}
+
 	/** Marge des côtés, en unités. */
 	protected static final int SIDE = 12;
 	/** Hauteur du fil d'Ariane (le contenu commence en dessous). */

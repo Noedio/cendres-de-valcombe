@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StateChanged += OnWindowStateChanged;
         string[] args = Environment.GetCommandLineArgs();
         int i = Array.IndexOf(args, "--capture");
         _captureDir = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
@@ -121,13 +122,32 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------
     private void DragWindow(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton == MouseButton.Left)
+        if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
+        {
+            ToggleMaximize(sender, e);
+        }
+        else if (e.ChangedButton == MouseButton.Left)
         {
             DragMove();
         }
     }
 
     private void Minimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void ToggleMaximize(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /** Agrandie, la fenêtre sans bord déborde de l'écran de l'épaisseur du cadre : la marge la ramène dedans. */
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        bool max = WindowState == WindowState.Maximized;
+        if (Content is FrameworkElement root)
+        {
+            root.Margin = max ? SystemParameters.WindowResizeBorderThickness : new Thickness(0);
+        }
+        MaximizeButton.Content = max ? "" : "";
+        MaximizeButton.ToolTip = max ? "Rétablir" : "Agrandir";
+    }
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 
@@ -465,7 +485,7 @@ public partial class MainWindow : Window
                 {
                     // Le launcher actuel reste en place : on continue avec lui, le message reste lisible un moment.
                     CrashReport.Log("Mise à jour du launcher : " + ex);
-                    MessageBox.Show(this, "La mise à jour du launcher n'a pas pu se faire : " + ex.Message
+                    MessageBox.Show(this, "La mise à jour du launcher n'a pas pu se faire : " + Errors.Plain(ex)
                         + ".\n\nCe launcher reste utilisable ; la mise à jour sera retentée au prochain démarrage.",
                         "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
@@ -490,7 +510,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    SetStatus($"Mise à jour du jeu reportée au prochain JOUER : {ex.Message}", 0);
+                    SetStatus($"Mise à jour du jeu reportée au prochain JOUER : {Errors.Plain(ex)}", 0);
                     PlayButton.IsEnabled = true;
                     UpdateServerText();
                     return;
@@ -503,7 +523,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Impossible de joindre GitHub : " + ex.Message, 0);
+            SetStatus("Impossible de joindre GitHub : " + Errors.Plain(ex), 0);
         }
         UpdateServerText();
     }
@@ -547,7 +567,7 @@ public partial class MainWindow : Window
         SavedServersList.Items.Clear();
         foreach (var sv in _config.Servers)
         {
-            SavedServersList.Items.Add(new ListBoxItem { Content = $"{sv.Name} — {sv.Address}", Tag = sv.Address });
+            SavedServersList.Items.Add(new ListBoxItem { Content = $"{sv.Name} · {sv.Address}", Tag = sv.Address });
         }
         _pickerLoading = false;
     }
@@ -630,7 +650,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Rapport impossible : " + ex.Message, 0);
+            SetStatus("Rapport impossible : " + Errors.Plain(ex), 0);
         }
     }
 
@@ -660,8 +680,8 @@ public partial class MainWindow : Window
         ServerDot.Fill = new SolidColorBrush(st.Online ? Color.FromRgb(0x5F, 0xB8, 0x5A) : Color.FromRgb(0xB0, 0x40, 0x3A));
         ShowMotd(st.Motd);
         ServerText.Text = !st.Online
-            ? $"{address} — hors ligne"
-            : $"{address} — en ligne, {st.Players}/{st.Max} joueur(s)"
+            ? $"{address} · hors ligne"
+            : $"{address} · en ligne, {st.Players}/{st.Max} {Accord.Pl(st.Players, "joueur", "joueurs")}"
                 + (st.Names.Count > 0 ? Environment.NewLine + string.Join(", ", st.Names) : "");
     }
 
@@ -697,7 +717,7 @@ public partial class MainWindow : Window
             var r = doc.RootElement;
             int Get(string k) => r.TryGetProperty(k, out var v) && v.TryGetInt32(out int n) ? n : 0;
             string Str(string k) => r.TryGetProperty(k, out var v) ? v.GetString() ?? "" : "";
-            CarnetHint.Text = $"{Str("joueur")} sur {Str("serveur")} — mis à jour le {Str("misAJour")}.";
+            CarnetHint.Text = $"{Str("joueur")} sur {Str("serveur")}, mis à jour le {Str("misAJour")}.";
             string titre = Str("titre");
             CarnetTitle.Text = titre.Length > 0 ? $"« {titre} »" : "";
             int games = Get("parties");
@@ -705,7 +725,7 @@ public partial class MainWindow : Window
             void Stat(string label, string value)
             {
                 var sp = new StackPanel { Margin = new Thickness(0, 0, 12, 12) };
-                sp.Children.Add(new TextBlock { Text = value, FontSize = 22, Foreground = (Brush)FindResource("Ink"),
+                sp.Children.Add(new TextBlock { Text = value, FontSize = Tx("TxTitle"), Foreground = (Brush)FindResource("Ink"),
                     FontFamily = (FontFamily)FindResource("Title") });
                 sp.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("Hint") });
                 CarnetStats.Children.Add(sp);
@@ -838,7 +858,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                SetStatus("Erreur : " + ex.Message, 0);
+                SetStatus("Erreur : " + Errors.Plain(ex), 0);
             }
             return;
         }
@@ -854,7 +874,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Erreur : " + ex.Message, 0);
+            SetStatus("Erreur : " + Errors.Plain(ex), 0);
         }
     }
 
@@ -929,7 +949,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Erreur : " + ex.Message, 0);
+            SetStatus("Erreur : " + Errors.Plain(ex), 0);
         }
         finally
         {
@@ -1009,7 +1029,7 @@ public partial class MainWindow : Window
         {
             var release = await Releases.LatestAsync(_config.Repository);
             string java = await _server.InstallAsync(release, new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2)));
-            lines.Add($"Version {release.Tag} — Minecraft {release.Manifest.Minecraft}, Fabric {release.Manifest.Loader}");
+            lines.Add($"Version {release.Tag} · Minecraft {release.Manifest.Minecraft}, Fabric {release.Manifest.Loader}");
             lines.Add($"Java : {java} ({(File.Exists(java) ? "présent" : "ABSENT")})");
             string jar = Path.Combine(LocalServer.Dir, "fabric-server-launch.jar");
             lines.Add($"Lanceur Fabric : {(File.Exists(jar) ? new FileInfo(jar).Length + " octets" : "ABSENT")}");
@@ -1050,7 +1070,7 @@ public partial class MainWindow : Window
             {
                 await Task.Delay(500);
             }
-            Note($"État après {clock.Elapsed.TotalSeconds:0} s : {_server.Current}" + (_server.LastError.Length > 0 ? " — " + _server.LastError : ""));
+            Note($"État après {clock.Elapsed.TotalSeconds:0} s : {_server.Current}" + (_server.LastError.Length > 0 ? " : " + _server.LastError : ""));
             if (_server.Current == LocalServer.State.Running)
             {
                 for (int i = 0; i < 40 && _server.AtelierPort == 0; i++)
@@ -1255,7 +1275,7 @@ public partial class MainWindow : Window
         HostDetail.Text = st switch
         {
             LocalServer.State.Running => (players.Count == 0 ? "Personne n'est encore connecté. Donnez l'adresse ci-dessous à vos amis."
-                : $"{players.Count} joueur(s) connecté(s) : {string.Join(", ", players)}")
+                : $"{Accord.N(players.Count, "joueur connecté", "joueurs connectés")} : {string.Join(", ", players)}")
                 + (_server.Notice.Length > 0 ? Environment.NewLine + _server.Notice : ""),
             LocalServer.State.Preparing => "Téléchargement de Java, de Fabric et des mods du serveur : une seule fois.",
             LocalServer.State.Starting => "La première fois, le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.",
@@ -1356,7 +1376,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Serveur : " + ex.Message, 0);
+            SetStatus("Serveur : " + Errors.Plain(ex), 0);
             return false;
         }
     }
@@ -1369,7 +1389,7 @@ public partial class MainWindow : Window
             return;
         }
         int players = _server.Players.Count;
-        if (players > 0 && MessageBox.Show(this, $"{players} joueur(s) sont connectés. Arrêter le serveur met fin à la soirée (la partie en cours est enregistrée).",
+        if (players > 0 && MessageBox.Show(this, $"{Accord.N(players, "joueur est connecté", "joueurs sont connectés")}. Arrêter le serveur met fin à la soirée (la partie en cours est enregistrée).",
                 "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
@@ -1485,7 +1505,84 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            HostPublicText.Text = "Adresse publique introuvable : " + ex.Message;
+            HostPublicText.Text = "Adresse publique introuvable : " + Errors.Plain(ex);
+        }
+    }
+
+    /// <summary>
+    /// Règles du pare-feu de Windows pour le serveur de ce PC : le port du jeu en TCP, celui du vocal en UDP, en entrée.
+    /// Les anciennes règles de Valcombe sont remplacées (pas de doublon) ; Windows demande l'accord de l'utilisateur
+    /// (contrôle de compte), rien ne se fait sans lui.
+    /// </summary>
+    private async void AllowFirewall(object sender, RoutedEventArgs e)
+    {
+        int game = _config.HostPort;
+        const int voice = 24454;
+        string rules = $"netsh advfirewall firewall delete rule name=\"Valcombe (jeu)\" & "
+            + $"netsh advfirewall firewall delete rule name=\"Valcombe (vocal)\" & "
+            + $"netsh advfirewall firewall add rule name=\"Valcombe (jeu)\" dir=in action=allow protocol=TCP localport={game} && "
+            + $"netsh advfirewall firewall add rule name=\"Valcombe (vocal)\" dir=in action=allow protocol=UDP localport={voice}";
+        HostPublicText.Text = "Windows demande votre accord pour modifier le pare-feu…";
+        try
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c " + rules)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+            });
+            if (p != null)
+            {
+                await p.WaitForExitAsync();
+            }
+            HostPublicText.Text = p != null && p.ExitCode == 0
+                ? $"Pare-feu de Windows : le jeu (port {game}, TCP) et le vocal (port {voice}, UDP) sont autorisés. "
+                    + "Reste la box : ces deux ports doivent y être redirigés vers ce PC."
+                : "Le pare-feu n'a pas pu être modifié entièrement. Un autre pare-feu (antivirus) peut aussi bloquer ces ports.";
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            HostPublicText.Text = "Pare-feu inchangé : l'autorisation a été refusée.";
+        }
+        catch (Exception ex)
+        {
+            HostPublicText.Text = "Pare-feu inchangé : " + Errors.Plain(ex) + ".";
+        }
+    }
+
+    /// <summary>
+    /// « Mes amis me voient-ils ? » : le serveur de ce PC est interrogé par l'adresse publique, comme un ami le ferait.
+    /// Une réponse prouve que la box redirige bien le jeu. Une absence de réponse n'est pas une preuve : beaucoup de
+    /// box ne laissent pas un PC se joindre lui-même par l'adresse publique ; on le dit.
+    /// </summary>
+    private async void TestReachable(object sender, RoutedEventArgs e)
+    {
+        if (_server.Current != LocalServer.State.Running)
+        {
+            HostPublicText.Text = "Démarrez d'abord le serveur de ce PC : le test essaie de le joindre.";
+            return;
+        }
+        HostPublicText.Text = "Test en cours…";
+        try
+        {
+            string ip = (await Http.Client.GetStringAsync("https://api.ipify.org")).Trim();
+            if (!System.Net.IPAddress.TryParse(ip, out _))
+            {
+                throw new InvalidOperationException("adresse publique illisible");
+            }
+            string address = _config.HostPort == 25565 ? ip : $"{ip}:{_config.HostPort}";
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var status = await ServerStatus.PingAsync(address, cts.Token);
+            HostPublicText.Text = status.Online
+                ? $"Oui : le serveur répond à l'adresse {address}. Donnez-la à vos amis (le vocal passe par le port 24454 en UDP, "
+                    + "à rediriger aussi sur la box)."
+                : $"Pas de réponse à l'adresse {address}. Vérifiez la redirection du port {_config.HostPort} (TCP) sur la box et le "
+                    + "pare-feu. Attention : certaines box ne laissent pas un PC se joindre lui-même ; si tout semble bon, "
+                    + "demandez à un ami d'essayer.";
+        }
+        catch (Exception ex)
+        {
+            HostPublicText.Text = "Test impossible : " + Errors.Plain(ex) + ".";
         }
     }
 
@@ -1542,9 +1639,9 @@ public partial class MainWindow : Window
             new() { Name = "Soirée du vendredi", Address = "vendredi.exemple.fr:25570" },
         };
         RefreshServerPicker();
-        ServerText.Text = "valcombe.exemple.fr — en ligne, 7/20 joueur(s)" + Environment.NewLine + "Léa, Hugo, Inès, Malo";
+        ServerText.Text = "valcombe.exemple.fr · en ligne, 7/20 joueurs" + Environment.NewLine + "Léa, Hugo, Inès, Malo";
         ServerDot.Fill = new SolidColorBrush(Color.FromRgb(0x5F, 0xB8, 0x5A));
-        ShowMotd("Prochaine soirée : vendredi 21 h\n5 inscrit(s) au salon · « Le Bal masqué »");
+        ShowMotd("Prochaine soirée : vendredi 21 h\n5 inscrits au salon · « Le Bal masqué »");
         string demo = Path.Combine(Path.GetTempPath(), "valcombe-apercu-carnet");
         Profile.DirOverride = Path.Combine(Path.GetTempPath(), "valcombe-apercu-profil");
         Directory.CreateDirectory(demo);

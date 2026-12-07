@@ -13,7 +13,6 @@ import fr.valcombe.client.ui.Theme;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /** Jetons de rappel à poser sur un joueur : ceux des rôles en jeu, puis les jetons communs. Un clic pose ou retire. */
 public class TokenScreen extends HdScreen {
@@ -76,7 +75,10 @@ public class TokenScreen extends HdScreen {
 			y += rows * 20 + 2;
 		}
 		int by = py + ph - 26;
-		button(px + 14, by, 110, "Autre rappel…", () -> minecraft.gui.setScreen(new ChatScreen("/vc rappel " + name + " ", false)));
+		button(px + 14, by, 110, "Autre rappel…", () -> minecraft.gui.setScreen(new TextInputScreen("Rappel pour " + name,
+			"Un rappel posé sur son jeton, que toi seul vois.", () -> new TokenScreen(name, fromNight))
+			.hint("Le rappel…").max(40).chips(java.util.List.of("ivre", "empoisonné", "protégé", "fausse piste", "a choisi"))
+			.submit("Poser", t -> "vc rappel " + name + " " + t)));
 		button(px + 128, by, 110, "Tout effacer", () -> send("vc rappel " + name + " effacer"));
 		button(px + pw - 100, by, 86, "Retour",
 			() -> minecraft.gui.setScreen(fromNight ? new NightScreen() : new SeatScreen(name)));

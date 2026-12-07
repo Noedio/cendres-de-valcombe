@@ -19,7 +19,6 @@ import fr.valcombe.client.ui.Theme;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /** L'invite en cours : choix de nuit, information, vote, relecture du Conteur, grimoire du Mouchard. */
 public class PromptScreen extends HdScreen {
@@ -192,7 +191,9 @@ public class PromptScreen extends HdScreen {
 				String text = ClientState.str(p, "text");
 				button(cx - 118, py + ph - 26, 112, "Envoyer", () -> send("vc envoyer"));
 				button(cx + 6, py + ph - 26, 112, "Modifier",
-					() -> minecraft.gui.setScreen(new ChatScreen("/vc envoyer " + text, false)));
+					() -> minecraft.gui.setScreen(new TextInputScreen("Modifier le message",
+						"Le texte que le joueur recevra à la place de celui proposé.", PromptScreen::new)
+						.initial(text).submit("Envoyer", t -> "vc envoyer " + t)));
 			}
 			default -> {
 			}
@@ -203,7 +204,7 @@ public class PromptScreen extends HdScreen {
 	protected void drawHd(Hd hd) {
 		JsonObject p = prompt();
 		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.PAS);
+		int pitch = hd.u(HdText.pas());
 		if (p == null) {
 			hd.text(HdStyle.TEXTE, "Rien ne t'attend pour l'instant.", hd.px(px + 16), hd.px(py + 18), Hd.INK);
 			return;

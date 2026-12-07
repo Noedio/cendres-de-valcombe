@@ -477,7 +477,7 @@ public final class ValcombeUi {
 	}
 
 	private void openChoose(ServerPlayer p, Prompt.Choose c) {
-		Gui gui = new Gui("prompt:choose", c.title() + " : désigne " + c.count() + " joueur(s)", 3);
+		Gui gui = new Gui("prompt:choose", c.title() + " : désigne " + fr.valcombe.rules.Accord.n(c.count(), "joueur", "joueurs"), 3);
 		int slot = 0;
 		for (Prompt.Option o : c.options()) {
 			String title = (o.selected() ? "✔ " : "") + o.name() + (o.alive() ? "" : " (mort)");

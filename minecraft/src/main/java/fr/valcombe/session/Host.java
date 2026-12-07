@@ -171,6 +171,20 @@ public interface Host {
 	/** Exécute r dans `ticks` ticks (20 ticks = 1 seconde). */
 	void schedule(int ticks, Runnable r);
 
+	/** Ce joueur a-t-il le mod (ses invites s'affichent dans un écran, pas en boutons dans le chat) ? */
+	default boolean hasMod(String player) {
+		return false;
+	}
+
+	/** Comme announce, pour les seuls joueurs sans le mod : ceux qui l'ont voient la même chose dans un écran. */
+	default void announcePlain(String text) {
+		announce(text);
+	}
+
+	/** Ouvre un écran du mod chez ces joueurs (ceux qui ont le mod ; les autres n'ont pas d'écran). */
+	default void openScreen(List<String> players, String screen) {
+	}
+
 	/** Installe les joueurs en cercle, dans l'ordre de la liste, autour de `anchor` (nom d'un joueur). */
 	void seatPlayers(List<String> players, String anchor);
 

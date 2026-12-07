@@ -318,7 +318,7 @@ public sealed class DemoAdminApi
             "suspendue" => "en suspens (" + PhaseLine.ToLowerInvariant() + ")",
             "en-pause" => PhaseLine.ToLowerInvariant() + ", en pause",
             "en-cours" => PhaseLine.ToLowerInvariant(),
-            _ => Lobby == 0 ? "salon ouvert" : Lobby + " inscrit(s)",
+            _ => Lobby == 0 ? "salon ouvert" : Accord.N(Lobby, "inscrit", "inscrits"),
         };
 
         public string StatusText => Status switch
@@ -474,7 +474,7 @@ public sealed class DemoAdminApi
                 game.Present = 0;
                 game.Watchers = 0;
                 Log("INFO", "valcombe", $"Partie « {game.Name} » mise en suspens.");
-                return Changed(game, $"Partie mise en suspens : horloge arrêtée, {sent} joueur(s) renvoyé(s) au hub. Pour la reprendre : /vc partie reprendre.");
+                return Changed(game, $"Partie mise en suspens : horloge arrêtée, {Accord.N(sent, "joueur renvoyé", "joueurs renvoyés")} au hub. Pour la reprendre : « Reprendre la partie en suspens », au pupitre du Conteur.");
             default:
                 if (game.Status != "suspendue")
                 {

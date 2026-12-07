@@ -11,7 +11,6 @@ import fr.valcombe.client.ui.Theme;
 
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /**
  * Nuit pas à pas : l'ordre de la nuit à gauche, la carte de l'étape en cours à droite
@@ -69,7 +68,7 @@ public class NightScreen extends HdScreen {
 			button(x, y, bw, awake ? "Rendormir" : "Réveiller", () -> send((awake ? "vc rendormir " : "vc reveiller ") + who));
 			button(x + bw + 4, y, bw, "Demander", () -> send("vc demander " + who + " 1"));
 			button(x + 2 * (bw + 4), y, bw, "Montrer…",
-				() -> minecraft.gui.setScreen(new ChatScreen("/vc montrer " + who + " ", false)));
+				() -> minecraft.gui.setScreen(TextInputScreen.show(who, NightScreen::new)));
 			y += 22;
 			button(x, y, bw, "Rappels…", () -> minecraft.gui.setScreen(new TokenScreen(who, true)));
 			button(x + bw + 4, y, bw, "Sa fiche", () -> minecraft.gui.setScreen(new SeatScreen(who)));
@@ -84,7 +83,7 @@ public class NightScreen extends HdScreen {
 			return;
 		}
 		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.PAS);
+		int pitch = hd.u(HdText.pas());
 		// Ordre de la nuit
 		int x = px + 14;
 		int y = py + 14;

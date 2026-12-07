@@ -414,13 +414,13 @@ public final class BackupService {
 			} catch (IOException e) {
 				ValcombeMod.LOG.warn("Rotation des sauvegardes impossible : {}", e.getMessage());
 			}
-			String skipped = r.skipped().isEmpty() ? "" : " " + r.skipped().size() + " fichier(s) laissé(s) de côté (voir le journal).";
+			String skipped = r.skipped().isEmpty() ? "" : " " + fr.valcombe.rules.Accord.n(r.skipped().size(), "fichier laissé", "fichiers laissés") + " de côté (voir le journal).";
 			if (!r.skipped().isEmpty()) {
 				ValcombeMod.LOG.warn("Sauvegarde {} : fichiers laissés de côté : {}", job.name, r.skipped());
 			}
 			return new Outcome(job.name, job.kind, true, "Sauvegarde " + job.name + " terminée : " + mb(r.size()) + ", "
 				+ r.files() + " fichiers, en " + seconds(Duration.between(t0, Instant.now())) + "." + skipped
-				+ (deleted.isEmpty() ? "" : " " + deleted.size() + " ancienne(s) effacée(s)."),
+				+ (deleted.isEmpty() ? "" : " " + fr.valcombe.rules.Accord.n(deleted.size(), "ancienne effacée", "anciennes effacées") + "."),
 				r.size(), r.files(), Duration.between(job.startedAt, Instant.now()), Instant.now(), deleted);
 		} catch (BackupWriter.Cancelled e) {
 			return failure(job, "Sauvegarde " + job.name + " abandonnée : le serveur s'arrête.");
@@ -671,7 +671,7 @@ public final class BackupService {
 	public static String describe(BackupSettings.Values v) {
 		int m = v.intervalleMinutes();
 		String every = m % 60 == 0 ? (m / 60) + " h" : m + " min";
-		return "toutes les " + every + (v.aLArret() ? " et à l'arrêt" : "") + ", " + v.garder() + " gardée(s)"
+		return "toutes les " + every + (v.aLArret() ? " et à l'arrêt" : "") + ", " + fr.valcombe.rules.Accord.n(v.garder(), "gardée", "gardées")
 			+ (v.pendantPartie() ? ", même pendant une partie" : ", jamais pendant une partie en cours");
 	}
 

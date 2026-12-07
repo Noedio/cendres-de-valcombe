@@ -451,7 +451,7 @@ public final class MapPlacer {
 		if (marks.seats().size() < MIN_SEATS) {
 			requireServerThread();
 			entry(level);
-			throw new GameException("La carte n'a que " + marks.seats().size() + " trône(s) : il en faut au moins " + MIN_SEATS + ".");
+			throw new GameException("La carte n'a que " + fr.valcombe.rules.Accord.n(marks.seats().size(), "trône", "trônes") + " : il en faut au moins " + MIN_SEATS + ".");
 		}
 		return keep(level, shoot(level, layout, id, nom, MapStore.MAX_RADIUS));
 	}

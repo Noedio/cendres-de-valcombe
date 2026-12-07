@@ -17,7 +17,6 @@ import fr.valcombe.client.ui.Theme;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /**
  * Menu principal : salon, carte de rôle, cercle, actions du jour, journal.
@@ -105,6 +104,9 @@ public class MainScreen extends HdScreen {
 		if (ClientState.obj(v, "prompt") != null) {
 			actions.add(new Action("» Action en attente", () -> minecraft.gui.setScreen(new PromptScreen())));
 		}
+		if (inGame && ClientState.bool(v, "spectator")) {
+			actions.add(new Action("Quitter les gradins", () -> send("vc spectateur")));
+		}
 		if (!inGame) {
 			boolean inLobby = ClientState.bool(v, "inLobby");
 			boolean spectator = ClientState.bool(v, "spectator");
@@ -154,7 +156,7 @@ public class MainScreen extends HdScreen {
 		if (inGame && ClientState.num(v, "mySeat", -1) >= 0) {
 			String voice = ClientState.str(v, "voice");
 			String label = "chuchoter".equals(voice) ? "Chuchoter" : "crier".equals(voice) ? "Crier" : "Parler";
-			actions.add(new Action("Voix : " + label + " (B)", () -> send("vc voix suivant")));
+			actions.add(new Action("Voix : " + label + " (" + fr.valcombe.client.ValcombeClient.keyName("voice") + ")", () -> send("vc voix suivant")));
 			if (ClientState.bool(v, "inCouncil") && ClientState.phase().equals("DAY")) {
 				actions.add(new Action("Donner la parole…", () -> minecraft.gui.setScreen(
 					new PickerScreen("Donner (ou reprendre) la parole à quel mort ?", "vc donnerparole "))));
@@ -190,12 +192,15 @@ public class MainScreen extends HdScreen {
 		}
 		actions.add(new Action("Fiches des rôles", () -> minecraft.gui.setScreen(new SheetsScreen())));
 		actions.add(new Action("Préférences…", () -> minecraft.gui.setScreen(new PrefsScreen())));
+		actions.add(new Action("Touches", () -> minecraft.gui.setScreen(new KeysScreen())));
 		actions.add(new Action("Mon carnet", () -> minecraft.gui.setScreen(new NotebookScreen())));
 		actions.add(new Action("Historique", () -> {
 			send("vc historique");
 			onClose();
 		}));
-		actions.add(new Action("Écrire au Conteur", () -> minecraft.gui.setScreen(new ChatScreen("/vc mp ", false))));
+		actions.add(new Action("Écrire au Conteur", () -> minecraft.gui.setScreen(
+			new TextInputScreen("Écrire au Conteur", "Ton message part au Conteur seul : personne d'autre ne le lit.",
+				MainScreen::new).hint("Ton message…").submit("Envoyer", t -> "vc mp " + t))));
 		if (role != null && ClientState.bool(v, "hasStoryteller") && !ClientState.bool(v, "isStoryteller")) {
 			actions.add(new Action("Appeler le Conteur", () -> {
 				send("vc appeler");
@@ -286,7 +291,7 @@ public class MainScreen extends HdScreen {
 	}
 
 	private int feedHeight() {
-		return feedLines() * HdText.PAS + 4;
+		return feedLines() * HdText.pas() + 4;
 	}
 
 	@Override
@@ -295,7 +300,7 @@ public class MainScreen extends HdScreen {
 		String phase = ClientState.phase();
 		boolean night = phase.equals("NIGHT");
 		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.PAS);
+		int pitch = hd.u(HdText.pas());
 		// Phase : lune ou soleil, puis son nom, en intertitre.
 		hd.image(Theme.tex(night ? "moon" : "sun"), hd.px(px + 12), hd.px(py + 11), hd.u(13), hd.u(13), -1);
 		hd.textMiddle(HdStyle.SECTION, hd.ellipsize(HdStyle.SECTION, phaseLabel(), hd.px(LEFT_W - 18)), hd.px(px + 29), hd.px(py + 11),
@@ -316,7 +321,7 @@ public class MainScreen extends HdScreen {
 		// La dernière annonce, en bas de la colonne : deux lignes, trois si la place le permet.
 		List<String> feed = strings(v, "feed");
 		int feedLines = feed.isEmpty() ? 0 : bottom - y > 120 ? 3 : 2;
-		int feedTop = bottom - feedLines * HdText.PAS;
+		int feedTop = bottom - feedLines * HdText.pas();
 		if (!feed.isEmpty()) {
 			HdText.paragraph(hd, dense, feed.get(feed.size() - 1), hd.px(x), hd.px(feedTop), hd.px(LEFT_W), Hd.INK_SOFT, pitch,
 				feedLines * pitch);
@@ -331,7 +336,7 @@ public class MainScreen extends HdScreen {
 			// Le texte du rôle, s'il tient sur deux lignes au moins entre la carte et l'annonce (sinon : infobulle du jeton).
 			int textTop = y + 38;
 			int room = feedTop - 4 - textTop;
-			if (room >= 2 * HdText.PAS) {
+			if (room >= 2 * HdText.pas()) {
 				HdText.paragraph(hd, dense, ClientState.str(role, "text"), hd.px(x), hd.px(textTop), hd.px(LEFT_W), Hd.INK, pitch,
 					hd.px(room));
 			}
@@ -368,7 +373,7 @@ public class MainScreen extends HdScreen {
 		int fy = buttonsTop - feedHeight();
 		for (int i = Math.max(0, feed.size() - feedLines()); i < feed.size(); i++) {
 			HdText.line(hd, dense, feed.get(i), hd.px(px + 14), hd.px(fy), hd.px(pw - 30), Hd.INK_SOFT);
-			fy += HdText.PAS;
+			fy += HdText.pas();
 		}
 	}
 }

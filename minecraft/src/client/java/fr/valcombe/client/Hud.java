@@ -554,7 +554,10 @@ public final class Hud {
 			int gx = vx + hd.u(3);
 			int gw = vw - hd.u(6);
 			int gy = vy + vh - hd.u(3);
-			hd.fill(gx, gy, gx + (int) (gw * frac), gy + Math.max(1, hd.u(1)), count >= threshold ? Theme.EVIL : Theme.GOLD);
+			// Seuil atteint : la jauge rougit et s'épaissit (l'épaisseur le dit aussi à qui distingue mal le rouge).
+			boolean reached = count >= threshold;
+			int thick = Math.max(1, hd.u(reached ? 2 : 1));
+			hd.fill(gx, gy + Math.max(1, hd.u(1)) - thick, gx + (int) (gw * frac), gy + Math.max(1, hd.u(1)), reached ? Theme.EVIL : Theme.GOLD);
 		}
 		int y = hd.px(44);
 		if (!defense) {
@@ -562,8 +565,8 @@ public final class Hud {
 		}
 		if (ClientState.bool(vote, "canVote")) {
 			boolean up = ClientState.bool(vote, "myHand");
-			String hand = up ? "✋ Ta main est levée. H ou plume (clic droit) pour la baisser"
-				: "Ta main est baissée. H ou plume (clic droit) pour la lever";
+			String hand = up ? "✋ Ta main est levée. " + ValcombeClient.keyName("hand") + " ou plume (clic droit) pour la baisser"
+				: "Ta main est baissée. " + ValcombeClient.keyName("hand") + " ou plume (clic droit) pour la lever";
 			y += centered(hd, hand, w, y, up ? 0xFF8FD18F : Theme.PARCH, false);
 		}
 		return y;
@@ -609,6 +612,7 @@ public final class Hud {
 						hd.px(h / 2) - hd.lineHeight(big) / 2 - hd.u(8), alpha(textAlpha, 0xD9B45A), alpha(textAlpha * 3 / 4, 0x140A0C));
 				}
 			}
+			Banner.draw(hd, w, h);
 			// La carte de rôle passe par-dessus tout le reste : rien ne s'écrit sur elle.
 			drawCard(hd, w, h);
 		}
@@ -671,10 +675,10 @@ public final class Hud {
 		// En bas, du plus bas au plus haut : l'action qui attend (ou le sommeil), l'aparté, la conversation privée, la
 		// version du serveur.
 		if (ClientState.obj(v, "prompt") != null) {
-			bottom = stackUp(hd, "Une action t'attend (touche J)", w, bottom, Theme.GOLD);
+			bottom = stackUp(hd, "Une action t'attend (touche " + ValcombeClient.keyName("menu") + ")", w, bottom, Theme.GOLD);
 		} else if (phase.equals("NIGHT") && !ClientState.bool(v, "isStoryteller") && ClientState.num(v, "mySeat", -1) >= 0) {
 			// Nuit d'attente : ceux qui dorment savent quoi faire
-			bottom = stackUp(hd, "Tu dors… Le Conteur réveille chacun à son tour. (J : ton carnet)", w, bottom, 0xFFB8A6C8);
+			bottom = stackUp(hd, "Tu dors… Le Conteur réveille chacun à son tour. (" + ValcombeClient.keyName("menu") + " : ton carnet)", w, bottom, 0xFFB8A6C8);
 		}
 		// Aparté avec le Conteur (vocal seul à seul)
 		String aside = ClientState.str(v, "aside");
@@ -688,9 +692,9 @@ public final class Hud {
 		String talk = ClientState.str(v, "talkingWith");
 		String invite = ClientState.str(v, "talkInvite");
 		if (talk != null && !talk.isEmpty()) {
-			bottom = stackUp(hd, "En privé avec " + talk + " : vous seuls vous entendez (menu J pour revenir)", w, bottom, 0xFFC8A8F0);
+			bottom = stackUp(hd, "En privé avec " + talk + " : vous seuls vous entendez (menu " + ValcombeClient.keyName("menu") + " pour revenir)", w, bottom, 0xFFC8A8F0);
 		} else if (invite != null && !invite.isEmpty()) {
-			bottom = stackUp(hd, invite + " veut te parler en privé (touche J pour répondre)", w, bottom, Theme.GOLD);
+			bottom = stackUp(hd, invite + " veut te parler en privé (touche " + ValcombeClient.keyName("menu") + " pour répondre)", w, bottom, Theme.GOLD);
 		}
 		if (other != null) {
 			drawVersionWarning(hd, other, w, bottom);
@@ -716,7 +720,7 @@ public final class Hud {
 
 	/** Bandeau rouge : le serveur a une autre version du mod. Posé au-dessus de bottom (pixels réels). */
 	private static void drawVersionWarning(Hd hd, String other, int w, int bottom) {
-		String t = "Le serveur a une autre version du mod Valcombe (serveur : " + other + ", vous : "
+		String t = "Le serveur a une autre version du mod Valcombe (serveur : " + other + ", toi : "
 			+ ClientState.modVersion() + "). L'hôte doit le mettre à jour.";
 		List<String> lines = hd.wrap(MESSAGE, t, hd.u(Math.max(80, w - 40)));
 		int lw = 0;

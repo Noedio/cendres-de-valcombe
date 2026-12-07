@@ -423,7 +423,7 @@ public class MapSheetPage extends AtelierPage {
 		hd.fill(x - hd.u(2), y - hd.u(2), x + s + hd.u(2), y + s + hd.u(2), 0xFF4A2E1C);
 		hd.frame(x - hd.u(2), y - hd.u(2), s + hd.u(4), s + hd.u(4), Math.max(1, hd.u(0.5)), 0xFFD9B45A);
 		Vignettes.draw(hd, "carte:" + id, str(m, "vignette"), x, y, s, s);
-		// La légende : les couleurs des repères.
+		// La légende : chaque repère avec sa forme sur la vignette (disque, carré, losange, anneau), pas sa seule couleur.
 		HdStyle st = HdStyle.PETIT.size(8.5f);
 		int ly = y + s + hd.u(4);
 		int lx = x;
@@ -434,8 +434,34 @@ public class MapSheetPage extends AtelierPage {
 			if (lx + 2 * r + hd.u(3) + hd.width(st, names[i]) > x + s) {
 				break;
 			}
-			hd.disc(lx + r, ly + hd.lineHeight(st) / 2, r + Math.max(1, hd.u(0.5)), 0xFF2A1E14);
-			hd.disc(lx + r, ly + hd.lineHeight(st) / 2, r, colors[i]);
+			int cy = ly + hd.lineHeight(st) / 2;
+			int cx = lx + r;
+			int edge = Math.max(1, hd.u(0.5));
+			switch (i) {
+				case 1 -> {
+					hd.fill(cx - r - edge, cy - r - edge, cx + r + edge, cy + r + edge, 0xFF2A1E14);
+					hd.fill(cx - r, cy - r, cx + r, cy + r, colors[i]);
+				}
+				case 2 -> {
+					for (int dy = -r - edge; dy <= r + edge; dy++) {
+						int half = r + edge - Math.abs(dy);
+						hd.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, 0xFF2A1E14);
+					}
+					for (int dy = -r; dy <= r; dy++) {
+						int half = r - Math.abs(dy);
+						hd.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, colors[i]);
+					}
+				}
+				case 3 -> {
+					hd.disc(cx, cy, r + edge, 0xFF2A1E14);
+					hd.disc(cx, cy, r, colors[i]);
+					hd.disc(cx, cy, Math.max(1, r / 2), 0xFF2A1E14);
+				}
+				default -> {
+					hd.disc(cx, cy, r + edge, 0xFF2A1E14);
+					hd.disc(cx, cy, r, colors[i]);
+				}
+			}
 			lx += 2 * r + hd.u(3);
 			lx += hd.text(st, names[i], lx, ly, Hd.INK_SOFT) + hd.u(8);
 		}

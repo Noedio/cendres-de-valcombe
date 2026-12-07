@@ -40,14 +40,14 @@ class WorkshopTest {
 		List<Workshop.Check> checks = Workshop.checks(ring(16, 12), ring(16, 30), new int[] {40, 1, 0}, 60);
 		assertEquals(5, checks.size());
 		assertTrue(checks.stream().allMatch(Workshop.Check::ok), checks.toString());
-		assertTrue(checks.get(0).texte().contains("16 trône(s)") && checks.get(0).texte().contains("16 joueurs"), checks.get(0).texte());
+		assertTrue(checks.get(0).texte().contains("16 trônes") && checks.get(0).texte().contains("16 joueurs"), checks.get(0).texte());
 	}
 
 	@Test
 	void plusDeTronesQueDeJoueursPossibles() {
 		// Une carte accepte 40 trônes, mais une partie se joue à 16 au plus : la liste ne promet pas davantage.
 		String text = Workshop.checks(ring(30, 25), List.of(), null, 60).get(0).texte();
-		assertTrue(text.contains("30 trône(s)") && text.contains("jusqu'à 16 joueurs"), text);
+		assertTrue(text.contains("30 trônes") && text.contains("jusqu'à 16 joueurs"), text);
 	}
 
 	@Test

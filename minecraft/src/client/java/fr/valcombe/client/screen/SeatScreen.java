@@ -14,7 +14,6 @@ import fr.valcombe.rules.Role;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 
 /**
  * Fiche d'un siège pour le Conteur : rôle, note, et retouches possibles. En haute résolution : grand jeton net,
@@ -107,7 +106,11 @@ public class SeatScreen extends HdScreen {
 		if (role != null && role.type == fr.valcombe.rules.RoleType.SBIRE) {
 			rows.add(List.of(new Act("Successeur de la Goule", () -> send("vc consigne successeur " + name))));
 		}
-		rows.add(List.of(new Act("Note", () -> minecraft.gui.setScreen(new ChatScreen("/vc note " + name + " ", false))),
+		String note = row == null ? null : ClientState.str(row, "note");
+		rows.add(List.of(new Act("Note", () -> minecraft.gui.setScreen(new TextInputScreen("Note sur " + name,
+				"Une note pour toi seul, affichée sur sa fiche. Vide, elle s'efface.", () -> new SeatScreen(name))
+				.initial(note).allowEmpty().hint("Sa note…").submit("Enregistrer",
+					t -> t.isEmpty() ? "vc note " + name : "vc note " + name + " " + t))),
 			new Act("Rappels…", () -> minecraft.gui.setScreen(new TokenScreen(name, false)))));
 		String phase = ClientState.phase();
 		if (phase.equals("READY") || phase.equals("DAY")) {
@@ -122,13 +125,18 @@ public class SeatScreen extends HdScreen {
 				confirm("Empoisonner", "vc empoisonner " + name)));
 			rows.add(List.of(new Act("Changer le rôle", () -> minecraft.gui.setScreen(new RolePickerScreen(name, null)))));
 			// À la main : lui demander un choix, lui montrer une information, le réveiller la nuit.
-			rows.add(List.of(new Act("Demander", () -> send("vc demander " + name + " 1")),
-				new Act("Montrer…", () -> minecraft.gui.setScreen(new ChatScreen("/vc montrer " + name + " ", false)))));
+			// Lui faire désigner un ou deux joueurs (sa réponse revient au Conteur), ou lui montrer une information.
+			rows.add(List.of(new Act("Faire désigner 1", () -> send("vc demander " + name + " 1")),
+				new Act("Faire désigner 2", () -> send("vc demander " + name + " 2"))));
+			rows.add(List.of(new Act("Montrer…", () -> minecraft.gui.setScreen(TextInputScreen.show(name, () -> new SeatScreen(name))))));
 			if (phase.equals("NIGHT")) {
 				boolean awake = strings(view(), "awake").contains(name);
 				rows.add(List.of(new Act(awake ? "Rendormir" : "Réveiller", () -> send((awake ? "vc rendormir " : "vc reveiller ") + name))));
 			} else {
-				rows.add(List.of(new Act("Lui donner la parole", () -> send("vc parole donner " + name))));
+				// Aparté : le Conteur parle à ce joueur seul (vocal à deux), le temps qu'il faut.
+				boolean aside = name.equals(ClientState.str(view(), "aside"));
+				rows.add(List.of(new Act("Lui donner la parole", () -> send("vc parole donner " + name)),
+					new Act(aside ? "Fin de l'aparté" : "Prendre à part", () -> send(aside ? "vc aparte fin" : "vc aparte " + name))));
 			}
 			if (strings(view(), "absents").contains(name) && !isStandIn()) {
 				rows.add(List.of(new Act("Le faire relayer", () -> send("vc relayer " + name))));

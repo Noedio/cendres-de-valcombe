@@ -17,7 +17,7 @@ public final class ValcombeNet {
 	 * changement qui rend un client et un serveur incompatibles ; tant qu'il est le même, deux versions voisines
 	 * (0.16.0 et 0.16.1) jouent ensemble sans bandeau d'avertissement.
 	 */
-	public static final int PROTOCOL = 2;
+	public static final int PROTOCOL = 3;
 
 	/** Serveur → client : la vue de la partie, en JSON. */
 	public record ViewPayload(String json) implements CustomPacketPayload {
@@ -63,6 +63,37 @@ public final class ValcombeNet {
 		public static final Type<OpenPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("valcombe", "open"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, OpenPayload> CODEC =
 			StreamCodec.composite(ByteBufCodecs.stringUtf8(64), OpenPayload::screen, OpenPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Serveur → client : une annonce en grand (« Jour 2 », « Le Conteur te montre »), affichée dans un bandeau haute
+	 * résolution au lieu du titre de Minecraft.
+	 */
+	public record BannerPayload(String title, String subtitle) implements CustomPacketPayload {
+		public static final Type<BannerPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("valcombe", "bandeau"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, BannerPayload> CODEC =
+			StreamCodec.composite(ByteBufCodecs.stringUtf8(256), BannerPayload::title, ByteBufCodecs.stringUtf8(1024),
+				BannerPayload::subtitle, BannerPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Serveur → client : la réponse à une action d'un écran du mod (« Choix enregistré. », ou le refus), en JSON :
+	 * {@code [{"t": texte, "err": vrai si refus}, ...]}. Le client l'affiche dans l'écran ouvert, ou dans le chat.
+	 */
+	public record ReplyPayload(String json) implements CustomPacketPayload {
+		public static final Type<ReplyPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("valcombe", "reponse"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, ReplyPayload> CODEC =
+			StreamCodec.composite(ByteBufCodecs.stringUtf8(MAX), ReplyPayload::json, ReplyPayload::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -161,6 +192,8 @@ public final class ValcombeNet {
 		PayloadTypeRegistry.clientboundPlay().registerLarge(ViewPayload.TYPE, ViewPayload.CODEC, MAX * 4);
 		PayloadTypeRegistry.clientboundPlay().registerLarge(AtelierPayload.TYPE, AtelierPayload.CODEC, MAX * 4);
 		PayloadTypeRegistry.clientboundPlay().register(OpenPayload.TYPE, OpenPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BannerPayload.TYPE, BannerPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().registerLarge(ReplyPayload.TYPE, ReplyPayload.CODEC, MAX * 4);
 		PayloadTypeRegistry.clientboundPlay().register(PreviewPayload.TYPE, PreviewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SelectionPayload.TYPE, SelectionPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ActionPayload.TYPE, ActionPayload.CODEC);

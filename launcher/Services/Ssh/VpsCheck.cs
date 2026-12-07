@@ -133,7 +133,7 @@ public static class VpsCheck
             r.Check(false, "Vérification interrompue", ex.ToString());
         }
         r.Note("");
-        r.Note($"Résultat : {r.Checks} vérifications, {r.Failures} échec(s).");
+        r.Note($"Résultat : {r.Checks} vérifications, {Accord.N(r.Failures, "échec", "échecs")}.");
         if (r.Failures == 0)
         {
             TryDelete(work);

@@ -174,7 +174,7 @@ public static class AdminSelfCheck
                 // le serveur fictif s'arrête en lâchant sa dernière attente
             }
         }
-        lines.Add(failures == 0 ? "RÉSULTAT : tout est bon." : $"RÉSULTAT : {failures} échec(s).");
+        lines.Add(failures == 0 ? "RÉSULTAT : tout est bon." : $"RÉSULTAT : {Accord.N(failures, "échec", "échecs")}.");
         return lines;
     }
 

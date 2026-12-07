@@ -332,7 +332,7 @@ public final class MapSender {
 		if (host != null) {
 			if (host.gameRunning()) {
 				throw new GameException("Une partie se joue dans « " + e.nom() + " » : on change de carte entre deux parties. "
-					+ "Arrêtez-la d'abord (/vc arreter).");
+					+ "Arrêtez-la d'abord (pupitre du Conteur, « Arrêter sans révéler »).");
 			}
 			host.requireFree();
 		}

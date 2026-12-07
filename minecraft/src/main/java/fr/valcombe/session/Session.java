@@ -649,7 +649,7 @@ public final class Session {
 	 */
 	public String trial(String owner, String id, int players) {
 		if (game != null) {
-			throw new GameException("Une partie est en cours : arrêtez-la d'abord (/vc arreter).");
+			throw new GameException("Une partie est en cours : arrêtez-la d'abord (pupitre du Conteur, « Arrêter sans révéler »).");
 		}
 		if (players < Distribution.MIN_PLAYERS || players > Distribution.MAX_PLAYERS) {
 			throw new GameException("Partie d'essai : de " + Distribution.MIN_PLAYERS + " à " + Distribution.MAX_PLAYERS + " joueurs.");
@@ -672,7 +672,7 @@ public final class Session {
 		pendingTrial = null;
 		start(owner, Mode.AUTO);
 		return "Partie d'essai lancée (" + game.size() + " joueurs, Conteur automatique)."
-			+ (host.online(owner) ? "" : " Connectez-vous au jeu pour y assister.");
+			+ (host.online(owner) ? "" : " Connecte-toi au jeu pour y assister.");
 	}
 
 	/** Une partie d'essai attend-elle la fin d'un chantier ? */
@@ -822,6 +822,16 @@ public final class Session {
 		tell(player, Msg.of(text));
 	}
 
+	/**
+	 * Une invite en boutons de chat, pour un joueur sans le mod seulement : celui qui l'a la reçoit dans son écran
+	 * (setPrompt), et les mêmes boutons en double dans le chat ne feraient que l'encombrer.
+	 */
+	void tellPlain(String player, Msg msg) {
+		if (!host.hasMod(player)) {
+			tell(player, msg);
+		}
+	}
+
 	void tell(String player, Msg msg) {
 		if (!bots.contains(player)) {
 			host.tell(player, msg);
@@ -890,7 +900,7 @@ public final class Session {
 	 */
 	private void requireAwake() {
 		if (suspended) {
-			throw new GameException("La partie est en suspens : reprenez-la d'abord (/vc partie reprendre).");
+			throw new GameException("La partie est en suspens : reprends-la d'abord (pupitre du Conteur, « Reprendre la partie en suspens »).");
 		}
 	}
 
@@ -990,7 +1000,7 @@ public final class Session {
 		host.spectator(name, true);
 		announce(name + " regarde la partie en spectateur.");
 		return "Tu es spectateur : tu vois tout le monde, mais tu ne joues pas et ton micro ne porte pas jusqu'aux joueurs."
-			+ " /vc spectateur pour revenir.";
+			+ " Pour revenir : menu J, « Quitter les gradins ».";
 	}
 
 	// ------------------------------------------------------------------
@@ -1181,8 +1191,8 @@ public final class Session {
 			return new String[] {"non", problem};
 		}
 		Distribution.Counts c = Distribution.counts(n);
-		return new String[] {"oui", n + " joueurs : " + c.citadin() + " Citadins, " + c.etranger() + " Étranger(s), "
-			+ c.sbire() + " Sbire(s), " + c.demon() + " Démon."};
+		return new String[] {"oui", n + " joueurs : " + fr.valcombe.rules.Accord.n(c.citadin(), "Citadin", "Citadins") + ", " + fr.valcombe.rules.Accord.n(c.etranger(), "Étranger", "Étrangers") + ", "
+			+ fr.valcombe.rules.Accord.n(c.sbire(), "Sbire", "Sbires") + ", " + fr.valcombe.rules.Accord.n(c.demon(), "Démon", "Démons") + "."};
 	}
 
 	public String listPlayers() {
@@ -1226,7 +1236,7 @@ public final class Session {
 				added++;
 			}
 		}
-		announce(added + " joueur(s) fictif(s) ajouté(s) (" + lobby.size() + " inscrits).");
+		announce(fr.valcombe.rules.Accord.n(added, "joueur fictif ajouté", "joueurs fictifs ajoutés") + " (" + lobby.size() + " inscrits).");
 		return "";
 	}
 
@@ -1467,7 +1477,7 @@ public final class Session {
 	}
 
 	private String summonLeft() {
-		return unbriefed.isEmpty() ? "Tous les rôles sont remis." : "Encore " + unbriefed.size() + " rôle(s) à remettre.";
+		return unbriefed.isEmpty() ? "Tous les rôles sont remis." : "Encore " + fr.valcombe.rules.Accord.n(unbriefed.size(), "rôle", "rôles") + " à remettre.";
 	}
 
 	/** Convoque le prochain joueur qui attend son rôle, dans l'ordre du cercle ; s'il n'en reste pas, tout le monde rentre. */
@@ -1874,9 +1884,9 @@ public final class Session {
 			row.button(label, "/vc choisir " + p.name, "Désigner " + p.name);
 		}
 		row.button("Valider", "/vc valider", "Valider ton choix");
-		tell(name, new Msg().colored("[Nuit] " + step.title() + " : désigne " + step.choose() + " joueur(s)."
+		tellPlain(name, new Msg().colored("[Nuit] " + step.title() + " : désigne " + fr.valcombe.rules.Accord.n(step.choose(), "joueur", "joueurs") + "."
 			+ (step.optional() ? " Pouvoir à usage unique : valide sans désigner personne pour le garder." : ""), "gold"));
-		tell(name, row);
+		tellPlain(name, row);
 		setPrompt(name, new Prompt.Choose(step.title(), step.choose(), options, step.optional()));
 	}
 
@@ -1938,12 +1948,12 @@ public final class Session {
 		decisionAsked = storyteller;
 		decisionOptions = options.size();
 		decisionDefault = byDefault;
-		tell(storyteller, new Msg().colored("[Conteur] " + question, "light_purple"));
+		tellPlain(storyteller, new Msg().colored("[Conteur] " + question, "light_purple"));
 		Msg row = new Msg();
 		for (int i = 0; i < options.size(); i++) {
 			row.button(options.get(i), "/vc decider " + i, options.get(i));
 		}
-		tell(storyteller, row);
+		tellPlain(storyteller, row);
 		setPrompt(storyteller, new Prompt.Decide(title, question, options));
 	}
 
@@ -1979,7 +1989,7 @@ public final class Session {
 				}
 			}
 			if (!tricksters.isEmpty()) {
-				askStoryteller(step.title(), String.join(" et ", tricksters) + " trompe(nt)-il(s) " + step.role.displayName + " ?",
+				askStoryteller(step.title(), String.join(" et ", tricksters) + (tricksters.size() > 1 ? " trompent-ils " : " trompe-t-il ") + step.role.displayName + " ?",
 					List.of("Oui, tromper", "Non, la vérité"), 1, choice -> {
 						policies.misregister = choice == 0 ? HumanDecisions.Policy.TOUJOURS : HumanDecisions.Policy.JAMAIS;
 						try {
@@ -2076,9 +2086,9 @@ public final class Session {
 			deliverTitle = title;
 			deliverText = text;
 			deliverTruth = truth;
-			tell(storyteller, new Msg().colored("[Conteur] " + title + " → " + name + " : ", "light_purple")
+			tellPlain(storyteller, new Msg().colored("[Conteur] " + title + " → " + name + " : ", "light_purple")
 				.text(text + (truth != null ? "  (vérité : " + truth + ")" : "")));
-			tell(storyteller, new Msg()
+			tellPlain(storyteller, new Msg()
 				.button("Envoyer", "/vc envoyer", "Envoyer ce texte au joueur")
 				.suggest("Modifier", "/vc envoyer " + text, "Corriger le texte avant l'envoi"));
 			setPrompt(storyteller, new Prompt.Confirm(title, name, text, truth));
@@ -2174,7 +2184,7 @@ public final class Session {
 		if (deaths.isEmpty()) {
 			announce("L'aube se lève. Personne n'est mort cette nuit.");
 		} else {
-			announce("L'aube se lève. Mort(s) cette nuit : "
+			announce("L'aube se lève. " + (deaths.size() > 1 ? "Morts" : "Mort") + " cette nuit : "
 				+ String.join(", ", deaths.stream().map(s -> g.player(s).name).toList()) + ".");
 			deaths.forEach(s -> revealDeath(g, s));
 		}
@@ -2484,7 +2494,7 @@ public final class Session {
 		}
 		discussionLeft = Math.min(30, minutes) * 60;
 		host.timer(realNames(), "Discussion libre", discussionLeft);
-		announce("Discussion libre : " + minutes + " minute(s). Allez chuchoter, puis revenez au cercle.");
+		announce("Discussion libre : " + fr.valcombe.rules.Accord.n(minutes, "minute", "minutes") + ". Allez chuchoter, puis revenez au cercle.");
 		tickDiscussion(token);
 		return "";
 	}
@@ -2675,7 +2685,7 @@ public final class Session {
 					}
 					m.button("Lever la main", "/vc vote oui", "Voter pour l'exécution")
 						.button("Baisser la main", "/vc vote non", "Ne pas voter");
-					tell(p.name, m);
+					tellPlain(p.name, m);
 					setPrompt(p.name, new Prompt.Vote(nominee, !p.alive()));
 				}
 			}
@@ -2958,7 +2968,20 @@ public final class Session {
 		trainee = null;
 		announce("Fin de la partie : victoire du " + (g.winner() == Team.GOOD ? "bien" : "mal") + " ! "
 			+ g.winReason());
-		announce("Rôles : " + g.describeRoles() + ". Historique complet : menu ou /vc historique.");
+		// Les joueurs qui ont le mod découvrent les rôles dans l'écran de révélation, après la veillée sur la place ;
+		// le chat ne garde la liste que pour les autres.
+		String roles = "Rôles : " + g.describeRoles() + ". Historique complet : menu ou /vc historique.";
+		feed.add(roles);
+		host.announcePlain(roles);
+		// L'écran s'ouvre aussi chez le Conteur et les spectateurs, qui n'ont plus la liste dans le chat.
+		Set<String> revealTo = new LinkedHashSet<>(realNames());
+		if (storyteller != null) {
+			revealTo.add(storyteller);
+		}
+		revealTo.addAll(spectators);
+		revealTo.addAll(watchers);
+		List<String> reveal = List.copyOf(revealTo);
+		host.schedule(vigilTicks(g.players().size()), () -> host.openScreen(reveal, "revelation"));
 		lastGame = g;
 		game = null;
 		paused = false;
@@ -3134,7 +3157,8 @@ public final class Session {
 			throw new GameException("La partie est finie : il n'y a rien à mettre en suspens.");
 		}
 		if (suspended) {
-			throw new GameException("La partie est déjà en suspens. Pour la reprendre : /vc partie reprendre.");
+			throw new GameException("La partie est déjà en suspens. Pour la reprendre : pupitre du Conteur, "
+				+ "« Reprendre la partie en suspens ».");
 		}
 		// Reprise encore en cours (on attendait les retardataires) : la pause d'avant la mise en suspens est celle à garder.
 		boolean before = gathering ? pausedBeforeSuspend : paused;
@@ -3160,8 +3184,7 @@ public final class Session {
 		gallery.forEach(n -> stopWatching(n, true));
 		suspendedPlayers.addAll(watchers); // les absents aussi : ils retrouveront leur place à la reprise
 		save();
-		return "Partie mise en suspens : horloge arrêtée, " + sent + " joueur(s) renvoyé(s) au hub. Pour la reprendre : "
-			+ "/vc partie reprendre.";
+		return "Partie mise en suspens : horloge arrêtée, " + fr.valcombe.rules.Accord.n(sent, "joueur renvoyé", "joueurs renvoyés") + " au hub. Pour la reprendre : pupitre du Conteur, « Reprendre la partie en suspens ».";
 	}
 
 	/**
@@ -3273,7 +3296,7 @@ public final class Session {
 	public String togglePause() {
 		requireGame();
 		if (suspended) {
-			throw new GameException("La partie est en suspens : reprenez-la d'abord (/vc partie reprendre).");
+			throw new GameException("La partie est en suspens : reprends-la d'abord (pupitre du Conteur, « Reprendre la partie en suspens »).");
 		}
 		if (gathering) {
 			gathering = false;
@@ -3382,7 +3405,7 @@ public final class Session {
 		if (sand) {
 			sandLeft += minutes * 60;
 		}
-		announce("Le Conteur prolonge la journée de " + minutes + " minute(s).");
+		announce("Le Conteur prolonge la journée de " + fr.valcombe.rules.Accord.n(minutes, "minute", "minutes") + ".");
 		return "";
 	}
 

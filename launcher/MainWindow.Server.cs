@@ -91,10 +91,10 @@ public partial class MainWindow
         for (int i = 0; i < labels.Length; i++)
         {
             var panel = new StackPanel();
-            panel.Children.Add(new TextBlock { Text = labels[i], FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x8C, 0x7F, 0x74)) });
+            panel.Children.Add(new TextBlock { Text = labels[i], FontSize = Tx("TxSmall"), FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted") });
             _srvTileValue[i] = new TextBlock
             {
-                Text = Unknown, FontFamily = (FontFamily)FindResource("Title"), FontSize = 22, Foreground = (Brush)FindResource("Ink"),
+                Text = Unknown, FontFamily = (FontFamily)FindResource("Title"), FontSize = Tx("TxTitle"), Foreground = (Brush)FindResource("Ink"),
                 Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,
             };
             _srvTileSub[i] = new TextBlock { Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -392,7 +392,7 @@ public partial class MainWindow
             catch (Exception ex)
             {
                 // Tout le reste (réponse inattendue…) : affiché, et la page réessaie après une pause.
-                SrvFailed(new AdminException(0, "Erreur inattendue : " + ex.Message, inner: ex));
+                SrvFailed(new AdminException(0, "Erreur inattendue : " + Errors.Plain(ex), inner: ex));
             }
         }
         finally
@@ -491,7 +491,7 @@ public partial class MainWindow
         {
             _srvConsole.Add(new ConsoleEntry
             {
-                Text = $"… {batch.Lost} ligne(s) perdue(s) : la console a défilé plus vite que la page ne la lisait.",
+                Text = $"… {Accord.N(batch.Lost, "ligne perdue", "lignes perdues")} : la console a défilé plus vite que la page ne la lisait.",
                 Brush = (Brush)FindResource("Ash"),
             });
         }
@@ -532,6 +532,9 @@ public partial class MainWindow
     // Affichage
     // ------------------------------------------------------------------
     private Brush Res(string key) => (Brush)FindResource(key);
+
+    /** Une taille de l'échelle des textes (App.xaml) : TxSmall, TxBody, TxLead, TxTitle, TxHead. */
+    private double Tx(string key) => (double)FindResource(key);
 
     private static readonly Brush Grey = new SolidColorBrush(Color.FromRgb(0x8A, 0x80, 0x80));
 
@@ -800,13 +803,13 @@ public partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var who = new StackPanel();
             var line = new StackPanel { Orientation = Orientation.Horizontal };
-            line.Children.Add(new TextBlock { Text = name, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("Ink"), VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new TextBlock { Text = name, FontSize = Tx("TxBody"), FontWeight = FontWeights.SemiBold, Foreground = Res("Ink"), VerticalAlignment = VerticalAlignment.Center });
             if (p.Operateur)
             {
                 line.Children.Add(new Border
                 {
                     Style = (Style)FindResource("Badge"), Margin = new Thickness(8, 0, 0, 0),
-                    Child = new TextBlock { Text = "opérateur", FontSize = 11, Foreground = Res("Gold") },
+                    Child = new TextBlock { Text = "opérateur", FontSize = Tx("TxSmall"), Foreground = Res("Gold") },
                 });
             }
             who.Children.Add(line);
@@ -832,7 +835,7 @@ public partial class MainWindow
 
     private Button SmallButton(string text, string tip) => new()
     {
-        Content = text, Style = (Style)FindResource("Ghost"), Padding = new Thickness(10, 4, 10, 4), FontSize = 12,
+        Content = text, Style = (Style)FindResource("Ghost"), Padding = new Thickness(10, 4, 10, 4), FontSize = Tx("TxSmall"),
         Margin = new Thickness(6, 0, 0, 0), ToolTip = tip,
     };
 
@@ -864,7 +867,7 @@ public partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var name = new StackPanel();
-            name.Children.Add(new TextBlock { Text = w.Nom.Length > 0 ? w.Nom : w.Id, FontSize = 14, Foreground = Res("Ink"), TextTrimming = TextTrimming.CharacterEllipsis });
+            name.Children.Add(new TextBlock { Text = w.Nom.Length > 0 ? w.Nom : w.Id, FontSize = Tx("TxBody"), Foreground = Res("Ink"), TextTrimming = TextTrimming.CharacterEllipsis });
             name.Children.Add(new TextBlock { Text = w.SorteTexte + (w.Partie is { Etat.Length: > 0 } p ? " · " + p.Etat : ""), Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 1, 0, 0) });
             row.Children.Add(name);
             var state = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -873,7 +876,7 @@ public partial class MainWindow
             state.Children.Add(new TextBlock
             {
                 Text = w.EtatTexte + (w.Joueurs > 0 ? $" · {w.Joueurs} joueur{(w.Joueurs > 1 ? "s" : "")}" : ""),
-                FontSize = 12.5, Foreground = Res("Parch"), VerticalAlignment = VerticalAlignment.Center,
+                FontSize = Tx("TxSmall"), Foreground = Res("Parch"), VerticalAlignment = VerticalAlignment.Center,
             });
             Grid.SetColumn(state, 1);
             row.Children.Add(state);
@@ -963,8 +966,8 @@ public partial class MainWindow
             {
                 // Tout est attrapé (une coupure SSH lève une SshException) : un gestionnaire async void qui laisse
                 // filer une exception ferme le launcher.
-                SetStatus("Démarrage impossible : " + ex.Message, 0);
-                MessageBox.Show(this, $"{TargetName} n'a pas démarré :\n\n{ex.Message}", "Les Cendres de Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetStatus("Démarrage impossible : " + Errors.Plain(ex), 0);
+                MessageBox.Show(this, $"{TargetName} n'a pas démarré :\n\n{Errors.Plain(ex)}", "Les Cendres de Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             SrvRender();
         }
@@ -982,7 +985,7 @@ public partial class MainWindow
         }
         int players = ConnectedPlayers;
         if (MessageBox.Show(this, $"Arrêter {TargetName} ?"
-                + (players > 0 ? $" {players} joueur(s) sont connectés : la soirée s'interrompt pour eux." : "")
+                + (players > 0 ? $" {Accord.N(players, "joueur est connecté", "joueurs sont connectés")} : la soirée s'interrompt pour {(players == 1 ? "lui" : "eux")}." : "")
                 + "\n\nLe monde et la partie en cours sont enregistrés. "
                 + (_srvConn?.CanStartServer == true ? "Vous pourrez le relancer d'ici (bouton Démarrer)."
                     : "Un serveur en accès direct ne se relance pas depuis le launcher : relancez-le depuis son hébergeur."),
@@ -996,7 +999,7 @@ public partial class MainWindow
     private async void SrvRestart(object sender, RoutedEventArgs e)
     {
         int players = ConnectedPlayers;
-        string warning = players > 0 ? $"{players} joueur(s) sont connectés : ils seront déconnectés le temps de la relance (une à deux minutes). " : "";
+        string warning = players > 0 ? $"{Accord.N(players, "joueur est connecté", "joueurs sont connectés")} : {(players == 1 ? "il sera déconnecté" : "ils seront déconnectés")} le temps de la relance (une à deux minutes). " : "";
         if (!IsLocalTarget)
         {
             warning += "\n\nLe serveur revient tout seul s'il a été lancé par demarrer.sh, demarrer.bat ou le service valcombe ; "
@@ -1040,7 +1043,7 @@ public partial class MainWindow
         }
         catch (AdminException ex)
         {
-            SetStatus((restart ? "Redémarrage" : "Arrêt") + " refusé : " + ex.Message, 0);
+            SetStatus((restart ? "Redémarrage" : "Arrêt") + " refusé : " + Errors.Plain(ex), 0);
         }
         SrvRender();
     }
@@ -1133,12 +1136,12 @@ public partial class MainWindow
             try
             {
                 var r = await _srvClient.RunCommandAsync(command, CancellationToken.None);
-                Show(r.Sortie.Count > 0 ? string.Join("\n", r.Sortie.Take(12)) + (r.Sortie.Count > 12 ? $"\n… et {r.Sortie.Count - 12} ligne(s) de plus dans la console." : "")
+                Show(r.Sortie.Count > 0 ? string.Join("\n", r.Sortie.Take(12)) + (r.Sortie.Count > 12 ? $"\n… et {Accord.N(r.Sortie.Count - 12, "ligne", "lignes")} de plus dans la console." : "")
                     : r.Ok ? $"/{command} : fait." : $"/{command} : échec.", r.Ok);
             }
             catch (AdminException ex)
             {
-                Show(ex.Message, false);
+                Show(Errors.Plain(ex), false);
             }
             _ = SrvPollAsync();
             return;
@@ -1170,7 +1173,7 @@ public partial class MainWindow
             return;
         }
         Clipboard.SetText(string.Join(Environment.NewLine, lines));
-        SetStatus($"{lines.Count} ligne(s) de la console copiée(s).", 0);
+        SetStatus($"{Accord.N(lines.Count, "ligne de la console copiée", "lignes de la console copiées")}.", 0);
     }
 
     private void SrvClearConsole(object sender, RoutedEventArgs e) => _srvConsole.Clear();
@@ -1495,7 +1498,7 @@ public partial class MainWindow
                 // La demande reste prévue sur le serveur : relire avant de la renvoyer.
                 _srvSettingsStale = true;
             }
-            messages.Add((false, ex.Message));
+            messages.Add((false, Errors.Plain(ex)));
             SrvShowResults(messages);
             SrvShowSettings(); // l'interrupteur et les listes reviennent à ce que le serveur a vraiment
             return false;
@@ -1732,12 +1735,12 @@ public partial class MainWindow
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
             var st = await new AdminClient(conn).GetStateAsync(cts.Token);
             SrvFormResult.Text = $"Connexion réussie : Valcombe {st.Version}, Minecraft {st.Minecraft}, "
-                + $"{st.Joueurs.Connectes} joueur(s) connecté(s) sur {st.Joueurs.Max}.";
+                + $"{Accord.N(st.Joueurs.Connectes, "joueur connecté", "joueurs connectés")} sur {st.Joueurs.Max}.";
             SrvFormResult.Foreground = Res("Good");
         }
         catch (AdminException ex)
         {
-            SrvFormResult.Text = ex.Message;
+            SrvFormResult.Text = Errors.Plain(ex);
             SrvFormResult.Foreground = Res("Bad");
         }
         catch (OperationCanceledException)

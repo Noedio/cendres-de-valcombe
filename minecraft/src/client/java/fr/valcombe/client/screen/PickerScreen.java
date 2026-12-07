@@ -44,8 +44,11 @@ public class PickerScreen extends HdScreen {
 			RingLayout.Seat seat = ring.seats().get(i);
 			token(new HdToken(seat.cx(), seat.cy(), ring.size(), name, null, null, alive, false, alive ? () -> {
 				if (commandPrefix.startsWith("vc chuchoter")) {
-					// Le message s'écrit dans le chat, adressé au joueur choisi.
-					minecraft.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("/" + commandPrefix + name + " ", false));
+					// Le message s'écrit dans une boîte de saisie, adressé au joueur choisi.
+					minecraft.gui.setScreen(new TextInputScreen("Chuchoter à " + name,
+						"Seul " + name + " lit ton message ; le village voit que tu lui chuchotes.",
+						() -> new PickerScreen(getTitle().getString(), commandPrefix))
+						.hint("Ton message…").submit("Chuchoter", t -> commandPrefix + name + " " + t));
 				} else {
 					send(commandPrefix + name);
 					onClose();

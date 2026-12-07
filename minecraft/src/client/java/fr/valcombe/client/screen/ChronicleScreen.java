@@ -22,7 +22,9 @@ public class ChronicleScreen extends HdScreen {
 	}
 
 	/** Hauteur d'une ligne de la liste, en unités. */
-	private static final int ROW = HdText.PAS;
+	private static int row() {
+		return HdText.pas();
+	}
 	/** Marges de la liste (creux de parchemin) : intérieur, ascenseur, retrait du texte, en unités. */
 	private static final int LIST_PAD = 3;
 	private static final int LIST_BAR = 7;
@@ -87,7 +89,7 @@ public class ChronicleScreen extends HdScreen {
 		if (section >= sections.size()) {
 			section = -1;
 		}
-		list = addRenderableWidget(new HdList<Line>(px + 12, py + 10, pw - 24, ph - 44, ROW, Line::text)
+		list = addRenderableWidget(new HdList<Line>(px + 12, py + 10, pw - 24, ph - 44, row(), Line::text)
 			.empty(source.equals("journal") ? "Rien encore dans le journal." : "Aucune partie terminée pour l'instant.")
 			.row(this::drawLine)
 			.items(lines));
@@ -124,7 +126,7 @@ public class ChronicleScreen extends HdScreen {
 
 	/** Lignes visibles à la fois dans la liste. */
 	private int visible() {
-		return Math.max(1, (ph - 44 - 2 * LIST_PAD) / ROW);
+		return Math.max(1, (ph - 44 - 2 * LIST_PAD) / row());
 	}
 
 	@Override
@@ -133,9 +135,9 @@ public class ChronicleScreen extends HdScreen {
 			return;
 		}
 		// Où l'on en est : la section affichée, et les lignes visibles quand tout ne tient pas.
-		int first = (int) Math.floor(list.scrollOffset() / ROW);
+		int first = (int) Math.floor(list.scrollOffset() / row());
 		int end = Math.min(lines.size(), first + visible());
-		String where = section < 0 ? "Tout" : sections.get(section);
+		String where = section < 0 ? "Toute la chronique" : sections.get(section);
 		String hint = where + (lines.size() > visible() ? ", lignes " + (first + 1) + " à " + end + " sur " + lines.size() + " (molette)" : "");
 		HdText.line(hd, HdText.SERRE, hint, hd.px(px + 120), hd.px(py + ph - 26) + (hd.u(18) - hd.lineHeight(HdText.SERRE)) / 2,
 			hd.px(pw - 120 - 100), Hd.INK_SOFT);

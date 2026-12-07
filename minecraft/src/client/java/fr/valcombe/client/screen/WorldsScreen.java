@@ -105,7 +105,7 @@ public class WorldsScreen extends HdScreen {
 	}
 
 	/** Les invités d'un atelier (vue d'un opérateur), ou null si la destination n'en dit rien. */
-	private static List<String> guests(JsonObject d) {
+	static List<String> guests(JsonObject d) {
 		if (d == null || !d.has("invites") || !d.get("invites").isJsonArray()) {
 			return null;
 		}
@@ -116,7 +116,11 @@ public class WorldsScreen extends HdScreen {
 
 	/** Ce que la ligne d'un monde dit sous son nom : sa sorte, ses joueurs, et pour un invité qu'il y construit. */
 	private static String subtitle(JsonObject d) {
-		String sub = ClientState.str(d, "label") + " · " + count(ClientState.num(d, "joueurs", 0));
+		String label = ClientState.str(d, "label");
+		if (label != null && !label.isEmpty()) {
+			label = Character.toUpperCase(label.charAt(0)) + label.substring(1); // « Atelier carte », pas « atelier carte »
+		}
+		String sub = label + " · " + count(ClientState.num(d, "joueurs", 0));
 		if (ClientState.bool(d, "invite")) {
 			sub += " · invité à construire";
 		}
@@ -212,12 +216,20 @@ public class WorldsScreen extends HdScreen {
 			addRenderableOnly(new HdIcon(rx, py + 14, 22, HdIcon.gui(emblem(ClientState.str(d, "sorte"))),
 				ClientState.str(d, "label"), null));
 		}
+		if (d != null && guests(d) != null) {
+			// Un opérateur ouvre un atelier à des joueurs, ou le leur ferme, sans taper de commande.
+			String id = ClientState.str(d, "id");
+			String nom = ClientState.str(d, "nom");
+			int gy = ClientState.obj(view(), "ateliersCarte") != null ? py + ph - 96 : py + ph - 74;
+			button(rx, gy, rw, "Invités…", () -> minecraft.gui.setScreen(new GuestsScreen(id, nom)))
+				.tooltip("Qui peut construire dans cet atelier : inviter un joueur, retirer une invitation.");
+		}
 		button(px + pw / 2 - 50, py + ph - 26, 100, "Retour", () -> minecraft.gui.setScreen(new MainScreen()));
 	}
 
-	/** Hauteur gardée sous le texte de droite pour ses boutons (un de plus pour l'opérateur : « Ouvrir une carte… »). */
-	private static int textGap() {
-		return ClientState.obj(view(), "ateliersCarte") != null ? 80 : 58;
+	/** Hauteur gardée sous le texte de droite pour ses boutons (« Ouvrir une carte… » et « Invités… » pour l'opérateur). */
+	private static int textGap(JsonObject d) {
+		return (ClientState.obj(view(), "ateliersCarte") != null ? 80 : 58) + (guests(d) != null ? 22 : 0);
 	}
 
 	@Override
@@ -235,23 +247,23 @@ public class WorldsScreen extends HdScreen {
 		hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, subtitle(d), rw - hd.u(28)), tx, hd.px(py + 28), Hd.INK_SOFT);
 		hd.separator(rx, hd.px(py + 42), rw);
 		int y = hd.px(py + 48);
-		y += hd.paragraph(HdStyle.TEXTE, description(ClientState.str(d, "sorte")), rx, y, rw, Hd.INK, hd.px(py + ph - textGap()) - y);
+		y += hd.paragraph(HdStyle.TEXTE, description(ClientState.str(d, "sorte")), rx, y, rw, Hd.INK, hd.px(py + ph - textGap(d)) - y);
 		// Les ateliers : qui y est invité (pour un opérateur), ou que l'on y est invité.
 		String build = null;
 		List<String> g = guests(d);
 		if (g != null) {
-			build = g.isEmpty() ? "Aucun invité : /vc atelier inviter <joueur> pour ouvrir cet atelier à un joueur."
+			build = g.isEmpty() ? "Aucun invité : « Invités… » ouvre cet atelier à un joueur."
 				: "Invités à construire : " + names(g) + ".";
 		} else if (ClientState.bool(d, "invite")) {
 			build = "Tu es invité à y construire : mode créatif, baguette de construction et WorldEdit.";
 		}
-		if (build != null && hd.px(py + ph - textGap()) - y > hd.u(10)) {
+		if (build != null && hd.px(py + ph - textGap(d)) - y > hd.u(10)) {
 			y += hd.u(4);
-			y += hd.paragraph(HdStyle.TEXTE, build, rx, y, rw, Hd.WINE, hd.px(py + ph - textGap()) - y);
+			y += hd.paragraph(HdStyle.TEXTE, build, rx, y, rw, Hd.WINE, hd.px(py + ph - textGap(d)) - y);
 		}
 		String why = blocked();
 		if (why != null) {
-			hd.paragraph(HdStyle.TEXTE, why, rx, y + hd.u(6), rw, Hd.WINE, hd.px(py + ph - textGap()) - y - hd.u(6));
+			hd.paragraph(HdStyle.TEXTE, why, rx, y + hd.u(6), rw, Hd.WINE, hd.px(py + ph - textGap(d)) - y - hd.u(6));
 		}
 	}
 }

@@ -59,17 +59,17 @@ public final class Workshop {
 	public static List<Check> checks(List<int[]> seats, List<int[]> houses, int[] room, int radius) {
 		List<Check> out = new ArrayList<>();
 		int n = seats.size();
-		out.add(new Check(n >= Distribution.MIN_PLAYERS, n + " trône(s) : " + (n >= Distribution.MIN_PLAYERS
+		out.add(new Check(n >= Distribution.MIN_PLAYERS, fr.valcombe.rules.Accord.n(n, "trône", "trônes") + " : " + (n >= Distribution.MIN_PLAYERS
 			? "jusqu'à " + Math.min(Distribution.MAX_PLAYERS, n) + " joueurs ont chacun le leur"
 			: "il en faut au moins " + Distribution.MIN_PLAYERS)));
 		int h = houses.size();
 		out.add(new Check(h == 0 || h >= n, h == 0 ? "Aucune maison : la nuit, chacun reste sur son trône"
-			: h + " maison(s)" + (h >= n ? "" : " : moins que de trônes, certains dormiront à plusieurs")));
+			: fr.valcombe.rules.Accord.n(h, "maison", "maisons") + (h >= n ? "" : " : moins que de trônes, certains dormiront à plusieurs")));
 		out.add(new Check(room != null, room != null ? "Salle de convocation posée : le Conteur y reçoit chaque joueur à l'écart"
 			: "Pas de salle de convocation : le Conteur remettra les rôles sur place, en vocal privé"));
 		long far = seats.stream().filter(s -> Math.max(Math.abs(s[0]), Math.abs(s[2])) > radius).count();
 		out.add(new Check(far == 0, far == 0 ? "Tous les trônes sont dans la zone enregistrée"
-			: far + " trône(s) hors de la zone enregistrée"));
+			: fr.valcombe.rules.Accord.n(far, "trône", "trônes") + " hors de la zone enregistrée"));
 		boolean twice = false;
 		for (int i = 0; i < n && !twice; i++) {
 			for (int j = i + 1; j < n && !twice; j++) {

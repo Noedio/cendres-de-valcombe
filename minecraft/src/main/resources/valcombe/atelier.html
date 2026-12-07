@@ -1354,7 +1354,7 @@ function counts() {
 	const picked = currentPicked();
 	const by = { CITADIN: 0, ETRANGER: 0, SBIRE: 0, DEMON: 0 };
 	for (const r of allRoles()) if (picked.includes(r.id)) by[r.camp]++;
-	$("counts").textContent = by.CITADIN + " Citadins · " + by.ETRANGER + " Étrangers · " + by.SBIRE + " Sbires · " + by.DEMON + " Démon(s)";
+	$("counts").textContent = by.CITADIN + " Citadins · " + by.ETRANGER + " Étrangers · " + by.SBIRE + " Sbires · " + by.DEMON + (by.DEMON > 1 ? " Démons" : " Démon");
 	renderImposes();
 	renderOrder();
 }
@@ -1641,8 +1641,8 @@ $("simulate").onclick = async () => {
 			$("simG").style.width = (done ? 100 * r.bien / done : 0) + "%";
 			$("simE").style.width = (done ? 100 * r.mal / done : 0) + "%";
 			$("simText").textContent = "Le bien gagne " + r.pourcentBien + " % des parties (" + r.bien + " / " + r.parties + "), le mal "
-				+ (100 - r.pourcentBien) + " %. Durée moyenne : " + r.jours + " jour(s) (de " + r.joursMin + " à " + r.joursMax + ")."
-				+ (r.bloquees ? " ⚠ " + r.bloquees + " partie(s) sans fin." : "")
+				+ (100 - r.pourcentBien) + " %. Durée moyenne : " + r.jours + (r.jours > 1 ? " jours" : " jour") + " (de " + r.joursMin + " à " + r.joursMax + ")."
+				+ (r.bloquees ? " ⚠ " + r.bloquees + (r.bloquees > 1 ? " parties sans fin." : " partie sans fin.") : "")
 				+ " Repère : entre 40 et 60 %, le script est équilibré.";
 		}
 	} catch (e) { msg("scMsg", e.message); }

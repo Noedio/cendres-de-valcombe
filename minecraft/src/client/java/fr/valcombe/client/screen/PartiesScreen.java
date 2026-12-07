@@ -227,7 +227,8 @@ public class PartiesScreen extends HdScreen {
 			int sx = x + (w - gap * (places - 1)) / 2;
 			int sy = y + h - Math.max(r + 1, (y + h - ground) / 2);
 			for (int i = 0; i < places; i++) {
-				hd.disc(sx + i * gap, sy, r, i < taken ? 0xFFF2C14E : 0x806E6050);
+				// Place prise : un gros disque d'or ; place libre : un petit point (la taille le dit, pas seulement la couleur).
+				hd.disc(sx + i * gap, sy, i < taken ? r : Math.max(1, r / 2), i < taken ? 0xFFF2C14E : 0x806E6050);
 			}
 		}
 		// Pause et suspens : la scène voilée, et le signe pause.

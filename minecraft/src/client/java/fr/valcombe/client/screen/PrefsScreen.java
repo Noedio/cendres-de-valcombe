@@ -15,7 +15,7 @@ public class PrefsScreen extends HdScreen {
 
 	@Override
 	protected int[] panelSize() {
-		return new int[] {300, 176};
+		return new int[] {300, 206};
 	}
 
 	@Override
@@ -31,6 +31,14 @@ public class PrefsScreen extends HdScreen {
 			Ambience.refresh();
 		});
 		pref(x, y + 60, bw, "Conteur : rôles au-dessus des joueurs", c.rolesAuDessus, () -> c.rolesAuDessus = !c.rolesAuDessus);
+		String[] sizes = {"normale", "grande", "très grande"};
+		int t = Math.floorMod(c.tailleTexte, 3);
+		button(x, y + 90, bw, "Taille du texte : " + sizes[t], () -> {
+			c.tailleTexte = (t + 1) % 3;
+			c.save();
+			fr.valcombe.client.hd.HdFonts.forgetFits();
+			rebuildSoon();
+		}).tooltip("Agrandit le texte de tous les écrans de Valcombe, les petites mentions d'abord. Un clic passe à la taille suivante.");
 		button(px + pw / 2 - 50, py + ph - 28, 100, "Retour", () -> minecraft.gui.setScreen(new MainScreen()));
 	}
 

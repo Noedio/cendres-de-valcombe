@@ -95,7 +95,7 @@ public class GuessScreen extends HdScreen {
 		}
 		List<String> players = strings(p, "players");
 		// Les joueurs commencent sous la consigne (une ou deux lignes), avec un écart : elle ne touche jamais les boutons.
-		int top = py + 20 + textLines(p) * HdText.PAS + 6;
+		int top = py + 20 + textLines(p) * HdText.pas() + 6;
 		int rows = Math.max(1, (py + ph - 32 - top) / 20);
 		// Deux colonnes, trois si la table est trop grande pour deux, quatre en dernier recours (consigne sur deux lignes
 		// et 20 joueurs dans 427 x 240 : trois colonnes n'en montraient que 18) : chaque joueur a son bouton.
@@ -150,6 +150,6 @@ public class GuessScreen extends HdScreen {
 		// Titre de l'invite, puis sa consigne (deux lignes au plus : les joueurs commencent dessous).
 		HdText.line(hd, HdStyle.FORT, ClientState.str(p, "title"), hd.px(px + 14), hd.px(py + 7), hd.px(pw - 28), Hd.WINE);
 		HdText.paragraph(hd, HdText.SERRE, ClientState.str(p, "text"), hd.px(px + 14), hd.px(py + 20), hd.px(pw - 28), Hd.INK,
-			hd.u(HdText.PAS), hd.px(24));
+			hd.u(HdText.pas()), hd.px(24));
 	}
 }

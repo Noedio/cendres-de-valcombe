@@ -23,6 +23,14 @@ public partial class App : Application
             : trial >= 0 && trial + 1 < args.Length ? args[trial + 1] : null;
         if (report == null)
         {
+            // Premier lancement depuis Téléchargements : proposer de s'installer ; si le launcher installé s'ouvre à
+            // la place, celui-ci se ferme sans montrer sa fenêtre.
+            if (args.Length == 0 && Installer.OfferIfNeeded())
+            {
+                Navigating += (_, nav) => nav.Cancel = true;
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Dispatcher.InvokeAsync(Shutdown);
+            }
             return;
         }
         // La fenêtre de StartupUri est chargée par une « navigation » de démarrage : l'annuler suffit à ne pas la créer.
@@ -73,7 +81,7 @@ public partial class App : Application
             {
                 // Une fois par lancement : une erreur qui se répète (minuteur) n'ouvre pas une boîte après l'autre.
                 _errorShown = true;
-                MessageBox.Show("Le launcher a rencontré une erreur imprévue : " + ev.Exception.Message
+                MessageBox.Show("Le launcher a rencontré une erreur imprévue : " + Errors.Plain(ev.Exception)
                     + "\n\nIl continue de fonctionner. Si cela se répète, le bouton « Rapport de plantage » "
                     + "rassemble le détail pour l'hôte.", "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
             }

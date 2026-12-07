@@ -266,7 +266,7 @@ public class NotebookScreen extends HdScreen {
 	@Override
 	protected void drawHd(Hd hd) {
 		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.PAS);
+		int pitch = hd.u(HdText.pas());
 		int left = hd.px(px + 14);
 		int width = hd.px(pw - 28);
 		if (lockedByDay()) {

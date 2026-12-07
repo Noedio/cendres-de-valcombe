@@ -20,6 +20,9 @@ public final class ClientConfig {
 	/** Conteur : rôle et camp de chaque joueur au-dessus de lui (visible à travers les murs). */
 	public boolean rolesAuDessus = true;
 
+	/** Taille du texte des écrans : 0 normale, 1 grande, 2 très grande. */
+	public int tailleTexte;
+
 	/** Fond sonore de la nuit (discret). Désactivable : les cloches et signaux restent. */
 	public boolean ambiance = true;
 

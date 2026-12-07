@@ -61,7 +61,7 @@ public partial class MainWindow
         catch (AdminException ex) when (ex.Status is 404 or 405)
         {
             _gmUnsupported = "Ce serveur ne connaît pas encore le tableau des parties : mettez-le à jour (Valcombe 0.14 ou plus récent). "
-                + "Réponse du serveur : " + ex.Message;
+                + "Réponse du serveur : " + Errors.Plain(ex);
             return null;
         }
     }
@@ -176,12 +176,12 @@ public partial class MainWindow
         var text = new StackPanel();
         // Le nom, l'état et la nuit passent à la ligne plutôt que d'être coupés : « En suspens · Nuit 3 » se lit en entier
         // même à côté de l'étiquette « essai » et d'un nom long.
-        var title = new TextBlock { FontSize = 14.5, Foreground = Res("Ink"), TextWrapping = TextWrapping.Wrap };
+        var title = new TextBlock { FontSize = Tx("TxBody"), Foreground = Res("Ink"), TextWrapping = TextWrapping.Wrap };
         title.Inlines.Add(new Run(x.Nom.Length > 0 ? x.Nom : x.Id) { FontWeight = FontWeights.SemiBold });
-        title.Inlines.Add(new Run("   " + x.StatusText) { FontSize = 12.5, Foreground = color, FontWeight = FontWeights.SemiBold });
+        title.Inlines.Add(new Run("   " + x.StatusText) { FontSize = Tx("TxSmall"), Foreground = color, FontWeight = FontWeights.SemiBold });
         if (x.Status != "ouverte" && x.PhaseTexte.Length > 0)
         {
-            title.Inlines.Add(new Run(" · " + x.PhaseTexte) { FontSize = 12.5, Foreground = Res("Parch") });
+            title.Inlines.Add(new Run(" · " + x.PhaseTexte) { FontSize = Tx("TxSmall"), Foreground = Res("Parch") });
         }
         // À droite du nom, sa sorte en étiquette : dorée pour la partie principale, cendre pour une partie d'essai.
         var head = new DockPanel { LastChildFill = true };
@@ -190,7 +190,7 @@ public partial class MainWindow
             Style = (Style)FindResource("Badge"), Margin = new Thickness(10, 0, 0, 0),
             Background = x.Principale ? new SolidColorBrush(Color.FromArgb(0x26, 0xE2, 0xBD, 0x63)) : new SolidColorBrush(Color.FromArgb(0x1A, 0xAF, 0xA0, 0x90)),
             BorderBrush = x.Principale ? new SolidColorBrush(Color.FromArgb(0x66, 0xE2, 0xBD, 0x63)) : new SolidColorBrush(Color.FromArgb(0x55, 0xAF, 0xA0, 0x90)),
-            Child = new TextBlock { Text = x.Principale ? "principale" : "essai", FontSize = 11, Foreground = x.Principale ? Res("Gold") : Res("Ash") },
+            Child = new TextBlock { Text = x.Principale ? "principale" : "essai", FontSize = Tx("TxSmall"), Foreground = x.Principale ? Res("Gold") : Res("Ash") },
         };
         DockPanel.SetDock(kind, Dock.Right);
         head.Children.Add(kind);
@@ -300,11 +300,11 @@ public partial class MainWindow
         }
         catch (AdminException ex)
         {
-            GmNotify(ex.Message, ok: false);
+            GmNotify(Errors.Plain(ex), ok: false);
         }
         catch (ArgumentException ex)
         {
-            GmNotify(ex.Message, ok: false);
+            GmNotify(Errors.Plain(ex), ok: false);
         }
         catch (OperationCanceledException)
         {
@@ -314,7 +314,7 @@ public partial class MainWindow
         {
             // Connexion coupée ou remplacée pendant la requête, ou imprévu : jamais d'exception hors d'un async void, elle
             // fermerait le launcher.
-            GmNotify("Le serveur n'a pas pu être joint : " + ex.Message, ok: false);
+            GmNotify("Le serveur n'a pas pu être joint : " + Errors.Plain(ex), ok: false);
         }
         finally
         {

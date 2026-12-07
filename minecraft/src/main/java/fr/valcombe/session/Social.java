@@ -175,7 +175,7 @@ final class Social {
 			throw new GameException(target + " est un joueur fictif : chuchote-lui plutôt.");
 		}
 		if (talks.containsKey(from)) {
-			throw new GameException("Tu parles déjà avec " + talks.get(from) + " (/vc parler fin).");
+			throw new GameException("Tu parles déjà avec " + talks.get(from) + " (menu J, « Revenir au village »).");
 		}
 		if (talks.containsKey(target)) {
 			throw new GameException(target + " parle déjà avec quelqu'un.");
@@ -204,7 +204,7 @@ final class Social {
 		talks.put(name, from);
 		ses.announce(from + " et " + name + " s'isolent pour parler.");
 		ses.host.whisperBubble(from, name);
-		return "Tu parles en privé avec " + from + ". /vc parler fin pour revenir au village.";
+		return "Tu parles en privé avec " + from + ". Pour revenir au village : menu J, « Revenir au village ».";
 	}
 
 	public String endTalk(String name) {

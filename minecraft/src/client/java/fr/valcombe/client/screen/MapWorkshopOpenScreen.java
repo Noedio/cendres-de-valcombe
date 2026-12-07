@@ -120,7 +120,7 @@ public class MapWorkshopOpenScreen extends HdScreen {
 			String badge = open ? "en atelier" : "";
 			int bw = open ? hd.width(HdStyle.PETIT, badge) + hd.u(6) : 0;
 			hd.text(HdStyle.FORT, hd.ellipsize(HdStyle.FORT, str(o, "nom"), w - hd.u(8) - bw), tx, y + hd.u(2), sel ? Hd.LIGHT : Hd.INK);
-			String sub = ClientState.num(o, "sieges", 0) + " trône(s) · " + ClientState.num(o, "maisons", 0) + " maison(s) · "
+			String sub = fr.valcombe.rules.Accord.n(ClientState.num(o, "sieges", 0), "trône", "trônes") + " · " + fr.valcombe.rules.Accord.n(ClientState.num(o, "maisons", 0), "maison", "maisons") + " · "
 				+ (ClientState.bool(o, "genere") ? "village " + str(o, "theme") : "faite à la main");
 			hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, sub, w - hd.u(8)), tx, y + hd.u(14), sel ? Hd.GOLD : Hd.INK_SOFT);
 			if (open) {
@@ -250,7 +250,7 @@ public class MapWorkshopOpenScreen extends HdScreen {
 				y += hd.lineHeight(HdStyle.PETIT) + hd.u(3);
 				hd.separator(rx, y, rw);
 				y += hd.u(5);
-				String what = ClientState.num(m, "sieges", 0) + " trône(s), " + ClientState.num(m, "maisons", 0) + " maison(s), "
+				String what = fr.valcombe.rules.Accord.n(ClientState.num(m, "sieges", 0), "trône", "trônes") + ", " + fr.valcombe.rules.Accord.n(ClientState.num(m, "maisons", 0), "maison", "maisons") + ", "
 					+ (ClientState.bool(m, "genere") ? "village généré (" + str(m, "theme") + ")." : "faite à la main.");
 				y += hd.paragraph(HdStyle.TEXTE, what, rx, y, rw, Hd.INK) + hd.u(4);
 				String how = str(m, "atelier").isEmpty()

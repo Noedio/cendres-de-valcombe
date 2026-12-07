@@ -19,7 +19,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.util.Util;
 
 /**
@@ -298,10 +297,15 @@ public class StructuresPage extends AtelierPage {
 	// Construire : les gestes de WorldEdit, dans les ateliers
 	// ------------------------------------------------------------------
 
-	/** Un geste qui demande du texte (un bloc, un nombre) : le chat s'ouvre, la commande déjà commencée, avec ses suggestions. */
-	private void chat(String prefix) {
-		minecraft.gui.setScreen(new ChatScreen("/" + prefix, false));
+	/** Un geste qui demande un réglage (un bloc, un nombre et une direction) : son panneau en français s'ouvre. */
+	private void tool(String label, String spec, String tip) {
+		String[] p = spec.split(":", 2);
+		minecraft.gui.setScreen(new WorldEditToolScreen(label.replace("…", ""), WorldEditToolScreen.Kind.valueOf(p[0]), p[1],
+			tip, () -> this));
 	}
+
+	/** Geste qui vide des blocs (Vider, Couper) dont le premier clic attend une confirmation. */
+	private String armed;
 
 	private void buildTools() {
 		JsonObject ed = editor();
@@ -324,20 +328,20 @@ public class StructuresPage extends AtelierPage {
 		int top = top() + 40;
 		int row = Math.max(19, Math.min(21, (bottom() - top - 18) / 5)); // six rangées, resserrées dans une petite fenêtre
 		Object[][] tools = {
-			{"Remplir…", "/set ", "chat", "Remplir la sélection d'un bloc (le chat s'ouvre : tapez le bloc)."},
-			{"Remplacer…", "/replace ", "chat", "Remplacer un bloc par un autre dans la sélection."},
-			{"Vider", "/set air", "we", "Remplir la sélection d'air."},
-			{"Murs…", "/walls ", "chat", "Des murs autour de la sélection."},
-			{"Étendre…", "/expand ", "chat", "Agrandir la sélection (par exemple « 5 up »)."},
+			{"Remplir…", "BLOCK:/set", "tool", "Remplir la sélection d'un bloc."},
+			{"Remplacer…", "REPLACE:/replace", "tool", "Remplacer un bloc par un autre dans la sélection."},
+			{"Vider", "/set air", "confirm", "Remplir la sélection d'air (un second clic confirme)."},
+			{"Murs…", "BLOCK:/walls", "tool", "Des murs autour de la sélection."},
+			{"Étendre…", "SHIFT:/expand", "tool", "Agrandir la sélection d'un nombre de blocs, dans une direction."},
 			{"Désélectionner", "/sel", "we", "Oublier la sélection."},
 			{"Copier", "/copy", "we", "La sélection dans le presse-papiers de WorldEdit."},
-			{"Couper", "/cut", "we", "Copier, puis vider la sélection."},
+			{"Couper", "/cut", "confirm", "Copier, puis vider la sélection (un second clic confirme)."},
 			{"Coller", "/paste", "we", "Coller le presse-papiers là où vous êtes."},
 			{"Tourner la copie", "/rotate 90", "we", "Un quart de tour au presse-papiers."},
 			{"Retourner la copie", "/flip", "we", "Le presse-papiers en miroir, dans le sens où vous regardez."},
 			{"Coller sans l'air", "/paste -a", "we", "Coller sans effacer ce qui est déjà là."},
-			{"Déplacer…", "/move ", "chat", "Déplacer la sélection (par exemple « 3 north »)."},
-			{"Empiler…", "/stack ", "chat", "Répéter la sélection (par exemple « 4 up »)."},
+			{"Déplacer…", "SHIFT:/move", "tool", "Déplacer la sélection d'un nombre de blocs, dans une direction."},
+			{"Empiler…", "SHIFT:/stack", "tool", "Répéter la sélection un nombre de fois, dans une direction."},
 			{"En structure…", NewStructurePage.class, "page", "La sélection au catalogue des structures (parcours guidé)."},
 			{"Annuler (" + ClientState.num(ed, "annulables", 0) + ")", "vc annuler", "vc", "Le dernier geste, WorldEdit ou repère."},
 			{"Rétablir (" + ClientState.num(ed, "retablissables", 0) + ")", "vc retablir", "vc", "Le dernier geste annulé."},
@@ -350,7 +354,19 @@ public class StructuresPage extends AtelierPage {
 			Object what = tools[i][1];
 			String tip = (String) tools[i][3];
 			HdButton b = switch ((String) tools[i][2]) {
-				case "chat" -> button(bx, by, bw, label, () -> chat((String) what));
+				case "tool" -> button(bx, by, bw, label, () -> tool(label, (String) what, tip));
+				case "confirm" -> {
+					boolean on = what.equals(armed);
+					yield button(bx, by, bw, on ? "Confirmer : " + label.toLowerCase(java.util.Locale.ROOT) : label, () -> {
+						if (what.equals(armed)) {
+							armed = null;
+							minecraft.player.connection.sendCommand((String) what);
+						} else {
+							armed = (String) what;
+						}
+						rebuildSoon();
+					});
+				}
 				case "we" -> button(bx, by, bw, label, () -> minecraft.player.connection.sendCommand((String) what));
 				case "page" -> button(bx, by, bw, label, () -> go(NewStructurePage.fromSelection()));
 				default -> button(bx, by, bw, label, () -> run((String) what, label.replaceAll(" \\(\\d+\\)", "")));

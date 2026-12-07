@@ -372,10 +372,11 @@ public final class Hub implements WorldManager.Listener {
 	/** Accueil au-dessus de la dalle dorée, nom de chaque dalle, règles sur le mur sud. */
 	private void fixed(ServerLevel level) {
 		double feet = HubHall.FEET;
-		text(level, Group.FIXE, HubHall.JOIN_X + 0.5, feet + 3.2, HubHall.JOIN_Z + 0.5, null, 200, 1.1,
+		// Étroit et court : l'accueil tient dans l'encadrement de la porte, lu en entier dès l'arrivée.
+		text(level, Group.FIXE, HubHall.JOIN_X + 0.5, feet + 3.2, HubHall.JOIN_Z + 0.5, null, 130, 1.0,
 			comp("Bienvenue à Valcombe", "gold", true,
-				"\nChoisis ta partie au tableau des parties : rejoins-la, ou regarde-la.", "white", false,
-				"\nLa dalle dorée inscrit à la partie principale. Menu J : « Parties », « Mondes ».", "gray", false));
+				"\nChoisis ta partie au tableau :\nrejoins-la, ou regarde-la.", "white", false,
+				"\nLa dalle dorée : la partie principale.", "gray", false));
 		text(level, Group.FIXE, HubHall.JOIN_X + 0.5, feet + 1.9, HubHall.JOIN_Z + 0.5, null, 120, 0.7,
 			comp("S'inscrire", "gold", true));
 		text(level, Group.FIXE, HubHall.LEAVE_X + 0.5, feet + 1.9, 0.5, null, 120, 0.7,

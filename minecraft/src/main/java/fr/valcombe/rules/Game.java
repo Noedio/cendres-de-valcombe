@@ -606,7 +606,7 @@ public final class Game {
 		}
 		if (have[0] != c.citadin() - bonus || have[1] != c.etranger() + bonus || have[2] != c.sbire() || have[3] != c.demon()) {
 			return "Répartition inhabituelle : " + have[0] + " Citadins, " + have[1] + " Étrangers, " + have[2]
-				+ " Sbires, " + have[3] + " Démon(s).";
+				+ " Sbires, " + Accord.n(have[3], "Démon", "Démons") + ".";
 		}
 		return null;
 	}
@@ -1208,7 +1208,7 @@ public final class Game {
 			return; // pouvoir à usage unique : le joueur le garde pour une autre nuit
 		}
 		if (targets.size() != step.choose()) {
-			throw new GameException("Il faut désigner " + step.choose() + " joueur(s).");
+			throw new GameException("Il faut désigner " + Accord.n(step.choose(), "joueur", "joueurs") + ".");
 		}
 		if (new HashSet<>(targets).size() != targets.size()) {
 			throw new GameException("Chaque joueur ne peut être désigné qu'une fois.");
@@ -1356,7 +1356,7 @@ public final class Game {
 					best = 0;
 				}
 				Info i = numberInfo(seat, best, size() / 2);
-				i.text = "Le Démon est à " + i.value + " siège(s) de toi.";
+				i.text = "Le Démon est à " + Accord.n(i.value, "siège", "sièges") + " de toi.";
 				return i;
 			}
 			case CHAPELAIN:
@@ -1656,7 +1656,7 @@ public final class Game {
 					best = 0;
 				}
 				Info i = numberInfo(seat, best, size() / 2);
-				i.text = "Le Démon est à " + i.value + " siège(s) de toi.";
+				i.text = "Le Démon est à " + Accord.n(i.value, "siège", "sièges") + " de toi.";
 				return i;
 			}
 			case "execute":
