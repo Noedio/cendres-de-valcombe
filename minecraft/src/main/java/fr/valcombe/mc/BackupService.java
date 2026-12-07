@@ -174,6 +174,15 @@ public final class BackupService {
 	private final Runnable saveGame;
 	/** Une partie est-elle en cours ? (fil du serveur) */
 	private final BooleanSupplier gameInProgress;
+	/**
+	 * Un vote est-il ouvert dans une partie ? (fil du serveur) L'enregistrement complet des mondes qui ouvre une
+	 * sauvegarde fige le serveur un instant : une sauvegarde automatique attend la fin du vote (VOTE_WAIT au plus).
+	 */
+	private final BooleanSupplier voteOpen;
+	/** Attente au plus d'une sauvegarde automatique derrière un vote. */
+	private static final Duration VOTE_WAIT = Duration.ofMinutes(10);
+	/** Depuis quand une sauvegarde automatique attend la fin d'un vote (null : elle n'attend pas). */
+	private volatile Instant voteWaitSince;
 	private final AtomicReference<Job> running = new AtomicReference<>();
 	private volatile Outcome last;
 	/** Depuis quand une sauvegarde automatique attend la fin d'une partie (null : elle n'attend pas). */
@@ -190,6 +199,12 @@ public final class BackupService {
 	private volatile Path world;
 
 	public BackupService(MinecraftServer server, String modVersion, Runnable saveGame, BooleanSupplier gameInProgress) {
+		this(server, modVersion, saveGame, gameInProgress, () -> false);
+	}
+
+	public BackupService(MinecraftServer server, String modVersion, Runnable saveGame, BooleanSupplier gameInProgress,
+			BooleanSupplier voteOpen) {
+		this.voteOpen = voteOpen;
 		this.server = server;
 		this.serverDir = server.getServerDirectory().toAbsolutePath().normalize();
 		this.valcombeDir = serverDir.resolve("config").resolve(BackupContents.VALCOMBE);
@@ -474,6 +489,18 @@ public final class BackupService {
 						MAX_POSTPONE.toHours());
 				}
 				postponedSince = null;
+				if (voteOpen.getAsBoolean()) {
+					Instant since = voteWaitSince;
+					if (since == null) {
+						voteWaitSince = Instant.now();
+						ValcombeMod.LOG.info("[valcombe] Sauvegarde automatique reportée à la fin du vote en cours.");
+						return;
+					}
+					if (Duration.between(since, Instant.now()).compareTo(VOTE_WAIT) < 0) {
+						return;
+					}
+				}
+				voteWaitSince = null;
 				try {
 					start(BackupKind.AUTO, "automatique", null);
 				} catch (GameException e) {

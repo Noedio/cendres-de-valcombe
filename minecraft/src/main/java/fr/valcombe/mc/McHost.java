@@ -291,6 +291,19 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 	 * Le monde de la partie principale ne se supprime pas ; aucun monde de partie ne se remet à neuf ni ne se supprime
 	 * pendant une partie (ses joueurs y sont assis). Branché sur le gestionnaire de mondes.
 	 */
+	/**
+	 * Le monde de cette partie reste ouvert, même vide, tant qu'une partie s'y joue ou y est en suspens, qu'un chantier,
+	 * une remise en état ou un envoi de carte y travaille, ou que l'instantané s'écrit (voir WorldManager.closeIdle).
+	 */
+	@Override
+	public boolean keepOpen(WorldEntry e) {
+		if (worldId == null || !worldId.equals(e.id())) {
+			return false;
+		}
+		return session.game() != null || builds.busy() || restoreAt >= 0 || restoring || sending != null
+			|| (snapshotWrite != null && !snapshotWrite.isDone()) || snapshotRead != null;
+	}
+
 	@Override
 	public String refuse(WorldEntry e, boolean recreate) {
 		if (worldId == null || !worldId.equals(e.id())) {
@@ -2068,6 +2081,13 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 	private long restoreAt = -1;
 	/** La remise en état est en train de poser ses blocs. */
 	private boolean restoring;
+	/**
+	 * Écriture de l'instantané sur le fil du disque (compression et écriture prennent une à plusieurs secondes pour une
+	 * grande carte : toutes les parties se figeaient), ou null.
+	 */
+	private java.util.concurrent.CompletableFuture<Void> snapshotWrite;
+	/** Lecture de l'instantané sur le fil du disque, avant la remise en état, ou null. */
+	private java.util.concurrent.CompletableFuture<net.minecraft.nbt.CompoundTag> snapshotRead;
 
 	/**
 	 * L'instantané de la carte pris au lancement de la partie, dans le dossier du monde de la partie : il reste sur le
@@ -2077,18 +2097,27 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		return worldFile("valcombe-instantane.nbt");
 	}
 
-	/** L'instantané attend-il sur le disque ? */
+	/** L'instantané attend-il sur le disque (ou est-il en train d'y être écrit) ? */
 	private boolean hasSnapshot() {
+		if (snapshotWrite != null && !snapshotWrite.isDone()) {
+			return true;
+		}
 		java.nio.file.Path f = snapshotFile();
 		return f != null && java.nio.file.Files.exists(f);
 	}
 
 	private void dropSnapshot() {
 		restoreAt = -1;
+		snapshotRead = null;
 		java.nio.file.Path f = snapshotFile();
 		if (f == null) {
 			return;
 		}
+		if (snapshotWrite != null && !snapshotWrite.isDone()) {
+			// Une écriture est en cours : l'effacement passe après elle, sur le même fil.
+			DiskWorker.run("effacement de l'instantané", () -> java.nio.file.Files.deleteIfExists(f));
+		}
+		snapshotWrite = null;
 		try {
 			java.nio.file.Files.deleteIfExists(f);
 		} catch (java.io.IOException e) {
@@ -2116,10 +2145,17 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 				saveVillage(village);
 			}
 			long start = System.nanoTime();
-			MapSnapshot.capture(level(), village.center(), village.extent()).write(snapshotFile());
-			ValcombeMod.LOG.info("Instantané de la carte pris en {} ms ({} Ko)", (System.nanoTime() - start) / 1_000_000,
-				java.nio.file.Files.size(snapshotFile()) / 1024);
-		} catch (java.io.IOException | RuntimeException e) {
+			MapSnapshot snap = MapSnapshot.capture(level(), village.center(), village.extent());
+			long captured = (System.nanoTime() - start) / 1_000_000;
+			java.nio.file.Path f = snapshotFile();
+			// La compression et l'écriture partent sur le fil du disque : seule la lecture des blocs reste dans le tick.
+			snapshotWrite = DiskWorker.run("instantané de la carte", () -> {
+				snap.write(f);
+				ValcombeMod.LOG.info("Instantané de la carte pris en {} ms, écrit en {} ms ({} Ko)", captured,
+					(System.nanoTime() - start) / 1_000_000 - captured, java.nio.file.Files.size(f) / 1024);
+				return null;
+			});
+		} catch (RuntimeException e) {
 			ValcombeMod.LOG.warn("Instantané de la carte impossible : elle ne sera pas remise en état à la fin de la partie", e);
 		}
 	}
@@ -2166,11 +2202,28 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		java.nio.file.Path f = snapshotFile();
 		if (level == null || f == null) {
 			restoreAt = -1; // le monde de la partie est en cours de remise à neuf : l'instantané part avec lui
+			snapshotRead = null;
 			return;
 		}
+		if (snapshotWrite != null && !snapshotWrite.isDone()) {
+			restoreAt = tick + 20; // l'instantané finit de s'écrire
+			return;
+		}
+		if (snapshotRead == null) {
+			// Le fichier (souvent plusieurs Mo compressés) se lit sur le fil du disque ; on revient quand il est lu.
+			snapshotRead = DiskWorker.supply(() -> MapSnapshot.readTag(f));
+			restoreAt = tick + 2;
+			return;
+		}
+		if (!snapshotRead.isDone()) {
+			restoreAt = tick + 2;
+			return;
+		}
+		var reading = snapshotRead;
+		snapshotRead = null;
 		MapSnapshot snap;
 		try {
-			snap = MapSnapshot.read(f, level);
+			snap = MapSnapshot.fromTag(readResult(reading), level);
 		} catch (java.io.IOException | RuntimeException e) {
 			ValcombeMod.LOG.error("Instantané de la carte illisible : remise en état abandonnée", e);
 			announceAll("La carte n'a pas pu être remise en état : l'instantané pris au début de la partie est illisible "
@@ -2223,6 +2276,19 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			}
 			announceAll("La carte est remise en état.");
 		});
+	}
+
+	/** Le fichier lu sur le fil du disque, ou l'erreur de lecture telle quelle. */
+	private static net.minecraft.nbt.CompoundTag readResult(java.util.concurrent.CompletableFuture<net.minecraft.nbt.CompoundTag> f)
+			throws java.io.IOException {
+		try {
+			return f.join();
+		} catch (java.util.concurrent.CompletionException e) {
+			if (e.getCause() instanceof java.io.IOException io) {
+				throw io;
+			}
+			throw new java.io.IOException(e.getCause());
+		}
 	}
 
 	/** Adopte une carte (envoyée à la partie, voir MapSender) : enregistrement, salle d'attente, apparition. */

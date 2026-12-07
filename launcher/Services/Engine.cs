@@ -243,9 +243,65 @@ public sealed class Engine
     // ------------------------------------------------------------------
     // Téléchargement (en parallèle, empreintes vérifiées)
     // ------------------------------------------------------------------
+    /// <summary>Empreinte déjà vérifiée d'un fichier, tant que sa taille et sa date n'ont pas changé.</summary>
+    private sealed record Checked(long Size, long Written, string Sha1);
+
+    /// <summary>
+    /// Relevé des empreintes vérifiées (« valcombe-empreintes.json » dans l'instance) : à chaque JOUER, des milliers de
+    /// fichiers étaient relus en entier pour recalculer leur empreinte ; seul un fichier dont la taille ou la date a
+    /// changé l'est désormais.
+    /// </summary>
+    private static readonly object CheckedLock = new();
+    private static Dictionary<string, Checked>? _checked;
+    private static bool _checkedDirty;
+    private static string CheckedFile => Path.Combine(Root, "valcombe-empreintes.json");
+
+    private static Dictionary<string, Checked> CheckedFiles()
+    {
+        if (_checked != null)
+        {
+            return _checked;
+        }
+        try
+        {
+            _checked = File.Exists(CheckedFile)
+                ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, Checked>>(File.ReadAllText(CheckedFile)) ?? new()
+                : new();
+        }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        {
+            _checked = new(); // relevé illisible : tout sera revérifié une fois
+        }
+        return _checked;
+    }
+
+    private static void SaveChecked()
+    {
+        lock (CheckedLock)
+        {
+            if (!_checkedDirty || _checked == null)
+            {
+                return;
+            }
+            try
+            {
+                Directory.CreateDirectory(Root);
+                string tmp = CheckedFile + ".tmp";
+                File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(_checked));
+                File.Move(tmp, CheckedFile, overwrite: true);
+                _checkedDirty = false;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // le relevé est une économie, pas une garantie : la prochaine fois, les empreintes seront recalculées
+            }
+        }
+    }
+
     private static bool Valid(string path, string? sha1)
     {
-        if (!File.Exists(path))
+        var info = new FileInfo(path);
+        if (!info.Exists)
         {
             return false;
         }
@@ -253,13 +309,42 @@ public sealed class Engine
         {
             return true;
         }
-        using var s = File.OpenRead(path);
-        return Convert.ToHexString(SHA1.HashData(s)).Equals(sha1, StringComparison.OrdinalIgnoreCase);
+        long written = info.LastWriteTimeUtc.Ticks;
+        lock (CheckedLock)
+        {
+            if (CheckedFiles().TryGetValue(path, out var c) && c.Size == info.Length && c.Written == written
+                && c.Sha1.Equals(sha1, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        string actual;
+        using (var s = File.OpenRead(path))
+        {
+            actual = Convert.ToHexString(SHA1.HashData(s));
+        }
+        bool ok = actual.Equals(sha1, StringComparison.OrdinalIgnoreCase);
+        lock (CheckedLock)
+        {
+            if (ok)
+            {
+                CheckedFiles()[path] = new Checked(info.Length, written, actual);
+            }
+            else
+            {
+                CheckedFiles().Remove(path);
+            }
+            _checkedDirty = true;
+        }
+        return ok;
     }
 
     public static async Task DownloadAsync(Plan plan, IProgress<(string, double)> progress, CancellationToken ct = default)
     {
-        var todo = plan.Files.Where(f => !Valid(f.Path, f.Sha1)).ToList();
+        // Hors du fil de l'interface, et sur plusieurs cœurs : la fenêtre ne se fige plus pendant la vérification.
+        var todo = await Task.Run(() => plan.Files.AsParallel().WithDegreeOfParallelism(4).WithCancellation(ct)
+            .Where(f => !Valid(f.Path, f.Sha1)).ToList(), ct);
+        SaveChecked();
         int done = 0;
         await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = ct },
             async (f, token) =>

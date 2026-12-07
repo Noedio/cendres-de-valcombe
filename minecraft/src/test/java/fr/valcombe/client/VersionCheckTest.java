@@ -30,6 +30,13 @@ class VersionCheckTest {
 	}
 
 	@Test
+	void memeProtocoleSansBandeau() {
+		assertNull(VersionCheck.mismatch(true, "0.16.1", "0.16.0", false, 2, 2), "versions voisines, même protocole");
+		assertEquals("0.17.0", VersionCheck.mismatch(true, "0.17.0", "0.16.0", false, 3, 2), "protocoles différents");
+		assertEquals("0.15.0", VersionCheck.mismatch(true, "0.15.0", "0.16.0", false, -1, 2), "serveur sans protocole");
+	}
+
+	@Test
 	void unVraiServeurDUneAutreVersion() {
 		assertEquals("0.12.4", VersionCheck.mismatch(true, "0.12.4", "0.13.1", false));
 		assertEquals("0.14.0", VersionCheck.mismatch(true, "0.14.0", "0.13.1", false));

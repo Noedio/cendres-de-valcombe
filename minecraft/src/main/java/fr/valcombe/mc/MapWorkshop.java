@@ -2108,6 +2108,30 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 	 * l'API d'administration) : son travail est d'abord enregistré s'il a changé. Si c'est impossible, on refuse en le disant
 	 * (rien ne se perd sans qu'on l'ait voulu).
 	 */
+	/**
+	 * Un atelier carte vide reste ouvert tant qu'une carte s'y pose ou qu'il a des changements : ils sont d'abord
+	 * enregistrés (comme à sa fermeture), puis il pourra se fermer au tour suivant (voir WorldManager.closeIdle).
+	 */
+	@Override
+	public boolean keepOpen(WorldEntry e) {
+		if (e.sorte() != WorldKind.ATELIER_CARTE) {
+			return false;
+		}
+		if (placing(e)) {
+			return true;
+		}
+		Draft d = drafts.get(e.id());
+		if (d == null || d.v == null || !d.changed) {
+			return false;
+		}
+		try {
+			autosave(e.id(), MapVersions.Kind.FERMETURE);
+		} catch (RuntimeException ex) {
+			ValcombeMod.LOG.warn("Atelier « {} » : changements non enregistrés, il reste ouvert ({})", e.nom(), ex.getMessage());
+		}
+		return true;
+	}
+
 	@Override
 	public String refuse(WorldEntry e, boolean recreate) {
 		if (e.sorte() != WorldKind.ATELIER_CARTE) {

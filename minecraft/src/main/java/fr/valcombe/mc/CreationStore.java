@@ -507,15 +507,28 @@ public final class CreationStore {
 	 * écraser celle du serveur.
 	 */
 	public synchronized String importPack(String json) {
+		return importPack(parsePack(json));
+	}
+
+	/**
+	 * Lit un fichier de créations (jusqu'à 40 Mo) et vérifie son format, sans rien importer : se fait sur le fil de
+	 * l'appelant (une requête de l'Atelier web), avant de passer la main au fil du serveur.
+	 */
+	public static JsonObject parsePack(String json) {
 		JsonObject pack;
 		try {
 			pack = JsonParser.parseString(json).getAsJsonObject();
 		} catch (RuntimeException e) {
 			throw new GameException("Fichier illisible : ce n'est pas un fichier .valcombe.");
 		}
-		if (!pack.has("format") || !PACK_FORMAT.equals(pack.get("format").getAsString())) {
+		if (!pack.has("format") || !pack.get("format").isJsonPrimitive() || !PACK_FORMAT.equals(pack.get("format").getAsString())) {
 			throw new GameException("Ce fichier n'est pas un fichier de créations Valcombe.");
 		}
+		return pack;
+	}
+
+	/** Importe un fichier de créations déjà lu par {@link #parsePack}. */
+	public synchronized String importPack(JsonObject pack) {
 		List<String> done = new ArrayList<>();
 		List<String> refused = new ArrayList<>();
 		// Cartes du paquet rangées sous un nouvel identifiant (le leur était pris) : leurs scénarios suivent.

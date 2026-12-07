@@ -13,6 +13,10 @@ public final class ClientState {
 	private static JsonObject view = new JsonObject();
 	private static String lastPromptKey = "";
 	private static long version;
+	/** L'Atelier en jeu (opérateurs), reçu à part de la vue et remis dans chaque vue sous « atelier ». */
+	private static JsonObject atelier;
+	/** Arrivée de la dernière vue (ms) : les minuteurs se décomptent à partir d'elle. */
+	private static long viewAt = System.currentTimeMillis();
 
 	private ClientState() {
 	}
@@ -30,6 +34,10 @@ public final class ClientState {
 
 	public static void apply(String json) {
 		view = JsonParser.parseString(json).getAsJsonObject();
+		viewAt = System.currentTimeMillis();
+		if (atelier != null && !view.has("atelier")) {
+			view.add("atelier", atelier);
+		}
 		// Rôles créés dans l'Atelier (serveur) : même registre que le serveur, rechargé s'il a changé.
 		writeCarnet(obj(view, "carnet"));
 		JsonElement custom = view.get("customRoles");
@@ -114,7 +122,7 @@ public final class ClientState {
 	 */
 	public static String serverVersionMismatch() {
 		return VersionCheck.mismatch(serverViewSeen, serverModVersion, modVersion(),
-			net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer());
+			net.minecraft.client.Minecraft.getInstance().hasSingleplayerServer(), serverProtocol, ValcombeNet.PROTOCOL);
 	}
 
 	/**
@@ -128,6 +136,8 @@ public final class ClientState {
 	/** Une vue est arrivée du serveur pendant cette connexion, et la version du mod qu'elle annonçait. */
 	private static boolean serverViewSeen;
 	private static String serverModVersion;
+	/** Protocole annoncé par le serveur (-1 : serveur d'avant la 0.16.0, qui n'en annonce pas). */
+	private static int serverProtocol = -1;
 
 	/** Une vue envoyée par le serveur (et non posée par le client lui-même) : on retient aussi sa version du mod. */
 	public static void receive(String json) {
@@ -135,7 +145,33 @@ public final class ClientState {
 		if (view.has("phase")) {
 			serverViewSeen = true;
 			serverModVersion = str(view, "modVersion");
+			JsonElement p = view.get("protocole");
+			serverProtocol = p != null && p.isJsonPrimitive() && p.getAsJsonPrimitive().isNumber() ? p.getAsInt() : -1;
 		}
+	}
+
+	/** L'Atelier en jeu, envoyé à part de la vue quand il change (« null » : plus d'Atelier pour ce joueur). */
+	public static void receiveAtelier(String json) {
+		JsonElement e = JsonParser.parseString(json);
+		atelier = e.isJsonObject() ? e.getAsJsonObject() : null;
+		if (atelier != null) {
+			view.add("atelier", atelier);
+		} else {
+			view.remove("atelier");
+		}
+		version++;
+	}
+
+	/**
+	 * Secondes restantes d'un minuteur de la vue (champ key), décomptées depuis l'arrivée de la vue : le serveur ne la
+	 * renvoie plus à chaque seconde. Un minuteur tenu (held) ne bouge pas.
+	 */
+	public static int liveSeconds(JsonObject o, String key) {
+		int left = (int) num(o, key, 0);
+		if (bool(o, "held")) {
+			return left;
+		}
+		return Math.max(0, left - (int) ((System.currentTimeMillis() - viewAt) / 1000));
 	}
 
 	/**
@@ -145,6 +181,8 @@ public final class ClientState {
 	public static void forgetServer() {
 		serverViewSeen = false;
 		serverModVersion = null;
+		serverProtocol = -1;
+		atelier = null;
 		view = new JsonObject();
 		lastPromptKey = "";
 		version++;

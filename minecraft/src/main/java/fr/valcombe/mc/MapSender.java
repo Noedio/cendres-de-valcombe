@@ -181,6 +181,22 @@ public final class MapSender {
 		return send(new Library(d, maps.readClip(d)), e, by);
 	}
 
+	/**
+	 * Les blocs de la carte mapId, lus et décodés sur le fil de l'appelant (une requête de l'Atelier web) : le fil du
+	 * serveur, qui fait avancer toutes les parties, n'attend plus la lecture d'une grande carte. Voir
+	 * {@link #sendMap(String, Clip, String, ServerPlayer)}.
+	 */
+	public Clip readMap(String mapId) {
+		return maps.readClip(maps.checkedDef(mapId));
+	}
+
+	/** Envoie la carte mapId, dont les blocs ont déjà été lus par {@link #readMap}. */
+	public String sendMap(String mapId, Clip clip, String world, ServerPlayer by) {
+		requireServerThread();
+		WorldEntry e = target(world);
+		return send(new Library(maps.checkedDef(mapId), clip), e, by);
+	}
+
 	/** Envoie un village de Valcombe généré : trônes (5 à 20), taille (0 petite, 1 normale, 2 grande), thème, maisons. */
 	public String sendVillage(int seats, int size, String theme, boolean houses, String world, ServerPlayer by) {
 		requireServerThread();
@@ -214,9 +230,22 @@ public final class MapSender {
 	/** Envoie une construction importée (contenu d'un fichier .schem, .litematic ou .nbt), à compléter de repères. */
 	public String sendImport(String fileName, byte[] data, String world, ServerPlayer by) {
 		requireServerThread();
-		WorldEntry e = target(world);
-		Clip clip = SchematicImporter.read(fileName, data, server.registryAccess().lookupOrThrow(
+		return sendImport(fileName, decodeImport(fileName, data), world, by);
+	}
+
+	/**
+	 * Décode un fichier importé (jusqu'à 40 Mo) sur le fil de l'appelant : une requête de l'Atelier web le fait avant de
+	 * passer la main au fil du serveur, qui n'est plus figé pendant le décodage.
+	 */
+	public Clip decodeImport(String fileName, byte[] data) {
+		return SchematicImporter.read(fileName, data, server.registryAccess().lookupOrThrow(
 			net.minecraft.core.registries.Registries.BLOCK));
+	}
+
+	/** Envoie une construction importée, déjà décodée par {@link #decodeImport}. */
+	public String sendImport(String fileName, Clip clip, String world, ServerPlayer by) {
+		requireServerThread();
+		WorldEntry e = target(world);
 		return send(new Imported(fileName, clip), e, by);
 	}
 

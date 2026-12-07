@@ -24,6 +24,8 @@ public final class ValcombeClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.ViewPayload.TYPE,
 			(payload, context) -> context.client().execute(() -> ClientState.receive(payload.json())));
+		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.AtelierPayload.TYPE,
+			(payload, context) -> context.client().execute(() -> ClientState.receiveAtelier(payload.json())));
 		// Chaque connexion repart d'une vue vide : rien de la partie (ni de la version) du serveur précédent.
 		ClientPlayConnectionEvents.INIT.register((handler, client) -> client.execute(ClientState::forgetServer));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ClientState::forgetServer));

@@ -9,13 +9,36 @@ import net.minecraft.resources.Identifier;
 
 /** Paquets échangés entre le serveur et le mod client. */
 public final class ValcombeNet {
-	private static final int MAX = 1 << 20;
+	/** Longueur maximale d'un texte JSON envoyé (vue, Atelier) : au-delà, l'envoi est refusé avant de partir. */
+	public static final int MAX = 1 << 20;
+
+	/**
+	 * Numéro du protocole entre le serveur et le mod client : paquets et forme de la vue. À augmenter à chaque
+	 * changement qui rend un client et un serveur incompatibles ; tant qu'il est le même, deux versions voisines
+	 * (0.16.0 et 0.16.1) jouent ensemble sans bandeau d'avertissement.
+	 */
+	public static final int PROTOCOL = 2;
 
 	/** Serveur → client : la vue de la partie, en JSON. */
 	public record ViewPayload(String json) implements CustomPacketPayload {
 		public static final Type<ViewPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("valcombe", "view"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, ViewPayload> CODEC =
 			StreamCodec.composite(ByteBufCodecs.stringUtf8(MAX), ViewPayload::json, ViewPayload::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Serveur → client : l'Atelier en jeu d'un opérateur (cartes, structures, éditeur), en JSON, ou « null » quand il
+	 * n'y a plus droit. À part de la vue : il est gros, et n'est envoyé que quand il change.
+	 */
+	public record AtelierPayload(String json) implements CustomPacketPayload {
+		public static final Type<AtelierPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("valcombe", "atelier"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, AtelierPayload> CODEC =
+			StreamCodec.composite(ByteBufCodecs.stringUtf8(MAX), AtelierPayload::json, AtelierPayload::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -136,6 +159,7 @@ public final class ValcombeNet {
 
 	public static void registerPayloads() {
 		PayloadTypeRegistry.clientboundPlay().registerLarge(ViewPayload.TYPE, ViewPayload.CODEC, MAX * 4);
+		PayloadTypeRegistry.clientboundPlay().registerLarge(AtelierPayload.TYPE, AtelierPayload.CODEC, MAX * 4);
 		PayloadTypeRegistry.clientboundPlay().register(OpenPayload.TYPE, OpenPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PreviewPayload.TYPE, PreviewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SelectionPayload.TYPE, SelectionPayload.CODEC);

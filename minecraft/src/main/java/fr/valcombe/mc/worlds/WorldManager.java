@@ -156,7 +156,24 @@ public final class WorldManager {
 	public interface Guard {
 		/** Pourquoi ce monde ne peut pas être recréé ({@code recreate}) ou supprimé maintenant, ou null s'il le peut. */
 		String refuse(WorldEntry entry, boolean recreate);
+
+		/**
+		 * Ce monde, vide de joueurs, doit-il rester ouvert quand même (une partie y est en cours ou en suspens, un
+		 * chantier ou un envoi de carte y travaille, un atelier a des changements à enregistrer) ? Voir closeIdle.
+		 */
+		default boolean keepOpen(WorldEntry entry) {
+			return false;
+		}
 	}
+
+	/** Un monde vide depuis ce temps se ferme (5 minutes) ; il se rouvre à la demande (voyage, envoi de carte). */
+	static final int IDLE_TICKS = 5 * 60 * 20;
+	/** Mondes qui se ferment quand ils sont vides : parties d'essai, parties (sauf la principale), ateliers carte. */
+	private static final java.util.Set<WorldKind> CLOSABLE = java.util.EnumSet.of(WorldKind.PARTIE, WorldKind.ESSAI,
+		WorldKind.ATELIER_CARTE);
+	/** Depuis quand (tick du gestionnaire) chaque monde ouvert est vide. */
+	private final Map<String, Integer> idleSince = new HashMap<>();
+	private int ticks;
 
 	/**
 	 * Identifiant du monde de la partie principale : le monde de partie que le serveur crée au premier démarrage, où
@@ -186,6 +203,8 @@ public final class WorldManager {
 		final WorldEntry entry;
 		final ServerLevel old;
 		final boolean recreate;
+		/** Fermeture d'un monde vide : ni effacement, ni recréation ; il se rouvrira à la demande. */
+		boolean unloadOnly;
 		final CompletableFuture<ServerLevel> done = new CompletableFuture<>();
 		int ticks;
 		/** Retiré de la table des mondes du serveur (le serveur ne le fait plus tourner). */
@@ -234,6 +253,7 @@ public final class WorldManager {
 	public void start() {
 		requireServerThread();
 		registry.load();
+		purgeTrash();
 		for (String id : registry.wipes()) {
 			if (server.getLevel(key(id)) == null && deleteFolder(id)) {
 				registry.clearWipe(id);
@@ -537,6 +557,9 @@ public final class WorldManager {
 	 * avance les recréations et suppressions en cours.
 	 */
 	public void tick() {
+		if (++ticks % 20 == 0) {
+			closeIdle();
+		}
 		if (pending.isEmpty()) {
 			return;
 		}
@@ -605,6 +628,55 @@ public final class WorldManager {
 		return false;
 	}
 
+	/**
+	 * Ferme les mondes restés vides IDLE_TICKS : dix parties d'essai et cinq ateliers visités dans la semaine ne
+	 * restent plus en mémoire jusqu'au redémarrage. Jamais le hub, l'atelier structures ni la partie principale ; jamais
+	 * un monde qu'un gardien veut garder (partie en cours ou en suspens, chantier, envoi de carte, changements à
+	 * enregistrer). Le monde est enregistré et fermé comme à l'arrêt du serveur ; {@link #level} le rouvre à la demande.
+	 */
+	private void closeIdle() {
+		java.util.Set<String> open = new java.util.HashSet<>();
+		for (WorldEntry e : registry.list()) {
+			if (!CLOSABLE.contains(e.sorte()) || e.id().equals(MAIN_GAME_ID) || pending.containsKey(e.id())) {
+				continue;
+			}
+			ServerLevel level = server.getLevel(key(e.id()));
+			if (level == null) {
+				continue;
+			}
+			open.add(e.id());
+			if (!level.players().isEmpty() || guards.stream().anyMatch(g -> keepOpen(g, e))) {
+				idleSince.remove(e.id());
+				continue;
+			}
+			int since = idleSince.computeIfAbsent(e.id(), k -> ticks);
+			if (ticks - since >= IDLE_TICKS) {
+				idleSince.remove(e.id());
+				unload(e, level);
+			}
+		}
+		idleSince.keySet().retainAll(open);
+	}
+
+	private static boolean keepOpen(Guard g, WorldEntry e) {
+		try {
+			return g.keepOpen(e);
+		} catch (RuntimeException ex) {
+			LOG.error("Monde " + e.id() + " : gardien en erreur, le monde reste ouvert", ex);
+			return true;
+		}
+	}
+
+	/** Ferme ce monde vide sans rien effacer (voir closeIdle) : même chemin que la remise à neuf, sans sa fin. */
+	private void unload(WorldEntry e, ServerLevel level) {
+		LOG.info("Monde {} vide depuis {} minutes : fermé, il se rouvrira à la demande.", e.id(), IDLE_TICKS / 1200);
+		Pending p = new Pending(e, level, false);
+		p.unloadOnly = true;
+		p.detached = true;
+		detach(level);
+		pending.put(e.id(), p);
+	}
+
 	/** Ferme l'ancien monde, efface ses fichiers, puis le recrée (ou non) ; complète le résultat. */
 	private void finish(Pending p) {
 		String id = p.entry.id();
@@ -617,6 +689,11 @@ public final class WorldManager {
 			} catch (IOException | RuntimeException ex) {
 				LOG.warn("Fermeture de l'ancien monde " + id + " incomplète", ex);
 			}
+		}
+		if (p.unloadOnly) {
+			pending.remove(id);
+			p.done.complete(null);
+			return;
 		}
 		if (!deleteFolder(id)) {
 			if (++p.deleteTries < 100) {
@@ -778,9 +855,16 @@ public final class WorldManager {
 		return config;
 	}
 
+	/** Préfixe des dossiers de mondes mis de côté pour être effacés en fond (jamais un identifiant de monde). */
+	private static final String TRASH_PREFIX = ".efface-";
+
 	/**
 	 * Efface le dossier de ce monde s'il existe ; faux si un fichier résiste (encore ouvert, par exemple).
 	 * Ne touche jamais qu'à un dossier de {@code dimensions/valcombe}.
+	 * <p>
+	 * Le dossier est d'abord renommé d'un coup à côté (instantané, et le monde peut aussitôt renaître sous son nom),
+	 * puis ses milliers de fichiers sont effacés sur le fil du disque : un grand monde effacé pendant une partie ne
+	 * fige plus le serveur. Un reste d'effacement interrompu par un arrêt part au démarrage suivant.
 	 */
 	private boolean deleteFolder(String id) {
 		if (id == null || !id.matches(WorldRegistry.ID)) {
@@ -792,6 +876,43 @@ public final class WorldManager {
 			LOG.error("Dossier de monde inattendu, rien n'est effacé : {}", dir);
 			return false;
 		}
+		if (!Files.exists(dir)) {
+			return true;
+		}
+		Path trash = parent.resolve(TRASH_PREFIX + id + "-" + System.nanoTime());
+		try {
+			Files.move(dir, trash, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+		} catch (IOException | RuntimeException ex) {
+			// Un fichier encore ouvert (Windows) empêche de renommer : effacement sur place, comme avant.
+			LOG.debug("Dossier " + dir + " non renommé, effacé sur place", ex);
+			return deleteTree(dir);
+		}
+		fr.valcombe.mc.DiskWorker.run("effacement de l'ancien monde " + id, () -> {
+			if (!deleteTree(trash)) {
+				LOG.warn("Ancien monde {} effacé en partie : la suite au prochain démarrage.", id);
+			}
+			return null;
+		});
+		return true;
+	}
+
+	/** Au démarrage : les restes d'effacements interrompus (voir deleteFolder) partent sur le fil du disque. */
+	private void purgeTrash() {
+		Path root = folder(WorldRegistry.MAIN_GAME_ID).getParent();
+		if (root == null || !Files.isDirectory(root)) {
+			return;
+		}
+		try (Stream<Path> list = Files.list(root)) {
+			for (Path t : list.filter(f -> f.getFileName().toString().startsWith(TRASH_PREFIX)).toList()) {
+				fr.valcombe.mc.DiskWorker.run("effacement d'un reste d'ancien monde", () -> deleteTree(t));
+			}
+		} catch (IOException | RuntimeException ex) {
+			LOG.warn("Restes d'anciens mondes non relevés", ex);
+		}
+	}
+
+	/** Efface un dossier et tout son contenu ; faux si un fichier résiste. */
+	private static boolean deleteTree(Path dir) {
 		if (!Files.exists(dir)) {
 			return true;
 		}

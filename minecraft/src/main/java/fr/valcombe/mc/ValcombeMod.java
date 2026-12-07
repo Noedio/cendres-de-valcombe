@@ -430,7 +430,7 @@ public final class ValcombeMod implements ModInitializer {
 			setUpAdmin(server);
 			// Sauvegardes : réglages, archives interrompues effacées, sauvegardes automatiques (serveur dédié).
 			try {
-				BackupService b = new BackupService(server, modVersion(), Games::saveAll, ValcombeMod::gameInProgress);
+				BackupService b = new BackupService(server, modVersion(), Games::saveAll, ValcombeMod::gameInProgress, Games::anyVoteOpen);
 				b.start();
 				backups = b;
 			} catch (RuntimeException e) {

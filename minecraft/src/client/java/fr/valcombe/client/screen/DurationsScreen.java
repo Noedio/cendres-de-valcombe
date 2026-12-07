@@ -140,7 +140,7 @@ public class DurationsScreen extends HdScreen {
 		if (timer != null) {
 			String kind = ClientState.str(timer, "kind");
 			String text = "Minuteur en cours : " + kind + ", " + (ClientState.bool(timer, "held")
-				? "attend le Conteur" : clockText(ClientState.num(timer, "left", 0)));
+				? "attend le Conteur" : clockText(ClientState.liveSeconds(timer, "left")));
 			hd.textCentered(HdStyle.FORT, hd.ellipsize(HdStyle.FORT, text, hd.px(w)), hd.px(px + pw / 2),
 				hd.px(py + ph - 26 - 4) - hd.lineHeight(HdStyle.FORT), Hd.INK);
 		}

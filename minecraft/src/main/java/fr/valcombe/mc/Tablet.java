@@ -47,6 +47,9 @@ public final class Tablet {
 	private HttpServer http;
 	/** Les tablettes ouvertes : jeton → joueur (un jeton par joueur ; en rouvrir une remplace l'ancien lien). */
 	private final java.util.Map<String, String> tokens = new java.util.concurrent.ConcurrentHashMap<>();
+	/** Naissance de chaque jeton : un lien de tablette ne vaut que pour la soirée (TOKEN_LIFE_MS), comme celui de l'Atelier. */
+	private final java.util.Map<String, Long> tokenBorn = new java.util.concurrent.ConcurrentHashMap<>();
+	static final long TOKEN_LIFE_MS = 12L * 60 * 60 * 1000;
 	/** La dernière tablette ouverte (jeton, joueur), pour {@link #owner()} et {@link #links()}. */
 	private volatile String token;
 	private volatile String owner;
@@ -197,10 +200,48 @@ public final class Tablet {
 		RANDOM.nextBytes(b);
 		String t = HexFormat.of().formatHex(b);
 		tokens.values().removeIf(player::equals); // son ancien lien ne marche plus
+		tokenBorn.keySet().retainAll(tokens.keySet());
 		tokens.put(t, player);
+		tokenBorn.put(t, System.currentTimeMillis());
 		token = t;
 		owner = player;
 		return links(player).get(0);
+	}
+
+	/**
+	 * Un groupe de fils par usage : un import de 40 Mo dans l'Atelier, ou trois à la fois, ne laisse plus la tablette
+	 * du Conteur sur « Serveur occupé », et l'API d'administration (le launcher qui suit la console) répond toujours.
+	 */
+	private final java.util.concurrent.ExecutorService tabletPool = pool("valcombe-tablette", 3);
+	private final java.util.concurrent.ExecutorService atelierPool = pool("valcombe-atelier", 3);
+	private final java.util.concurrent.ExecutorService adminPool = pool("valcombe-admin", 2);
+
+	private static java.util.concurrent.ExecutorService pool(String name, int threads) {
+		return Executors.newFixedThreadPool(threads, r -> {
+			Thread t = new Thread(r, name);
+			t.setDaemon(true);
+			return t;
+		});
+	}
+
+	/** La requête est traitée sur le groupe de fils de son usage ; le fil qui l'a reçue est aussitôt libre. */
+	private static com.sun.net.httpserver.HttpHandler on(java.util.concurrent.ExecutorService pool,
+			com.sun.net.httpserver.HttpHandler handler) {
+		return ex -> {
+			try {
+				pool.execute(() -> {
+					try {
+						handler.handle(ex);
+					} catch (IOException | RuntimeException e) {
+						fr.valcombe.mc.ValcombeMod.LOG.debug("Requête " + ex.getRequestURI().getPath() + " interrompue", e);
+					} finally {
+						ex.close();
+					}
+				});
+			} catch (java.util.concurrent.RejectedExecutionException e) {
+				ex.close();
+			}
+		};
 	}
 
 	/** Démarre le serveur web s'il ne tourne pas (ou le déplace si le port a changé), sans toucher aux liens déjà donnés. */
@@ -213,6 +254,15 @@ public final class Tablet {
 			http = null;
 		}
 		port = community.tabletPort();
+		// Durée maximale pour lire une requête et pour envoyer sa réponse (secondes) : un client qui envoie au compte-gouttes
+		// ne garde pas un fil pour toujours. Lu par le serveur web de Java à sa première création ; une valeur posée par
+		// l'hôte au lancement de Java est respectée. Large, pour l'import d'un gros fichier sur une connexion lente.
+		if (System.getProperty("sun.net.httpserver.maxReqTime") == null) {
+			System.setProperty("sun.net.httpserver.maxReqTime", "300");
+		}
+		if (System.getProperty("sun.net.httpserver.maxRspTime") == null) {
+			System.setProperty("sun.net.httpserver.maxRspTime", "300");
+		}
 		HttpServer h;
 		try {
 			h = HttpServer.create(new InetSocketAddress(port), 0);
@@ -220,28 +270,28 @@ public final class Tablet {
 			throw new GameException("Le port " + port + " est déjà utilisé sur cette machine. "
 				+ "Choisissez-en un autre : /vc tablette port <numéro>");
 		}
-		h.createContext("/", this::page);
-		h.createContext("/api/vue", this::view);
-		h.createContext("/api/commande", this::command);
+		h.createContext("/", on(tabletPool, this::page));
+		h.createContext("/api/vue", on(tabletPool, this::view));
+		h.createContext("/api/commande", on(tabletPool, this::command));
 		if (atelier != null) {
-			h.createContext("/atelier", atelier::page);
-			h.createContext("/api/atelier/", ex -> atelier.api(ex, !community.tabletLocalOnly() || local(ex)));
+			h.createContext("/atelier", on(atelierPool, atelier::page));
+			h.createContext("/api/atelier/", on(atelierPool, ex -> atelier.api(ex, !community.tabletLocalOnly() || local(ex))));
 		}
 		if (admin != null) {
 			// Ses propres règles d'accès (clé, machine elle-même) : voir AdminApi et docs/ADMIN-API.md. Tant qu'elle
 			// n'est pas ouverte (partie solo dont la tablette tourne), elle répond 404 sans regarder la clé.
 			AdminApi api = admin;
-			h.createContext("/admin/", ex -> {
+			h.createContext("/admin/", on(adminPool, ex -> {
 				if (adminOpen) {
 					api.handle(ex);
 				} else {
 					api.closed(ex);
 				}
-			});
+			}));
 		}
-		// Six fils : une longue opération de l'Atelier ne bloque ni le grimoire du Conteur ni le launcher qui suit la console.
-		h.setExecutor(Executors.newFixedThreadPool(6, r -> {
-			Thread t = new Thread(r, "valcombe-tablette");
+		// Deux fils reçoivent les requêtes et les passent aussitôt au groupe de leur usage (voir on).
+		h.setExecutor(Executors.newFixedThreadPool(2, r -> {
+			Thread t = new Thread(r, "valcombe-web");
 			t.setDaemon(true);
 			return t;
 		}));
@@ -348,6 +398,12 @@ public final class Tablet {
 		}
 		for (var e : tokens.entrySet()) {
 			if (MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8), e.getKey().getBytes(StandardCharsets.UTF_8))) {
+				Long born = tokenBorn.get(e.getKey());
+				if (born == null || System.currentTimeMillis() - born > TOKEN_LIFE_MS) {
+					tokens.remove(e.getKey()); // la soirée est passée : relancer /vc tablette donne un nouveau lien
+					tokenBorn.remove(e.getKey());
+					return null;
+				}
 				return e.getValue();
 			}
 		}

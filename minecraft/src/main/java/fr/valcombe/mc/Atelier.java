@@ -304,7 +304,15 @@ final class Atelier {
 		lastSeen.put(owner, System.currentTimeMillis());
 		String path = ex.getRequestURI().getPath().substring("/api/atelier/".length());
 		boolean post = ex.getRequestMethod().equals("POST");
-		String body = post ? new String(ex.getRequestBody().readNBytes(40 * 1024 * 1024), StandardCharsets.UTF_8) : "";
+		// 40 Mo pour les imports de fichiers, 256 Ko pour tout le reste (fiches, rôles, scénarios) : une requête
+		// ordinaire ne fait plus lire 40 Mo à un fil. Au-delà, refus en clair plutôt qu'un texte coupé.
+		int max = IMPORTS.contains(path) ? MAX_IMPORT : MAX_BODY;
+		byte[] raw = post ? ex.getRequestBody().readNBytes(max + 1) : new byte[0];
+		if (raw.length > max) {
+			text(ex, 413, "Envoi trop gros (plus de " + (max >= 1024 * 1024 ? max / 1024 / 1024 + " Mo" : max / 1024 + " Ko") + ").");
+			return;
+		}
+		String body = new String(raw, StandardCharsets.UTF_8);
 		try {
 			// Vignette d'une carte ou d'une structure : GET vignette/carte/<id>.png, vignette/structure/<id>.png.
 			Thumb thumb = thumb(path);
@@ -341,7 +349,10 @@ final class Atelier {
 				case "simuler" -> json(ex, simulate(body));
 				case "jouer" -> text(ex, 200, logged(owner, onServer(() -> play(JsonParser.parseString(body).getAsJsonObject(), owner), 10)));
 				case "exporter" -> exportPack(ex);
-				case "importer" -> text(ex, 200, logged(owner, onServer(() -> creations.importPack(body), 120)));
+				case "importer" -> {
+					JsonObject pack = CreationStore.parsePack(body); // lu ici : le fil du serveur ne l'attend pas
+					text(ex, 200, logged(owner, onServer(() -> creations.importPack(pack), 120)));
+				}
 				// ---------------------------------------------------------------- Parties
 				// La partie que vise la page (identifiant de son monde ; vide : celle où se tient l'opérateur).
 				case "partie" -> text(ex, 200, onServer(() -> choose(owner, body.trim()), 5));
@@ -352,7 +363,9 @@ final class Atelier {
 				// absent : celui de la partie que vise la page) est remis à neuf, puis la carte y est posée.
 				case "carte/envoyer" -> {
 					JsonObject o = object(body);
-					text(ex, 200, logged(owner, onServer(() -> sender().sendMap(o.get("id").getAsString(), world(o, owner), player(owner)), 120)));
+					String mapId = o.get("id").getAsString();
+					Clip clip = sender().readMap(mapId); // lue ici : le fil du serveur ne l'attend pas
+					text(ex, 200, logged(owner, onServer(() -> sender().sendMap(mapId, clip, world(o, owner), player(owner)), 120)));
 				}
 				case "carte/generer" -> {
 					JsonObject o = object(body);
@@ -367,7 +380,8 @@ final class Atelier {
 					JsonObject o = object(body);
 					byte[] data = java.util.Base64.getDecoder().decode(o.get("donnees").getAsString());
 					String file = o.get("fichier").getAsString();
-					text(ex, 200, logged(owner, onServer(() -> sender().sendImport(file, data, world(o, owner), player(owner)), 180)));
+					Clip clip = sender().decodeImport(file, data); // décodé ici : le fil du serveur ne l'attend pas
+					text(ex, 200, logged(owner, onServer(() -> sender().sendImport(file, clip, world(o, owner), player(owner)), 180)));
 				}
 				case "carte/vider" -> {
 					JsonObject o = object(body);
@@ -459,6 +473,11 @@ final class Atelier {
 			text(ex, 400, "Requête illisible : " + e.getMessage());
 		}
 	}
+
+	/** Routes qui reçoivent un fichier entier (paquet de créations, construction) : elles seules acceptent 40 Mo. */
+	private static final java.util.Set<String> IMPORTS = java.util.Set.of("importer", "carte/importer", "structure/importer");
+	private static final int MAX_IMPORT = 40 * 1024 * 1024;
+	private static final int MAX_BODY = 256 * 1024;
 
 	/** Une vignette demandée par la page : sa sorte et l'identifiant de la carte ou de la structure. */
 	record Thumb(String kind, String id) {

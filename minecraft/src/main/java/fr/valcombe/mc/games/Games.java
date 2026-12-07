@@ -259,6 +259,11 @@ public final class Games implements WorldManager.Listener {
 		return all().stream().anyMatch(GameRoom::live);
 	}
 
+	/** Un vote est-il ouvert dans une partie, quelle qu'elle soit ? (une sauvegarde automatique l'attend) */
+	public static boolean anyVoteOpen() {
+		return all().stream().anyMatch(r -> r.session().voteOpen());
+	}
+
 	/** Enregistre toutes les parties en cours (arrêt du serveur, sauvegarde du serveur, sauvegarde périodique). */
 	public static void saveAll() {
 		for (GameRoom r : all()) {
@@ -737,6 +742,9 @@ public final class Games implements WorldManager.Listener {
 		close(entry.id());
 	}
 
+	/** Parties d'essai gardées au plus sur un serveur (chacune a son monde, sa mémoire, ses fichiers). */
+	static final int MAX_TRIALS = 8;
+
 	/**
 	 * /vc partie creer : une partie d'essai neuve, dans son propre monde plat, qui reçoit le village de Valcombe par
 	 * « Envoyer à la partie » (posé par petits lots, avec sa barre). Renvoie le message pour celui qui l'a demandée.
@@ -744,6 +752,11 @@ public final class Games implements WorldManager.Listener {
 	public String create(String name, ServerPlayer by) {
 		if (name == null || name.isBlank()) {
 			throw new GameException("Donnez un nom à la partie : /vc partie creer <nom>.");
+		}
+		long trials = worlds.list().stream().filter(w -> w.sorte() == WorldKind.ESSAI).count();
+		if (trials >= MAX_TRIALS) {
+			throw new GameException("Il y a déjà " + trials + " parties d'essai sur ce serveur, le plus qu'il en garde : "
+				+ "supprimez-en une (/vc monde supprimer <id>, ou depuis le tableau des parties) avant d'en créer une autre.");
 		}
 		WorldEntry e = worlds.create(WorldKind.ESSAI, name.strip()); // sa partie ouvre aussitôt (created)
 		GameRoom room = byWorld(e.id());

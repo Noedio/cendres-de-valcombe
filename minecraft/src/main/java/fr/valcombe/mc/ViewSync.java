@@ -29,6 +29,12 @@ public final class ViewSync {
 	private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
 	private final Map<String, String> lastSent = new HashMap<>();
+	/** Dernier Atelier envoyé à chaque opérateur (paquet à part, voir ValcombeNet.AtelierPayload). */
+	private final Map<String, String> lastAtelier = new HashMap<>();
+	/** Fin du minuteur (en secondes de serveur) annoncée à chaque joueur : le client le décompte lui-même. */
+	private final Map<String, Integer> lastTimerEnd = new HashMap<>();
+	/** Joueurs déjà prévenus d'une vue trop grosse pour partir (une fois par connexion). */
+	private final java.util.Set<String> tooBigTold = new java.util.HashSet<>();
 	private int tick;
 	/** Une table sans partie ni joueur : la vue de qui n'est à aucune partie (au hub, dans un atelier). */
 	private final Session noTable = new Session(new NoTable());
@@ -93,18 +99,8 @@ public final class ViewSync {
 			}
 			String name = p.getScoreboardName();
 			Map<String, Object> view = viewOf(p);
-			Workshop workshop = ValcombeMod.workshop();
-			if (workshop != null && Atelier.isOperator(p)) {
-				// Un opérateur reçoit en plus de quoi afficher l'Atelier en jeu : cartes, structures, éditeur.
-				// Refaite au plus une fois par seconde, sauf si l'opérateur vient d'agir (réponse, chantier, outil en main).
-				int key = workshop.changeKey(p);
-				Cached c = atelierCache.get(name);
-				if (c == null || c.key() != key || tick - c.tick() >= 20) {
-					c = new Cached(tick, key, workshop.gameView(p));
-					atelierCache.put(name, c);
-				}
-				view.put("atelier", c.view());
-			}
+			view.put("protocole", ValcombeNet.PROTOCOL);
+			syncAtelier(p, name);
 			fr.valcombe.mc.hub.Travel travel = ValcombeMod.travel();
 			if (travel != null) {
 				// Menu J, « Mondes » : les mondes où ce joueur peut aller, celui où il est, et s'il peut partir.
@@ -133,16 +129,90 @@ public final class ViewSync {
 				}
 			}
 			String json = GSON.toJson(view);
-			if (!json.equals(lastSent.get(name))) {
-				lastSent.put(name, json);
+			String compared = comparable(name, view, server.getTickCount() / 20, json);
+			if (!compared.equals(lastSent.get(name)) && fits(p, json, "la vue de la partie")) {
+				lastSent.put(name, compared);
 				ServerPlayNetworking.send(p, new ValcombeNet.ViewPayload(json));
 			}
 		}
 	}
 
+	/**
+	 * L'Atelier en jeu d'un opérateur (cartes, structures, éditeur), dans son propre paquet et seulement quand il
+	 * change : avant, il repartait avec la vue à chaque seconde du minuteur. Refait au plus une fois par seconde, sauf
+	 * si l'opérateur vient d'agir (réponse, chantier, outil en main). Qui n'y a plus droit reçoit « null ».
+	 */
+	private void syncAtelier(ServerPlayer p, String name) {
+		Workshop workshop = ValcombeMod.workshop();
+		if (workshop == null || !Atelier.isOperator(p)) {
+			atelierCache.remove(name);
+			if (lastAtelier.remove(name) != null) {
+				ServerPlayNetworking.send(p, new ValcombeNet.AtelierPayload("null"));
+			}
+			return;
+		}
+		int key = workshop.changeKey(p);
+		Cached c = atelierCache.get(name);
+		if (c != null && c.key() == key && tick - c.tick() < 20) {
+			return;
+		}
+		c = new Cached(tick, key, workshop.gameView(p));
+		atelierCache.put(name, c);
+		String json = GSON.toJson(c.view());
+		if (!json.equals(lastAtelier.get(name)) && fits(p, json, "l'Atelier")) {
+			lastAtelier.put(name, json);
+			ServerPlayNetworking.send(p, new ValcombeNet.AtelierPayload(json));
+		}
+	}
+
+	/**
+	 * Le texte qui sert à décider si la vue a changé. Le minuteur du Conteur y compte par sa fin, pas par ses
+	 * secondes restantes : tant qu'il s'écoule normalement, la vue ne repart pas chaque seconde, le client le décompte
+	 * lui-même. Une seconde d'écart est tolérée (le minuteur et l'horloge du serveur ne battent pas au même instant) ;
+	 * un minuteur arrêté, prolongé ou passé change la fin et fait repartir la vue.
+	 */
+	@SuppressWarnings("unchecked")
+	private String comparable(String name, Map<String, Object> view, int nowSeconds, String json) {
+		if (!(view.get("timer") instanceof Map<?, ?> timer) || !(timer.get("left") instanceof Integer left)) {
+			lastTimerEnd.remove(name);
+			return json;
+		}
+		int end = nowSeconds + left;
+		Integer last = lastTimerEnd.get(name);
+		if (last != null && Math.abs(last - end) <= 1 && lastSent.containsKey(name)) {
+			end = last;
+		}
+		lastTimerEnd.put(name, end);
+		Map<String, Object> copy = new java.util.LinkedHashMap<>(view);
+		Map<String, Object> t = new java.util.LinkedHashMap<>((Map<String, Object>) timer);
+		t.put("left", "fin " + end);
+		copy.put("timer", t);
+		return GSON.toJson(copy);
+	}
+
+	/**
+	 * Un texte trop long pour un paquet déconnecterait le joueur : il n'est pas envoyé, le journal du serveur garde
+	 * la taille, et le joueur est prévenu une fois.
+	 */
+	private boolean fits(ServerPlayer p, String json, String what) {
+		if (json.length() <= ValcombeNet.MAX) {
+			return true;
+		}
+		ValcombeMod.LOG.warn("{} de {} fait {} caractères, au-delà de {} : pas envoyée.", what, p.getScoreboardName(),
+			json.length(), ValcombeNet.MAX);
+		if (tooBigTold.add(p.getScoreboardName() + " " + what)) {
+			p.sendSystemMessage(net.minecraft.network.chat.Component.literal("[Valcombe] " + what
+				+ " est trop grosse pour vous être envoyée (bibliothèque très chargée) : prévenez l'hôte."));
+		}
+		return false;
+	}
+
 	public void forget(String name) {
 		lastSent.remove(name);
 		atelierCache.remove(name);
+		lastAtelier.remove(name);
+		lastTimerEnd.remove(name);
+		tooBigTold.removeIf(k -> k.startsWith(name + " "));
 	}
 
 	/** L'hôte de la table vide : rien ne s'y passe, rien n'est montré ni annoncé. */

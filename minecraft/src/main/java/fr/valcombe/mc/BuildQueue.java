@@ -22,9 +22,16 @@ import net.minecraft.world.level.block.state.BlockState;
  * Une barre en haut de l'écran montre l'avancement à tous les joueurs.
  */
 final class BuildQueue {
-	/** Temps de pose par tick, et plafond de blocs réellement changés par tick. */
-	private static final long BUDGET_NANOS = 12_000_000L;
-	private static final int MAX_CHANGES = 8000;
+	/** Budget de pose partagé par tous les chantiers du serveur (voir {@link BuildBudget}). */
+	private final BuildBudget budget;
+
+	BuildQueue() {
+		this(BuildBudget.SERVER);
+	}
+
+	BuildQueue(BuildBudget budget) {
+		this.budget = budget;
+	}
 
 	/**
 	 * Une suite de blocs calculée au fur et à mesure, sans rien garder en mémoire : remettre un terrain à plat,
@@ -205,11 +212,12 @@ final class BuildQueue {
 			return;
 		}
 		ServerLevel level = job.level;
+		BuildBudget.Slice slice = budget.take(server.getTickCount());
 		long start = System.nanoTime();
 		int changed = 0;
 		long total = job.total;
 		List<Part> parts = job.plan.first;
-		while (job.cursor < total && changed < MAX_CHANGES) {
+		while (job.cursor < total && changed < slice.changes()) {
 			BlockPos pos;
 			BlockState state;
 			int flags = Block.UPDATE_CLIENTS;
@@ -233,10 +241,11 @@ final class BuildQueue {
 				level.setBlock(pos, state, flags);
 				changed++;
 			}
-			if ((job.cursor & 255) == 0 && System.nanoTime() - start > BUDGET_NANOS) {
+			if ((job.cursor & 255) == 0 && System.nanoTime() - start > slice.nanos()) {
 				break;
 			}
 		}
+		budget.spent(System.nanoTime() - start, changed);
 		job.bar.setProgress(total == 0 ? 1f : Math.min(1f, (float) ((double) job.cursor / total)));
 		if (server.getTickCount() % 20 == 0 || job.cursor >= total) {
 			job.bar.setName(Component.literal(job.label + " : " + (total == 0 ? 100 : 100L * job.cursor / total) + " %"));

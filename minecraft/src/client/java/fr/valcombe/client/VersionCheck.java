@@ -29,7 +29,19 @@ public final class VersionCheck {
 	 * @param integrated la partie tourne sur le serveur intégré du jeu (solo, ou monde ouvert en réseau local)
 	 */
 	public static String mismatch(boolean seen, String server, String mine, boolean integrated) {
+		return mismatch(seen, server, mine, integrated, -1, -1);
+	}
+
+	/**
+	 * Comme ci-dessus, avec les numéros de protocole (ValcombeNet.PROTOCOL) : un serveur qui annonce le même protocole
+	 * que le joueur joue avec lui sans bandeau, même d'une version voisine (0.16.1 et 0.16.0). Un protocole inconnu
+	 * (-1, serveur d'avant la 0.16.0) laisse la comparaison des versions décider.
+	 */
+	public static String mismatch(boolean seen, String server, String mine, boolean integrated, int serverProtocol, int myProtocol) {
 		if (integrated || !seen) {
+			return null;
+		}
+		if (serverProtocol >= 0 && serverProtocol == myProtocol) {
 			return null;
 		}
 		if (server == null) {

@@ -202,12 +202,20 @@ final class MapSnapshot {
 
 	/** Relit un instantané ; lève IOException s'il est illisible ou incohérent. */
 	static MapSnapshot read(Path f, ServerLevel level) throws IOException {
-		CompoundTag tag;
+		return fromTag(readTag(f), level);
+	}
+
+	/** Lit le fichier d'un instantané, sans le décoder : peut se faire hors du fil du serveur (voir DiskWorker). */
+	static CompoundTag readTag(Path f) throws IOException {
 		try {
-			tag = NbtIo.readCompressed(f, NbtAccounter.create(MAX_NBT));
+			return NbtIo.readCompressed(f, NbtAccounter.create(MAX_NBT));
 		} catch (RuntimeException e) {
 			throw new IOException(e);
 		}
+	}
+
+	/** Décode un instantané lu par readTag, pour ce monde ; lève IOException s'il est incohérent. */
+	static MapSnapshot fromTag(CompoundTag tag, ServerLevel level) throws IOException {
 		int[] c = tag.getIntArray("centre").orElse(new int[0]);
 		int radius = tag.getIntOr("rayon", -1);
 		int height = tag.getIntOr("hauteur", 0);
