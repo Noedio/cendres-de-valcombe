@@ -1,6 +1,11 @@
 [
   {
     "date": "7 déc. 2026",
+    "title": "Version 0.16.0 : tout à l'écran, plus fluide et plus lisible",
+    "text": "Tout se fait maintenant par des écrans en français, sans chat ni commande ; plusieurs parties tournent ensemble sans à-coups ; le texte se règle en taille et le launcher s'installe tout seul. Le serveur et les joueurs passent à la 0.16.0 ensemble ; le launcher se met à jour tout seul."
+  },
+  {
+    "date": "7 déc. 2026",
     "title": "Version 0.15.0 : des filets de sécurité et des mises à jour signées",
     "text": "Rien ne change dans la façon de jouer : cette version rend le serveur, l'Atelier et le launcher plus solides, et les mises à jour plus sûres. Le serveur et les joueurs passent à la 0.15.0 ensemble ; le launcher se met à jour tout seul."
   },
