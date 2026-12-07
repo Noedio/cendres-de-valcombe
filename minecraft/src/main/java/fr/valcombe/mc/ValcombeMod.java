@@ -543,6 +543,7 @@ public final class ValcombeMod implements ModInitializer {
 		});
 		// Mondes enregistrés et fermés : la sauvegarde d'arrêt (serveur dédié), avant que le processus ne se termine.
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			DiskWorker.drain(30); // instantanés et effacements demandés finissent avant la sauvegarde d'arrêt
 			BackupService b = backups;
 			backups = null;
 			if (b != null) {

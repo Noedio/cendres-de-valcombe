@@ -38,6 +38,23 @@ public final class DiskWorker {
 		return f;
 	}
 
+	/**
+	 * À l'arrêt du serveur : attend (seconds au plus) que les opérations déjà demandées soient faites. Le fil est un
+	 * fil démon, que l'arrêt de Java couperait en pleine écriture d'un instantané.
+	 */
+	public static void drain(long seconds) {
+		try {
+			supply(() -> null).get(seconds, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (java.util.concurrent.TimeoutException e) {
+			ValcombeMod.LOG.warn("Fil du disque : travail encore en cours après {} s, l'arrêt continue (un reste d'ancien monde "
+				+ "partira au prochain démarrage)", seconds);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} catch (java.util.concurrent.ExecutionException e) {
+			// rien : l'opération vide ne peut pas échouer
+		}
+	}
+
 	/** Lance une opération sans résultat ; une erreur est journalisée sous le nom what. */
 	public static CompletableFuture<Void> run(String what, Io<?> io) {
 		return supply(io).handle((r, e) -> {

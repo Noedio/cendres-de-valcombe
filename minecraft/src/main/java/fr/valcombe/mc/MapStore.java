@@ -581,6 +581,25 @@ public final class MapStore {
 	 * {@code renamed} (ancien vers nouveau), pour que les scénarios du même paquet visent bien la carte reçue.
 	 */
 	String importMap(JsonObject o, java.util.Map<String, String> renamed) {
+		return importMap(o, renamed, null);
+	}
+
+	/**
+	 * Les blocs d'une carte d'un paquet, décodés et vérifiés sur le fil de l'appelant (une requête de l'Atelier web),
+	 * ou null si elle est refusée : l'import, sur le fil du serveur, dira pourquoi. Voir CreationStore.prepare.
+	 */
+	byte[] prepareImport(JsonObject o) {
+		try {
+			MapDef d = GSON.fromJson(o, MapDef.class);
+			checkDef(d);
+			return checkedNbt(o, d);
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	/** Comme {@link #importMap(JsonObject, java.util.Map)}, avec ses blocs déjà vérifiés par prepareImport (ou null). */
+	String importMap(JsonObject o, java.util.Map<String, String> renamed, byte[] ready) {
 		MapDef d;
 		byte[] nbt;
 		try {
@@ -592,27 +611,7 @@ public final class MapStore {
 			throw new GameException("Une carte du fichier est vide.");
 		}
 		checkDef(d);
-		if (!o.has("structure")) {
-			throw new GameException("Carte « " + d.nom + " » sans structure.");
-		}
-		try {
-			nbt = Base64.getDecoder().decode(o.get("structure").getAsString());
-		} catch (RuntimeException e) {
-			throw new GameException("Carte « " + d.nom + " » illisible.");
-		}
-		if (nbt.length > MAX_BYTES) {
-			throw new GameException("Carte « " + d.nom + " » trop grande.");
-		}
-		try {
-			// Vérifie avant d'enregistrer que la structure se lit et qu'elle tient dans l'emprise annoncée par la fiche :
-			// aucun bloc ne doit y être déclaré hors de ses dimensions.
-			Clip.parse(NbtIo.readCompressed(new ByteArrayInputStream(nbt), NbtAccounter.create(MAX_NBT)),
-				2 * d.rayon + 1, d.height(), 2 * d.rayon + 1);
-		} catch (GameException e) {
-			throw new GameException("Carte « " + d.nom + " » refusée : " + e.getMessage());
-		} catch (IOException | RuntimeException e) {
-			throw new GameException("Carte « " + d.nom + " » illisible.");
-		}
+		nbt = ready != null ? ready : checkedNbt(o, d);
 		String asked = d.id;
 		if (exists(d.id)) {
 			String root = d.id.length() > 26 ? d.id.substring(0, 26).replaceAll("-+$", "") : d.id;
@@ -641,6 +640,33 @@ public final class MapStore {
 		}
 		// Une carte arrivée à côté de celle du serveur se dit « Port » sous « port-2 » dans le compte rendu de l'import.
 		return asked.equals(d.id) ? d.nom : d.nom + " » sous « " + d.id;
+	}
+
+	/** Les blocs d'une carte partagée, décodés et vérifiés : ils se lisent et tiennent dans l'emprise de sa fiche. */
+	private static byte[] checkedNbt(JsonObject o, MapDef d) {
+		if (!o.has("structure")) {
+			throw new GameException("Carte « " + d.nom + " » sans structure.");
+		}
+		byte[] nbt;
+		try {
+			nbt = Base64.getDecoder().decode(o.get("structure").getAsString());
+		} catch (RuntimeException e) {
+			throw new GameException("Carte « " + d.nom + " » illisible.");
+		}
+		if (nbt.length > MAX_BYTES) {
+			throw new GameException("Carte « " + d.nom + " » trop grande.");
+		}
+		try {
+			// Vérifie avant d'enregistrer que la structure se lit et qu'elle tient dans l'emprise annoncée par la fiche :
+			// aucun bloc ne doit y être déclaré hors de ses dimensions.
+			Clip.parse(NbtIo.readCompressed(new ByteArrayInputStream(nbt), NbtAccounter.create(MAX_NBT)),
+				2 * d.rayon + 1, d.height(), 2 * d.rayon + 1);
+		} catch (GameException e) {
+			throw new GameException("Carte « " + d.nom + " » refusée : " + e.getMessage());
+		} catch (IOException | RuntimeException e) {
+			throw new GameException("Carte « " + d.nom + " » illisible.");
+		}
+		return nbt;
 	}
 
 	/** Les octets d'une structure compressée, à écrire d'un coup. */

@@ -363,6 +363,8 @@ public sealed class Engine
                         (double)n / todo.Count));
                 }
             });
+        if (todo.Count > 0)
+            SaveChecked(); // les fichiers tout juste téléchargés ne sont pas relus au prochain lancement
     }
 
     // ------------------------------------------------------------------

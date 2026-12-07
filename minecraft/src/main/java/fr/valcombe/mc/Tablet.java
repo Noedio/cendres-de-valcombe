@@ -213,6 +213,7 @@ public final class Tablet {
 	 * du Conteur sur « Serveur occupé », et l'API d'administration (le launcher qui suit la console) répond toujours.
 	 */
 	private final java.util.concurrent.ExecutorService tabletPool = pool("valcombe-tablette", 3);
+	private final java.util.concurrent.ExecutorService webPool = pool("valcombe-web", 2);
 	private final java.util.concurrent.ExecutorService atelierPool = pool("valcombe-atelier", 3);
 	private final java.util.concurrent.ExecutorService adminPool = pool("valcombe-admin", 2);
 
@@ -290,11 +291,7 @@ public final class Tablet {
 			}));
 		}
 		// Deux fils reçoivent les requêtes et les passent aussitôt au groupe de leur usage (voir on).
-		h.setExecutor(Executors.newFixedThreadPool(2, r -> {
-			Thread t = new Thread(r, "valcombe-web");
-			t.setDaemon(true);
-			return t;
-		}));
+		h.setExecutor(webPool); // gardé d'une ouverture à l'autre : chaque réouverture ne laisse plus deux fils de plus
 		h.start();
 		http = h;
 	}

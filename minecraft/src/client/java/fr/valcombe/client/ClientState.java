@@ -164,11 +164,11 @@ public final class ClientState {
 
 	/**
 	 * Secondes restantes d'un minuteur de la vue (champ key), décomptées depuis l'arrivée de la vue : le serveur ne la
-	 * renvoie plus à chaque seconde. Un minuteur tenu (held) ne bouge pas.
+	 * renvoie plus à chaque seconde. Un minuteur figé (tenu, partie en pause) ne bouge pas.
 	 */
 	public static int liveSeconds(JsonObject o, String key) {
 		int left = (int) num(o, key, 0);
-		if (bool(o, "held")) {
+		if (bool(o, "held") || bool(o, "frozen")) {
 			return left;
 		}
 		return Math.max(0, left - (int) ((System.currentTimeMillis() - viewAt) / 1000));

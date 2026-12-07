@@ -3488,7 +3488,10 @@ public final class Session {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("kind", kind);
 		m.put("left", left);
-		m.put("held", kind.equals("Défense") && (defenseHold || manual() && defenseLeft <= 0));
+		boolean held = kind.equals("Défense") && (defenseHold || manual() && defenseLeft <= 0);
+		m.put("held", held);
+		// Figé : le client ne le décompte pas (tenu, partie en pause, ou arrivé à zéro).
+		m.put("frozen", held || paused || left <= 0);
 		return m;
 	}
 

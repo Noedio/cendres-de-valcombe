@@ -929,11 +929,23 @@ public final class StructureStore {
 	 * être vides : ils sont alors tirés du nom du fichier.
 	 */
 	public String importFile(String fileName, byte[] data, String id, String nom) {
+		return importFile(fileName, decodeFile(fileName, data), id, nom);
+	}
+
+	/**
+	 * Décode un fichier .schem, .litematic ou .nbt sur le fil de l'appelant : une requête de l'Atelier web le fait avant
+	 * de passer la main au fil du serveur, qui n'est plus figé pendant le décodage.
+	 */
+	public Clip decodeFile(String fileName, byte[] data) {
 		if (data.length > 8 * MAX_BYTES) {
 			throw new GameException("Fichier trop gros pour une structure du catalogue.");
 		}
+		return SchematicImporter.read(Path.of(fileName.replace('\\', '/')).getFileName().toString(), data, blocks());
+	}
+
+	/** Range au catalogue une construction déjà décodée par {@link #decodeFile}. */
+	String importFile(String fileName, Clip clip, String id, String nom) {
 		String name = Path.of(fileName.replace('\\', '/')).getFileName().toString();
-		Clip clip = SchematicImporter.read(name, data, blocks());
 		String useId = id == null || id.isBlank() ? slug(name) : id.trim().toLowerCase(Locale.ROOT);
 		if (id == null || id.isBlank()) {
 			// Un identifiant tiré du nom du fichier ne remplace jamais une structure déjà rangée : il reçoit un numéro.
@@ -1022,16 +1034,23 @@ public final class StructureStore {
 	 * le catalogue ne contient ni bloc hors de ses dimensions, ni entité, ni commande cachée.
 	 */
 	public String importStructure(JsonObject o) {
-		Def d;
+		return importStructure(o, null);
+	}
+
+	/**
+	 * Les blocs d'une structure d'un paquet, décodés sur le fil de l'appelant (une requête de l'Atelier web), ou null
+	 * si elle est refusée : l'import, sur le fil du serveur, dira pourquoi. Voir CreationStore.prepare.
+	 */
+	Clip prepareImport(JsonObject o) {
 		try {
-			d = GSON.fromJson(o, Def.class);
+			return read(Base64.getDecoder().decode(o.get("structure").getAsString()));
 		} catch (RuntimeException e) {
-			throw new GameException("Une structure du fichier est illisible.");
+			return null;
 		}
-		if (d == null) {
-			throw new GameException("Une structure du fichier est vide.");
-		}
-		d = checked(d);
+	}
+
+	/** Les blocs d'une structure partagée, décodés et relus case par case. */
+	private Clip decoded(JsonObject o, Def d) {
 		if (!o.has("structure")) {
 			throw new GameException("Structure « " + d.nom + " » sans blocs.");
 		}
@@ -1044,12 +1063,26 @@ public final class StructureStore {
 		if (nbt.length > MAX_BYTES) {
 			throw new GameException("Structure « " + d.nom + " » trop grosse.");
 		}
-		Clip clip;
 		try {
-			clip = read(nbt);
+			return read(nbt);
 		} catch (GameException e) {
 			throw new GameException("Structure « " + d.nom + " » refusée : " + e.getMessage());
 		}
+	}
+
+	/** Comme {@link #importStructure(JsonObject)}, avec ses blocs déjà décodés par prepareImport (ou null). */
+	String importStructure(JsonObject o, Clip ready) {
+		Def d;
+		try {
+			d = GSON.fromJson(o, Def.class);
+		} catch (RuntimeException e) {
+			throw new GameException("Une structure du fichier est illisible.");
+		}
+		if (d == null) {
+			throw new GameException("Une structure du fichier est vide.");
+		}
+		d = checked(d);
+		Clip clip = ready != null ? ready : decoded(o, d);
 		d.taille = new int[] {clip.width, clip.height, clip.length};
 		checked(d); // l'ancre est jugée sur la taille réelle, pas sur celle que la fiche annonçait
 		// Une structure de même identifiant (fournie ou rangée) n'est jamais remplacée : celle du fichier arrive à côté.

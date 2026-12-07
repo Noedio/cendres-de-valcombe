@@ -2104,34 +2104,46 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 	// ------------------------------------------------------------------
 
 	/**
-	 * Un atelier carte remis à neuf ou supprimé autrement que par « Fermer l'atelier » ({@code /vc monde supprimer},
-	 * l'API d'administration) : son travail est d'abord enregistré s'il a changé. Si c'est impossible, on refuse en le disant
-	 * (rien ne se perd sans qu'on l'ait voulu).
-	 */
-	/**
-	 * Un atelier carte vide reste ouvert tant qu'une carte s'y pose ou qu'il a des changements : ils sont d'abord
-	 * enregistrés (comme à sa fermeture), puis il pourra se fermer au tour suivant (voir WorldManager.closeIdle).
+	 * Un monde vide reste ouvert tant qu'une carte s'y pose (atelier, partie ou essai : la pose s'arrêterait à
+	 * mi-chemin), et un atelier carte tant qu'il a des changements : ils sont d'abord enregistrés (comme à sa
+	 * fermeture), puis il pourra se fermer au tour suivant (voir WorldManager.closeIdle). Un enregistrement qui échoue
+	 * n'est retenté qu'une fois par minute.
 	 */
 	@Override
 	public boolean keepOpen(WorldEntry e) {
-		if (e.sorte() != WorldKind.ATELIER_CARTE) {
-			return false;
-		}
 		if (placing(e)) {
 			return true;
 		}
+		if (e.sorte() != WorldKind.ATELIER_CARTE) {
+			return false;
+		}
 		Draft d = drafts.get(e.id());
 		if (d == null || d.v == null || !d.changed) {
+			saveFailedAt.remove(e.id());
 			return false;
+		}
+		Long failed = saveFailedAt.get(e.id());
+		if (failed != null && System.currentTimeMillis() - failed < 60_000) {
+			return true;
 		}
 		try {
 			autosave(e.id(), MapVersions.Kind.FERMETURE);
+			saveFailedAt.remove(e.id());
 		} catch (RuntimeException ex) {
+			saveFailedAt.put(e.id(), System.currentTimeMillis());
 			ValcombeMod.LOG.warn("Atelier « {} » : changements non enregistrés, il reste ouvert ({})", e.nom(), ex.getMessage());
 		}
 		return true;
 	}
 
+	/** Dernier échec d'enregistrement d'un atelier vide (voir keepOpen). */
+	private final Map<String, Long> saveFailedAt = new HashMap<>();
+
+	/**
+	 * Un atelier carte remis à neuf ou supprimé autrement que par « Fermer l'atelier » ({@code /vc monde supprimer},
+	 * l'API d'administration) : son travail est d'abord enregistré s'il a changé. Si c'est impossible, on refuse en le disant
+	 * (rien ne se perd sans qu'on l'ait voulu).
+	 */
 	@Override
 	public String refuse(WorldEntry e, boolean recreate) {
 		if (e.sorte() != WorldKind.ATELIER_CARTE) {

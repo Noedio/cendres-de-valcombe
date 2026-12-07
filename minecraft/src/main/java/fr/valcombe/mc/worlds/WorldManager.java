@@ -335,6 +335,14 @@ public final class WorldManager {
 		return server.getLevel(key(id)) != null && !pending.containsKey(id);
 	}
 
+	/** Ce monde est-il en cours de remise à neuf, de suppression ou de fermeture ? */
+	public boolean isPending(String id) {
+		return pending.containsKey(id);
+	}
+
+	/** Parties d'essai gardées au plus sur un serveur (chacune a son monde, sa mémoire, ses fichiers). */
+	public static final int MAX_TRIALS = 8;
+
 	/** Une recréation ou une suppression est-elle en cours, dans un monde quel qu'il soit ? */
 	public boolean working() {
 		return !pending.isEmpty();
@@ -417,6 +425,11 @@ public final class WorldManager {
 	 */
 	public WorldEntry create(WorldKind kind, String name) {
 		requireServerThread();
+		long trials = kind == WorldKind.ESSAI ? registry.list().stream().filter(w -> w.sorte() == WorldKind.ESSAI).count() : 0;
+		if (trials >= MAX_TRIALS) {
+			throw new GameException("Il y a déjà " + trials + " parties d'essai sur ce serveur, le plus qu'il en garde : "
+				+ "supprimez-en une (/vc monde supprimer <id>, ou depuis le tableau des parties) avant d'en créer une autre.");
+		}
 		WorldEntry e = registry.create(kind, name, id -> Files.exists(folder(id)));
 		try {
 			open(e);

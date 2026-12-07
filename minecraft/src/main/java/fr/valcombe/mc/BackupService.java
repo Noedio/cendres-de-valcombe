@@ -488,7 +488,7 @@ public final class BackupService {
 					ValcombeMod.LOG.info("[valcombe] Sauvegarde automatique reportée depuis {} h : elle se fait malgré la partie en cours.",
 						MAX_POSTPONE.toHours());
 				}
-				postponedSince = null;
+				// Le report pour partie n'est oublié qu'au départ de la sauvegarde : attendre un vote ne le relance pas.
 				if (voteOpen.getAsBoolean()) {
 					Instant since = voteWaitSince;
 					if (since == null) {
@@ -501,6 +501,7 @@ public final class BackupService {
 					}
 				}
 				voteWaitSince = null;
+				postponedSince = null;
 				try {
 					start(BackupKind.AUTO, "automatique", null);
 				} catch (GameException e) {

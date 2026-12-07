@@ -426,6 +426,16 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		markerUndo.clear();
 		restoreAt = -1;
 		restoring = false;
+		snapshotRead = null;
+		if (snapshotWrite != null && !snapshotWrite.isDone()) {
+			// L'instantané de l'ancienne carte finit de s'écrire, dans le dossier du monde neuf : il est effacé juste après,
+			// sinon un redémarrage remettrait l'ancienne carte dans le monde neuf.
+			java.nio.file.Path f = snapshotFile();
+			if (f != null) {
+				DiskWorker.run("effacement d'un instantané d'avant la remise à neuf", () -> java.nio.file.Files.deleteIfExists(f));
+			}
+		}
+		snapshotWrite = null;
 		if (editor != null) {
 			editor.forgetHistory();
 		}
@@ -1958,7 +1968,9 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 	 */
 	@Override
 	public boolean busy() {
-		return building() || restoreAt >= 0 || sending != null || (server != null && levelIfReady() == null);
+		// Un monde fermé faute de joueurs n'est pas occupé : il se rouvre à la demande. Seule une remise à neuf l'est.
+		return building() || restoreAt >= 0 || sending != null
+			|| (server != null && worlds != null && worldId != null && worlds.isPending(worldId));
 	}
 
 	/**
@@ -2198,7 +2210,16 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 	}
 
 	private void startRestore() {
-		ServerLevel level = levelIfReady();
+		ServerLevel found = levelIfReady();
+		if (found == null && server != null && worlds != null && worldId != null && !worlds.isPending(worldId)) {
+			// Monde fermé (partie d'essai pas encore rouverte au démarrage, monde vide fermé) : la remise en état le rouvre.
+			try {
+				found = level();
+			} catch (RuntimeException ex) {
+				ValcombeMod.LOG.warn("Remise en état de la carte : monde « {} » introuvable ({})", worldId, ex.getMessage());
+			}
+		}
+		ServerLevel level = found;
 		java.nio.file.Path f = snapshotFile();
 		if (level == null || f == null) {
 			restoreAt = -1; // le monde de la partie est en cours de remise à neuf : l'instantané part avec lui

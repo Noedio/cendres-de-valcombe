@@ -527,8 +527,53 @@ public final class CreationStore {
 		return pack;
 	}
 
+	/**
+	 * Un paquet lu, avec les blocs de ses cartes et de ses structures déjà décodés hors du fil du serveur (voir
+	 * prepare) ; une carte ou une structure absente de ces tables est décodée à l'import.
+	 */
+	record Prepared(JsonObject pack, java.util.Map<JsonObject, byte[]> mapBlocks, java.util.Map<JsonObject, Clip> structureBlocks) {
+	}
+
+	/**
+	 * Décode les blocs des cartes et des structures d'un paquet sur le fil de l'appelant (une requête de l'Atelier web) :
+	 * c'est le gros du travail d'un paquet de 40 Mo, que le fil du serveur n'attend plus. Rien n'est encore rangé.
+	 */
+	Prepared prepare(JsonObject pack) {
+		java.util.Map<JsonObject, byte[]> mapBlocks = new java.util.IdentityHashMap<>();
+		java.util.Map<JsonObject, Clip> structureBlocks = new java.util.IdentityHashMap<>();
+		MapStore m = maps;
+		StructureStore s = structures;
+		if (pack.has("cartes") && m != null) {
+			for (JsonElement e : elements(pack, "cartes")) {
+				if (e.isJsonObject()) {
+					byte[] b = m.prepareImport(e.getAsJsonObject());
+					if (b != null) {
+						mapBlocks.put(e.getAsJsonObject(), b);
+					}
+				}
+			}
+		}
+		if (pack.has("structures") && s != null) {
+			for (JsonElement e : elements(pack, "structures")) {
+				if (e.isJsonObject()) {
+					Clip c = s.prepareImport(e.getAsJsonObject());
+					if (c != null) {
+						structureBlocks.put(e.getAsJsonObject(), c);
+					}
+				}
+			}
+		}
+		return new Prepared(pack, mapBlocks, structureBlocks);
+	}
+
 	/** Importe un fichier de créations déjà lu par {@link #parsePack}. */
 	public synchronized String importPack(JsonObject pack) {
+		return importPack(new Prepared(pack, java.util.Map.of(), java.util.Map.of()));
+	}
+
+	/** Importe un paquet préparé par {@link #prepare}. */
+	synchronized String importPack(Prepared prepared) {
+		JsonObject pack = prepared.pack();
 		List<String> done = new ArrayList<>();
 		List<String> refused = new ArrayList<>();
 		// Cartes du paquet rangées sous un nouvel identifiant (le leur était pris) : leurs scénarios suivent.
@@ -537,7 +582,8 @@ public final class CreationStore {
 		if (pack.has("cartes") && maps != null) {
 			for (JsonElement e : elements(pack, "cartes")) {
 				try {
-					done.add("carte « " + maps.importMap(e.getAsJsonObject(), renamedMaps) + " »");
+					done.add("carte « " + maps.importMap(e.getAsJsonObject(), renamedMaps,
+						prepared.mapBlocks().get(e.getAsJsonObject())) + " »");
 				} catch (GameException ex) {
 					refused.add(ex.getMessage());
 				} catch (RuntimeException ex) {
@@ -548,7 +594,8 @@ public final class CreationStore {
 		if (pack.has("structures") && structures != null) {
 			for (JsonElement e : elements(pack, "structures")) {
 				try {
-					done.add("structure « " + structures.importStructure(e.getAsJsonObject()) + " »");
+					done.add("structure « " + structures.importStructure(e.getAsJsonObject(),
+						prepared.structureBlocks().get(e.getAsJsonObject())) + " »");
 				} catch (GameException ex) {
 					refused.add(ex.getMessage());
 				} catch (RuntimeException ex) {

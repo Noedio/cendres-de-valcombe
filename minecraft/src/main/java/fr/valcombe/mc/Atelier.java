@@ -350,7 +350,8 @@ final class Atelier {
 				case "jouer" -> text(ex, 200, logged(owner, onServer(() -> play(JsonParser.parseString(body).getAsJsonObject(), owner), 10)));
 				case "exporter" -> exportPack(ex);
 				case "importer" -> {
-					JsonObject pack = CreationStore.parsePack(body); // lu ici : le fil du serveur ne l'attend pas
+					// Lu et décodé ici (cartes et structures comprises) : le fil du serveur ne fait plus que ranger.
+					CreationStore.Prepared pack = creations.prepare(CreationStore.parsePack(body));
 					text(ex, 200, logged(owner, onServer(() -> creations.importPack(pack), 120)));
 				}
 				// ---------------------------------------------------------------- Parties
@@ -443,7 +444,9 @@ final class Atelier {
 					// Un fichier .schem, .litematic ou .nbt ajouté au catalogue : la carte n'est pas touchée.
 					JsonObject o = object(body);
 					byte[] data = java.util.Base64.getDecoder().decode(o.get("donnees").getAsString());
-					text(ex, 200, logged(owner, onServer(() -> structures.importFile(o.get("fichier").getAsString(), data,
+					String file = o.get("fichier").getAsString();
+					Clip clip = structures.decodeFile(file, data); // décodé ici : le fil du serveur ne l'attend pas
+					text(ex, 200, logged(owner, onServer(() -> structures.importFile(file, clip,
 						o.has("id") ? o.get("id").getAsString() : "", o.has("nom") ? o.get("nom").getAsString() : ""), 60)));
 				}
 				case "structure/renommer" -> {

@@ -32,7 +32,7 @@ public final class ViewSync {
 	/** Dernier Atelier envoyé à chaque opérateur (paquet à part, voir ValcombeNet.AtelierPayload). */
 	private final Map<String, String> lastAtelier = new HashMap<>();
 	/** Fin du minuteur (en secondes de serveur) annoncée à chaque joueur : le client le décompte lui-même. */
-	private final Map<String, Integer> lastTimerEnd = new HashMap<>();
+	private final Map<String, Long> lastTimerEnd = new HashMap<>();
 	/** Joueurs déjà prévenus d'une vue trop grosse pour partir (une fois par connexion). */
 	private final java.util.Set<String> tooBigTold = new java.util.HashSet<>();
 	private int tick;
@@ -129,7 +129,8 @@ public final class ViewSync {
 				}
 			}
 			String json = GSON.toJson(view);
-			String compared = comparable(name, view, server.getTickCount() / 20, json);
+			// Heure réelle, comme le décompte du client : un serveur qui ralentit fait glisser la fin, et la vue repart.
+			String compared = comparable(name, view, System.currentTimeMillis() / 1000, json);
 			if (!compared.equals(lastSent.get(name)) && fits(p, json, "la vue de la partie")) {
 				lastSent.put(name, compared);
 				ServerPlayNetworking.send(p, new ValcombeNet.ViewPayload(json));
@@ -172,13 +173,14 @@ public final class ViewSync {
 	 * un minuteur arrêté, prolongé ou passé change la fin et fait repartir la vue.
 	 */
 	@SuppressWarnings("unchecked")
-	private String comparable(String name, Map<String, Object> view, int nowSeconds, String json) {
-		if (!(view.get("timer") instanceof Map<?, ?> timer) || !(timer.get("left") instanceof Integer left)) {
-			lastTimerEnd.remove(name);
+	private String comparable(String name, Map<String, Object> view, long nowSeconds, String json) {
+		if (!(view.get("timer") instanceof Map<?, ?> timer) || !(timer.get("left") instanceof Integer left)
+			|| Boolean.TRUE.equals(timer.get("frozen"))) {
+			lastTimerEnd.remove(name); // figé : ses secondes comptent telles quelles
 			return json;
 		}
-		int end = nowSeconds + left;
-		Integer last = lastTimerEnd.get(name);
+		long end = nowSeconds + left;
+		Long last = lastTimerEnd.get(name);
 		if (last != null && Math.abs(last - end) <= 1 && lastSent.containsKey(name)) {
 			end = last;
 		}
