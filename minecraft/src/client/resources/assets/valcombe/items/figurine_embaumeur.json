@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/embaumeur"
+     "model": "valcombe:item/figurine_embaumeur"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/embaumeur_loin"
+     "model": "valcombe:item/figurine_embaumeur_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/embaumeur_loin"
+   "model": "valcombe:item/figurine_embaumeur_loin"
   }
  }
 }

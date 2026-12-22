@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/goule"
+     "model": "valcombe:item/figurine_goule"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/goule_loin"
+     "model": "valcombe:item/figurine_goule_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/goule_loin"
+   "model": "valcombe:item/figurine_goule_loin"
   }
  }
 }

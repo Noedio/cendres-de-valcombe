@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/martyr"
+     "model": "valcombe:item/figurine_martyr"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/martyr_loin"
+     "model": "valcombe:item/figurine_martyr_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/martyr_loin"
+   "model": "valcombe:item/figurine_martyr_loin"
   }
  }
 }

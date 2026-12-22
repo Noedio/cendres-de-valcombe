@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/mouchard"
+     "model": "valcombe:item/figurine_mouchard"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/mouchard_loin"
+     "model": "valcombe:item/figurine_mouchard_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/mouchard_loin"
+   "model": "valcombe:item/figurine_mouchard_loin"
   }
  }
 }

@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/veilleuse"
+     "model": "valcombe:item/figurine_veilleuse"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/veilleuse_loin"
+     "model": "valcombe:item/figurine_veilleuse_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/veilleuse_loin"
+   "model": "valcombe:item/figurine_veilleuse_loin"
   }
  }
 }

@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/voyageur"
+     "model": "valcombe:item/figurine_voyageur"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/voyageur_loin"
+     "model": "valcombe:item/figurine_voyageur_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/voyageur_loin"
+   "model": "valcombe:item/figurine_voyageur_loin"
   }
  }
 }

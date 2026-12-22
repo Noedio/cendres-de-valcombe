@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/arbaletrier"
+     "model": "valcombe:item/figurine_arbaletrier"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/arbaletrier_loin"
+     "model": "valcombe:item/figurine_arbaletrier_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/arbaletrier_loin"
+   "model": "valcombe:item/figurine_arbaletrier_loin"
   }
  }
 }

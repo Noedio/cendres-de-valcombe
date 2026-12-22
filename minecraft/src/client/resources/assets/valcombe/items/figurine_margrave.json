@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/margrave"
+     "model": "valcombe:item/figurine_margrave"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/margrave_loin"
+     "model": "valcombe:item/figurine_margrave_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/margrave_loin"
+   "model": "valcombe:item/figurine_margrave_loin"
   }
  }
 }

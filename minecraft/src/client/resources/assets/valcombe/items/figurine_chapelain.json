@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/chapelain"
+     "model": "valcombe:item/figurine_chapelain"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/chapelain_loin"
+     "model": "valcombe:item/figurine_chapelain_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/chapelain_loin"
+   "model": "valcombe:item/figurine_chapelain_loin"
   }
  }
 }

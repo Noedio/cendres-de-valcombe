@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/pelerine"
+     "model": "valcombe:item/figurine_pelerine"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/pelerine_loin"
+     "model": "valcombe:item/figurine_pelerine_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/pelerine_loin"
+   "model": "valcombe:item/figurine_pelerine_loin"
   }
  }
 }

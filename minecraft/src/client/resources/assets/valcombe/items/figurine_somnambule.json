@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/somnambule"
+     "model": "valcombe:item/figurine_somnambule"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/somnambule_loin"
+     "model": "valcombe:item/figurine_somnambule_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/somnambule_loin"
+   "model": "valcombe:item/figurine_somnambule_loin"
   }
  }
 }

@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/faussaire"
+     "model": "valcombe:item/figurine_faussaire"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/faussaire_loin"
+     "model": "valcombe:item/figurine_faussaire_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/faussaire_loin"
+   "model": "valcombe:item/figurine_faussaire_loin"
   }
  }
 }

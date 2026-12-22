@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/ecuyer"
+     "model": "valcombe:item/figurine_ecuyer"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/ecuyer_loin"
+     "model": "valcombe:item/figurine_ecuyer_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/ecuyer_loin"
+   "model": "valcombe:item/figurine_ecuyer_loin"
   }
  }
 }

@@ -7,20 +7,20 @@
     "threshold": 0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/heritiere"
+     "model": "valcombe:item/figurine_heritiere"
     }
    },
    {
     "threshold": 4.0,
     "model": {
      "type": "minecraft:model",
-     "model": "valcombe:item/figurine/heritiere_loin"
+     "model": "valcombe:item/figurine_heritiere_loin"
     }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine/heritiere_loin"
+   "model": "valcombe:item/figurine_heritiere_loin"
   }
  }
 }
