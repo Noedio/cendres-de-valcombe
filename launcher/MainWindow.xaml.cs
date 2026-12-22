@@ -1015,6 +1015,7 @@ public partial class MainWindow : Window
     {
         if (Integrated)
         {
+            PlayButton.IsEnabled = false; // une seule connexion à la fois
             try
             {
                 var a = await SignInAsync();
@@ -1027,6 +1028,10 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 SetStatus("Erreur : " + Errors.Plain(ex), 0);
+            }
+            finally
+            {
+                PlayButton.IsEnabled = true;
             }
             return;
         }

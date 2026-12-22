@@ -77,11 +77,12 @@ Les touches se changent dans les options de Minecraft (raccourcis clavier), rubr
 
 Un serveur de Valcombe peut faire jouer **plusieurs parties en même temps**, chacune dans son propre village : la **Partie principale**, et parfois des **parties d'essai** ouvertes par le MJ (pour une deuxième table, ou pour répéter une carte). Elles sont séparées : on ne voit, n'entend et ne joue que la partie du village où l'on se trouve.
 
-**Le hub.** En vous connectant, vous arrivez au hub, la salle d'accueil commune. Si vous êtes assis à une partie en cours, vous retrouvez directement votre place.
+**Le hub.** En vous connectant, vous arrivez au hub, une taverne commune à tous. Si vous êtes assis à une partie en cours, vous retrouvez directement votre place.
 
-- **La dalle dorée** (« S'inscrire ») vous inscrit à la Partie principale, la **rouge** retire votre inscription. Ce sont les mêmes dalles que dans la salle d'attente de chaque village.
+- **La table de la partie**, en face de vous, montre le village en miniature : une lanterne s'allume sur un toit à chaque inscription. L'enseigne au-dessus dit où en est la Partie principale et quoi faire.
+- **La dalle dorée** (« S'inscrire »), devant la table, vous inscrit à la Partie principale, la **rouge** retire votre inscription. Ce sont les mêmes dalles que dans la salle d'attente de chaque village.
 - **Le tableau des parties** montre une fiche par partie : où elle en est (salon ouvert, nuit 2, en pause…), ses places (une pastille dorée par joueur), son MJ. **Cliquez sur une fiche** pour la rejoindre ou la regarder.
-- **Les portes**, sur les côtés, mènent aux villages des parties ; leur nom et ce qui s'y passe sont écrits au-dessus.
+- **Les portes**, sur les côtés, mènent aux villages des parties ; leur nom et ce qui s'y passe sont écrits au-dessus. Une porte qui ne mène nulle part reste close.
 - **Le mur du fond** montre les rôles du script de la Partie principale.
 
 **L'écran « Parties »** (menu J au hub, ou une fiche cliquée) : choisissez une partie, puis
@@ -103,33 +104,34 @@ Un serveur de Valcombe peut faire jouer **plusieurs parties en même temps**, ch
 
 ### La nuit
 
-- La nuit tombe : brume, lanternes bleues, chacun dort dans sa maison.
+- La nuit tombe : brume, lanternes bleues, les portes se ferment et chacun dort dans sa maison, une bougie devant lui.
 - **Première nuit** : le Diablotin ne tue personne. Les Sbires apprennent qui est le Diablotin, et le Diablotin apprend ses Sbires et ses trois bluffs. Avec nos règles, c'est vrai dès 5 joueurs (voir section 9).
-- Quand votre tour vient, un écran « Tu te réveilles » s'ouvre : cliquez sur un ou deux jetons de joueurs, ou lisez votre information, puis « Je me rendors ». Avec un MJ humain, vous pouvez lui parler à ce moment, seuls au vocal.
+- Quand votre tour vient, vous vous réveillez : l'objet de votre pouvoir apparaît sur votre table (vous seul le voyez), puis un écran s'ouvre : cliquez sur un ou deux jetons de joueurs, ou lisez votre information, puis « Je me rendors ». Avec un MJ humain, vous pouvez lui parler à ce moment, seuls au vocal.
 - Sur ces écrans, les jetons sont rangés en cercle dans l'ordre des trônes, et le nom de chaque joueur s'écrit à l'extérieur du cercle, à côté de son jeton. Quand la place manque (beaucoup de joueurs, longs pseudos), un nom est raccourci ou caché : survolez le jeton pour le lire en entier.
-- Les autres voient « Tu dors… » et peuvent relire leur carnet.
+- Les autres voient « Tu dors… » et peuvent relire leur carnet, ou la journée passée (menu J › « Relire le jour »).
 
 ### Le jour
 
-1. **L'aube** : la cloche sonne, le glas annonce les morts de la nuit.
+1. **L'aube** : la cloche sonne et les portes des maisons s'ouvrent une à une. Celle d'un mort reste fermée ; le glas sonne et son nom vient ensuite.
 2. **La discussion** : le MJ fixe un temps de discussion. Parlez sur la place, chuchotez, prenez quelqu'un à part, annoncez un rôle (le vôtre ou un bluff : il s'affiche sous votre nom).
-3. **Le Conseil** : la cloche rassemble le village sur la place. Tout le monde s'entend.
+3. **Le Conseil** : la cloche rassemble le village sur la place. Tout le monde s'entend. Celui qui mène la partie peut aussi la sonner d'un clic droit.
 
 ### Le Conseil
 
 1. **Les accusations d'abord** : chacun accuse au plus une personne par jour, et chacun ne peut être accusé qu'une fois par jour. Pas de vote pendant cette phase.
 2. **Puis les votes**, un accusé après l'autre, dans l'ordre des accusations.
 3. **Le vote à l'horloge** : une aiguille dorée fait le tour du cercle en partant du voisin de l'accusé. Quand elle passe devant vous, votre main compte si elle est levée (touche H, aucun menu ne s'ouvre). Personne n'est obligé de voter.
+   L'accusé se défend assis sur la **sellette**, au pied du gibet, et les mains levées se voient au-dessus des trônes.
 4. **Le résultat** : est exécuté celui qui a la **majorité absolue** (plus de la moitié des vivants) **et** le plus de voix. En cas d'égalité, personne n'est exécuté. Le tableau du jour (en haut à droite) montre les voix et qui a voté.
 5. **L'exécution** : le gibet sort de terre. Le rôle de l'exécuté **reste secret**.
 
 ### Les morts
 
-Un mort reste à la table : il écoute, il parle (sauf pendant le Conseil, où un vivant doit lui donner la parole), mais il n'accuse plus et ne garde **qu'un vote** pour toute la fin de la partie. Un cierge sur sa coiffe montre qu'il l'a encore.
+Un mort reste à la table, son trône couvert d'un voile noir : il écoute, il parle (sauf pendant le Conseil, où un vivant doit lui donner la parole), mais il n'accuse plus et ne garde **qu'un vote** pour toute la fin de la partie. Un cierge sur sa coiffe montre qu'il l'a encore.
 
 ### La fin
 
-Quand un camp gagne, chaque jeton se retourne et la veillée révèle les rôles un à un. La chronique de la partie se relit dans le menu J.
+Quand un camp gagne, chaque jeton se retourne et la veillée révèle les rôles un à un. Ensuite, **« Revivre la partie »** (ou menu J › « Veillée ») la rejoue sur le cercle, nuit par nuit : qui a agi, sur qui, qui est mort, qui mentait, et les moments où tout a basculé. La chronique écrite se relit aussi dans le menu J.
 
 ## 7. Parler, chuchoter, se cacher
 
