@@ -1,0 +1,26 @@
+{
+ "model": {
+  "type": "minecraft:range_dispatch",
+  "property": "valcombe:distance",
+  "entries": [
+   {
+    "threshold": 0,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/personnage_greffier_gauche"
+    }
+   },
+   {
+    "threshold": 6,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/personnage_greffier_gauche_loin"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "valcombe:item/personnage_greffier_gauche_loin"
+  }
+ }
+}
