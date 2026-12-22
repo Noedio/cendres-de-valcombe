@@ -206,6 +206,23 @@ class ConteurTest {
 	}
 
 	@Test
+	void costumesALaRevelationSeulement() {
+		Host h = new Host();
+		Session s = firstDay(h, Session.Mode.HUMAIN, 5);
+		assertFalse(s.view("J1", false).containsKey("costumes"), "aucun rôle trahi pendant la partie");
+		h.tasks.clear();
+		s.declareWinner("bien");
+		Map<?, ?> worn = (Map<?, ?>) s.view("J1", false).get("costumes");
+		for (Game.Seat p : s.lastGame().players()) {
+			assertEquals(p.role().name().toLowerCase(java.util.Locale.ROOT), worn.get(p.name), "chacun porte son vrai rôle");
+		}
+		while (!h.tasks.isEmpty()) {
+			h.tasks.poll().run();
+		}
+		assertFalse(s.view("J1", false).containsKey("costumes"), "chacun retrouve son apparence à la remise en état");
+	}
+
+	@Test
 	void etapePrecedenteEtOrdreDeNuit() {
 		Game g = new Game(List.of("A", "B", "C", "D", "E", "F", "G"), Rng.of(new Random(7)));
 		g.setupRandom();

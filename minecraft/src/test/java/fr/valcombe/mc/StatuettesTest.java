@@ -54,4 +54,23 @@ class StatuettesTest {
 		assertEquals(3, reduced.stream().filter(c -> c.contains("valcombe:jeton_")).count());
 		assertTrue(Statuettes.wall(List.of(), WALL, "Tags:[\"t\"]", true).isEmpty());
 	}
+
+	/** Le personnage joueur : son skin, sa coiffe et ce que tiennent ses mains. */
+	@Test
+	void chaqueRoleIntegreASonPersonnage() {
+		for (Role r : Role.values()) {
+			if (r.custom()) {
+				continue;
+			}
+			String name = r.name().toLowerCase(java.util.Locale.ROOT);
+			assertTrue(Files.exists(ASSETS.resolve("textures/entity/role/" + name + ".png")), "skin manquant : " + name);
+			for (String part : List.of("tete", "droite", "gauche")) {
+				String m = "personnage_" + name + "_" + part;
+				boolean item = Files.exists(ASSETS.resolve("items/" + m + ".json"));
+				assertTrue(item || !part.equals("tete"), "coiffe manquante : " + m);
+				assertEquals(item, Files.exists(ASSETS.resolve("models/item/" + m + ".json")), "objet sans modèle : " + m);
+				assertEquals(item, Files.exists(ASSETS.resolve("textures/item/personnage/" + name + "_" + part + ".png")), "objet sans texture : " + m);
+			}
+		}
+	}
 }
