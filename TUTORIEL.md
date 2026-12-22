@@ -267,7 +267,7 @@ Un joueur arrivé en retard rejoint la partie en cours : « Rejoindre en voyageu
 
 ### La fin
 
-Le jeton de chacun se retourne et montre son rôle ; la **veillée** révèle chaque joueur à tour de rôle à l'écran. La chronique de la partie se relit dans le menu (J › Chronique).
+Le jeton de chacun se retourne et montre son rôle ; la **veillée** révèle chaque joueur à tour de rôle à l'écran. La partie se rejoue ensuite sur le cercle, nuit par nuit (J › Veillée), et sa chronique se relit (J › Chronique).
 
 Trente secondes plus tard, ou dix secondes après la fin de la veillée si elle dure davantage (tout de suite si le Conteur arrête la partie), la **carte est remise en état** : chacun est ramené à la salle d'attente, puis les blocs cassés ou posés, les lanternes, le contenu des coffres et les objets tombés au sol retrouvent leur état d'avant la partie, par petits lots (une barre montre l'avancement). Une carte faite à la main revient exactement comme elle était, même si elle n'a jamais été enregistrée. Si le serveur s'arrête entre-temps, la remise en état reprend au redémarrage. Pour s'en passer : Pupitre du Conteur › « Réglages de la nuit… » › « Carte remise en état », ou `/vc reglage remise_en_etat non`.
 
@@ -356,7 +356,7 @@ Trente secondes plus tard, ou dix secondes après la fin de la veillée si elle 
 | --- | --- | --- | --- |
 | **Le Voyageur** | Aucun | Arrivé en cours de partie, dans le camp choisi par le Conteur ; vote et accuse ; le village peut l'exiler. | Un voyageur du mal connaît le Démon. |
 
-Les rôles de la table (la Sorcière, la Fleuriste, le Jongleur, le Bavard, et les noms de notre feuille) sont décrits dans le [guide du joueur](GUIDE-JOUEUR.md). Les **rôles créés dans l'Atelier** se jouent de la même façon : leur texte est sur la carte de rôle et dans les fiches (menu J › Fiches des rôles).
+Les rôles de la table (la Sorcière, la Fleuriste, le Jongleur, le Bavard, et les noms de notre feuille) sont décrits dans le [guide du joueur](GUIDE-JOUEUR.md). Les **rôles créés dans l'Atelier** se jouent de la même façon : leur texte est sur la carte de rôle et dans les fiches (menu J › Les rôles).
 
 ## 11. L'Atelier : cartes, structures, parties, rôles et scénarios
 

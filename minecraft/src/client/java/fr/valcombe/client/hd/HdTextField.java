@@ -31,9 +31,9 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 	/** Marge intérieure, en unités. */
 	private static final int PAD = 5;
 
-	private final TextEditor editor = new TextEditor();
-	private HdStyle style = HdStyle.TEXTE;
-	private String hint = "";
+	protected final TextEditor editor = new TextEditor();
+	protected HdStyle style = HdStyle.TEXTE;
+	protected String hint = "";
 	private String key;
 	private Consumer<String> responder = s -> { };
 	private Runnable onEnter = () -> { };
@@ -41,7 +41,7 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 	private int scrollPx;
 	private int scrollScale;
 	private boolean selecting;
-	private long blinkFrom;
+	protected long blinkFrom;
 
 	public HdTextField(int x, int y, int w, int h, String narration) {
 		super(x, y, w, h, Component.literal(narration));
@@ -118,7 +118,7 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 		return editor;
 	}
 
-	private void remember() {
+	protected void remember() {
 		if (key != null) {
 			MEMORY.put(key, new Memory(editor.text(), editor.cursor(), editor.anchor()));
 		}
@@ -130,7 +130,7 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 		responder.accept(editor.text());
 	}
 
-	private boolean editable() {
+	protected boolean editable() {
 		return active && visible && isFocused();
 	}
 
@@ -211,8 +211,8 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 	// ------------------------------------------------------------------
 	// Souris
 	// ------------------------------------------------------------------
-	/** Indice du caractère sous l'abscisse d'interface mx. */
-	private int indexAtMouse(double mx) {
+	/** Indice du caractère sous la position d'interface (mx, my). */
+	protected int indexAtMouse(double mx, double my) {
 		int scale = Hd.guiScale();
 		double rel = (mx - getX() - PAD) * scale + scrollPx;
 		return HdFonts.indexAt(style, scale, editor.text(), rel);
@@ -226,7 +226,7 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 		if (doubleClick) {
 			editor.selectAll();
 		} else {
-			editor.moveTo(indexAtMouse(event.x()), event.hasShiftDown());
+			editor.moveTo(indexAtMouse(event.x(), event.y()), event.hasShiftDown());
 			selecting = true;
 		}
 		remember();
@@ -237,7 +237,7 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (selecting) {
-			editor.moveTo(indexAtMouse(event.x()), true);
+			editor.moveTo(indexAtMouse(event.x(), event.y()), true);
 			remember();
 			return true;
 		}

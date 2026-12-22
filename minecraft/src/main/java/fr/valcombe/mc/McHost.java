@@ -2636,6 +2636,9 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		Holder<SoundEvent> event = Holder.direct(SoundEvent.createVariableRangeEvent(
 			net.minecraft.resources.Identifier.fromNamespaceAndPath("valcombe", id)));
 		float pitch = 1f;
+		if (id.equals("cloche")) {
+			stage.ring();
+		}
 		for (String name : players) {
 			ServerPlayer p = present(name);
 			if (p != null) {
@@ -2666,6 +2669,40 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 	public void voteScene(fr.valcombe.session.VoteScene scene) {
 		stage.setFullEffects(session.settings().fullEffects);
 		stage.vote(scene);
+		String accused = scene != null && scene.defense() ? stage.accused() : null;
+		if (java.util.Objects.equals(accused, onStool)) {
+			return;
+		}
+		leaveStool();
+		if (accused == null) {
+			return;
+		}
+		// L'accusé prend place sur la sellette pour se défendre, une fois l'estrade sortie du sol.
+		onStool = accused;
+		schedule(34, () -> {
+			ServerPlayer p = player(accused);
+			if (accused.equals(onStool) && p != null && inGameWorld(p)) {
+				p.stopRiding();
+				run("ride " + accused + " mount @e[distance=0..,type=minecraft:item_display,tag=vc_sellette,limit=1]");
+			}
+		});
+	}
+
+	/** Le joueur assis sur la sellette de l'accusé (ou sur le point de l'être), ou null. */
+	private String onStool;
+
+	/** La défense est finie : l'accusé rend la sellette et retrouve son trône (sauf s'il en est déjà descendu). */
+	private void leaveStool() {
+		String name = onStool;
+		onStool = null;
+		ServerPlayer p = name == null ? null : player(name);
+		SeatPos seat = name == null ? null : seats.get(name);
+		if (p == null || seat == null || p.getVehicle() == null || !p.getVehicle().entityTags().contains("vc_sellette")) {
+			return;
+		}
+		p.stopRiding();
+		teleport(p, seat);
+		sit(List.of(name), sitEnforced);
 	}
 
 	@Override
@@ -3682,6 +3719,89 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		}
 	}
 
+	/** La porte d'une maison : le bas de la porte, et le lacet qui regarde dehors. */
+	private record HouseDoor(BlockPos pos, float out) {
+	}
+
+	/** La porte de la maison de ce joueur (la plus proche de l'endroit où il dort), ou null s'il n'y en a pas. */
+	private HouseDoor houseDoor(String name) {
+		SeatPos h = houses.get(name);
+		if (h == null) {
+			return null;
+		}
+		BlockPos c = BlockPos.containing(h.pos());
+		BlockPos best = null;
+		for (BlockPos p : BlockPos.betweenClosed(c.offset(-7, -1, -7), c.offset(7, 2, 7))) {
+			var state = h.level().isLoaded(p) ? h.level().getBlockState(p) : null;
+			if (state != null && state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+				&& state.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+					== net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
+				&& (best == null || p.distSqr(c) < best.distSqr(c))) {
+				best = p.immutable();
+			}
+		}
+		if (best == null) {
+			return null;
+		}
+		var facing = h.level().getBlockState(best).getValue(net.minecraft.world.level.block.DoorBlock.FACING);
+		double dx = best.getX() + 0.5 - h.pos().x;
+		double dz = best.getZ() + 0.5 - h.pos().z;
+		// L'axe de la porte est le sien ; le sens, celui qui s'éloigne du lit.
+		return new HouseDoor(best, facing.getStepX() * dx + facing.getStepZ() * dz >= 0 ? facing.toYRot() : facing.getOpposite().toYRot());
+	}
+
+	private void setDoor(String name, boolean open) {
+		HouseDoor d = houseDoor(name);
+		ServerLevel level = levelIfReady();
+		if (d == null || level == null || houses.get(name).level() != level) {
+			return;
+		}
+		boolean moved = false;
+		for (BlockPos p : new BlockPos[] {d.pos(), d.pos().above()}) {
+			var state = level.getBlockState(p);
+			if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+				&& state.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) != open) {
+				level.setBlock(p, state.setValue(net.minecraft.world.level.block.DoorBlock.OPEN, open), 2);
+				moved = true;
+			}
+		}
+		if (moved) {
+			run(String.format(java.util.Locale.ROOT, "playsound minecraft:block.wooden_door.%s block @a[distance=0..] %d %d %d 3 0.9",
+				open ? "open" : "close", d.pos().getX(), d.pos().getY(), d.pos().getZ()));
+		}
+	}
+
+	@Override
+	public void dawn(List<String> living, List<String> dead, Runnable reveal) {
+		ServerLevel level = levelIfReady();
+		if (level == null || !stage.active() || houses.isEmpty() || !session.settings().nightHouses || !session.settings().fullEffects) {
+			reveal.run();
+			return;
+		}
+		// Les portes des vivants, une à une ; toute la scène tient en moins de sept secondes, quel que soit leur nombre.
+		int step = Math.max(3, Math.min(8, 70 / Math.max(1, living.size())));
+		int t = 24;
+		for (String name : living) {
+			schedule(t, () -> {
+				if (level == levelIfReady() && !night) {
+					setDoor(name, true);
+				}
+			});
+			t += step;
+		}
+		t += 14;
+		for (String name : dead) {
+			schedule(t, () -> {
+				HouseDoor d = level == levelIfReady() && stage.active() ? houseDoor(name) : null;
+				if (d != null) {
+					stage.mourn(name, new Vec3(d.pos().getX() + 0.5, d.pos().getY(), d.pos().getZ() + 0.5), d.out());
+				}
+			});
+			t += 14;
+		}
+		schedule(t + 10, reveal);
+	}
+
 	@Override
 	public void nightEffects(List<String> players, boolean night, Settings settings) {
 		this.night = night;
@@ -3696,6 +3816,10 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			}
 		}
 		boolean toHouses = night && settings.nightHouses && !houses.isEmpty();
+		if (night) {
+			leaveStool();
+			houses.keySet().forEach(name -> setDoor(name, false));
+		}
 		if (toHouses) {
 			standUp(players);
 		} else if (night && settings.nightFreeze) {
@@ -3765,6 +3889,8 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		frozen = false;
 		inHouses = false;
 		storytellerBack = null;
+		houses.keySet().forEach(name -> setDoor(name, false));
+		onStool = null;
 		houses.clear();
 		for (String name : players) {
 			ServerPlayer p = player(name);

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.HdButton;
+import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdToken;
 import fr.valcombe.client.hd.RingLayout;
@@ -261,7 +262,9 @@ public class SeatRingGameTest implements FabricClientGameTest {
 			return ring.size() + " jetons au cercle au lieu de " + seats;
 		}
 		for (AbstractWidget w : widgets) {
-			if (w.getX() < px + 4 || w.getY() < py + 4 || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
+			// Les signets du livre dépassent exprès du panneau, vers le haut : ils doivent seulement tenir dans la fenêtre.
+			int top = w instanceof BookButton b && b.isRibbon() ? 0 : py + 4;
+			if (w.getX() < px + 4 || w.getY() < top || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
 				return "« " + w.getMessage().getString() + " » sort du panneau";
 			}
 		}

@@ -1106,12 +1106,12 @@ public class ScreensGameTest implements FabricClientGameTest {
 				shot(ctx, "5b-defense");
 				inGame(world, "vc voter");
 				// Le premier vote commence un court temps après la fin des accusations (2 × Settings.stepDelayTicks,
-				// 60 ticks du serveur). On attend l'invite de vote et son écran, ouvert de lui-même : un nombre fixe de
-				// ticks du client tombait tantôt juste avant (la capture ne montrait que le bandeau de jeu), tantôt après.
+				// 60 ticks du serveur). On attend l'invite de vote (un nombre fixe de ticks du client tombait tantôt juste
+				// avant, tantôt après). Aucun écran ne s'ouvre : le vote se joue sur la place, à la touche de la main.
 				check(waitClient(ctx, 200, mc -> {
 					JsonObject vp = ClientState.obj(ClientState.view(), "prompt");
-					return vp != null && "vote".equals(ClientState.str(vp, "type")) && mc.gui.screen() instanceof PromptScreen;
-				}), "écran de vote ouvert de lui-même au début du vote");
+					return vp != null && "vote".equals(ClientState.str(vp, "type")) && mc.gui.screen() == null;
+				}), "le vote commence sans écran devant la place");
 				ctx.waitTicks(20);
 				shot(ctx, "5c-vote-horloge-hud");
 				ctx.waitTicks(50);

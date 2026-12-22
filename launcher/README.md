@@ -22,7 +22,9 @@ Un seul `ValcombeLauncher.exe`, portable : il range tout dans le dossier `Valcom
 
    Marche à suivre : [HEBERGEMENT.md](../HEBERGEMENT.md).
 
-Pages : Accueil (nouvelles, serveur), Guide du joueur, Mon carnet, Héberger une partie, Serveur, L'Atelier, Options du jeu, Apparence (couleur d'accent, ambiance, braises), Réglages (serveurs, mémoire, réparation, avancé), Compte.
+Menu à quatre entrées : **Jouer** (prochaine soirée, serveur, nouvelles), **Mon carnet** (carnet, guide du joueur), **Mener et créer** (héberger une partie, serveur, Atelier) et **Réglages** (launcher, options du jeu, apparence, compte). Le bouton doré du bas dit toujours la prochaine étape : se connecter, installer, mettre à jour, rejoindre.
+
+Invitations (`Services/Invitation.cs`) : l'hôte copie un message qui contient `valcombe://rejoindre/adresse/nom` ; son ami le colle avec « J'ai une invitation », ou clique le lien, que Windows confie au launcher (`--inviter`). L'adresse est vérifiée et le joueur donne toujours son accord.
 
 Le fond est une illustration originale dessinée par `tools/make_hero.py` (`Assets/hero.png`). Vérifications sans fenêtre à manipuler : `ValcombeLauncher.exe --capture <dossier>` (une capture par page ; pour la page Serveur, une par onglet, les sauvegardes en cours, téléchargée, à restaurer et restaurée, le serveur loué en ligne, arrêté et qui démarre, et chaque étape du parcours de serveur loué, pannes comprises, avec des serveurs fictifs), `--verifier-serveur <rapport.txt>` (installe le serveur local sans le démarrer) et `--verifier-admin <rapport.txt>` (essaie le client de l'API d'administration contre un serveur HTTP fictif, sur un port libre de ce PC, sauvegardes comprises : liste, réglages, sauvegarde suivie, téléchargement contrôlé, restauration). Pour le serveur loué : `--verifier-vps <rapport.txt> [--sans-telechargement]` joue le parcours d'enregistrement contre un serveur loué fictif, puis l'installation, la mise à jour et le pilotage du service à blanc avec le vrai script (bash de Git pour Windows, dans un dossier temporaire), et `--essai-vps <rapport.txt> --hote ...` essaie un vrai VPS (voir HEBERGEMENT.md).
 

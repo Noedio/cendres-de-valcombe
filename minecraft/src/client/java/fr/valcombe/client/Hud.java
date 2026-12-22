@@ -12,6 +12,7 @@ import fr.valcombe.client.ui.Theme;
 import java.util.List;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -53,6 +54,39 @@ public final class Hud {
 
 	public static void register() {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("valcombe", "hud"), (g, delta) -> draw(g));
+		// La vie, la faim et l'expérience ne servent pas à Valcombe : l'écran les rend au décor. La vie revient dès qu'elle
+		// n'est plus entière, pour qu'un joueur blessé le sache.
+		for (Identifier id : List.of(VanillaHudElements.FOOD_BAR, VanillaHudElements.INFO_BAR,
+				VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.EXPERIENCE_LEVEL)) {
+			hideWhen(id, Hud::clearScreen);
+		}
+		hideWhen(VanillaHudElements.HEALTH_BAR, () -> clearScreen() && !hurt());
+		hideWhen(VanillaHudElements.ARMOR_BAR, () -> clearScreen() && !hurt());
+	}
+
+	private static void hideWhen(Identifier element, java.util.function.BooleanSupplier hidden) {
+		HudElementRegistry.replaceElement(element, original -> (g, delta) -> {
+			if (!hidden.getAsBoolean()) {
+				original.extractRenderState(g, delta);
+			}
+		});
+	}
+
+	/** En partie, inscrit au salon ou au hub : l'écran est celui de Valcombe, sans les barres de survie de Minecraft. */
+	private static boolean clearScreen() {
+		JsonObject v = ClientState.view();
+		return !"LOBBY".equals(ClientState.phase()) || ClientState.bool(v, "inLobby") || ClientState.obj(v, "parties") != null;
+	}
+
+	private static boolean hurt() {
+		var p = Minecraft.getInstance().player;
+		return p != null && p.getHealth() < p.getMaxHealth();
+	}
+
+	/** Le vote attend encore la main de ce joueur. */
+	private static boolean voting(JsonObject v) {
+		JsonObject vote = ClientState.obj(v, "vote");
+		return vote != null && ClientState.bool(vote, "canVote");
 	}
 
 	/** Appelé à chaque nouvelle vue : sons de transition. */
@@ -186,7 +220,7 @@ public final class Hud {
 	}
 
 	/**
-	 * L'horloge du vote, en bandeau : un carré par votant, dans l'ordre où l'aiguille passe.
+	 * L'horloge du vote, dans le cadre du vote : un carré par votant, dans l'ordre où l'aiguille passe.
 	 * Rouge : main comptée ; gris : passé sans voter ; bleu : main levée, pas encore passé ;
 	 * cadre doré : l'aiguille est là ; cadre blanc : toi. y et le retour sont en pixels réels.
 	 */
@@ -210,9 +244,7 @@ public final class Hud {
 		int gap = hd.u(3);
 		int total = n * box + (n - 1) * gap;
 		int x0 = hd.px(w / 2) - total / 2;
-		hd.sprite(HdSprites.INFOBULLE, x0 - hd.u(5), y - hd.u(4), total + hd.u(10), box + hd.u(8));
 		int line = Math.max(1, hd.u(0.75));
-		int mine = -1;
 		for (int i = 0; i < n; i++) {
 			String name = order.get(i).getAsString();
 			int x = x0 + i * (box + gap);
@@ -233,16 +265,33 @@ public final class Hud {
 			}
 			if (name.equals(me)) {
 				hd.frame(x, y, box, box, line, 0xFFFFFFFF);
-				mine = i;
 			}
 		}
-		y += box + hd.u(7);
-		if (mine >= 0 && mine >= pos) {
-			int left = mine - Math.max(0, pos);
-			String t = left == 0 ? "L'aiguille est devant toi !" : "L'aiguille arrive à toi dans " + left + " trône" + (left > 1 ? "s" : "");
-			y += centered(hd, t, w, y, Theme.GOLD, false) + hd.u(2);
+		return y + box + hd.u(7);
+	}
+
+	/**
+	 * La consigne du vote, en bas de l'écran : où en est ta main, la touche qui la change, et dans combien de trônes
+	 * l'aiguille arrive à toi. Une seule phrase, là où se lisent déjà toutes les consignes.
+	 */
+	private static String voteHint(Minecraft mc, JsonObject vote) {
+		boolean up = ClientState.bool(vote, "myHand");
+		String key = ValcombeClient.keyName("hand");
+		String hand = up ? "✋ Ta main est levée (" + key + " pour la baisser)" : "Ta main est baissée (" + key + " pour la lever)";
+		var order = vote.getAsJsonArray("order");
+		String me = mc.player == null ? "" : mc.player.getScoreboardName();
+		int pos = Math.max(0, ClientState.num(vote, "clockPos", 0));
+		if ("DEFENSE".equals(ClientState.str(vote, "stage")) || order == null) {
+			return hand;
 		}
-		return y;
+		for (int i = pos; i < order.size(); i++) {
+			if (order.get(i).getAsString().equals(me)) {
+				int left = i - pos;
+				return left == 0 ? "L'aiguille est devant toi ! " + hand
+					: hand + ". L'aiguille arrive dans " + left + " trône" + (left > 1 ? "s" : "");
+			}
+		}
+		return hand;
 	}
 
 	/**
@@ -349,6 +398,9 @@ public final class Hud {
 		java.util.List<String[]> lines = new java.util.ArrayList<>(); // {texte, couleur}
 		String block = ClientState.str(day, "block");
 		var noms = day.getAsJsonArray("nominations");
+		if ((noms == null || noms.isEmpty()) && !ClientState.bool(v, "nominationsOpen") && !ClientState.bool(v, "councilVoting")) {
+			return; // discussion libre : rien à suivre encore, la vue reste dégagée
+		}
 		if (noms == null || noms.isEmpty()) {
 			lines.add(new String[] {"Aucune accusation pour l'instant.", "gray"});
 		} else {
@@ -529,7 +581,7 @@ public final class Hud {
 	}
 
 	/**
-	 * Le vote en cours : bandeau (sablier, défense ou compte des voix, jauge du seuil), horloge, et ta main.
+	 * Le vote en cours, dans un seul cadre : sablier, défense ou compte des voix, jauge du seuil, puis l'horloge.
 	 * Renvoie le bas de ce qui a été dessiné, en pixels réels.
 	 */
 	private static int drawVote(Hd hd, Minecraft mc, JsonObject vote, int w) {
@@ -540,14 +592,17 @@ public final class Hud {
 			? ClientState.str(vote, "nominee") + " se défend (" + ClientState.num(vote, "defenseLeft", 0) + " s)"
 			: "Vote sur " + ClientState.str(vote, "nominee") + " : " + count + " voix, seuil " + threshold;
 		int icon = hd.u(12);
-		int vw = hd.width(STRIP, text) + hd.u(28);
+		var order = vote.getAsJsonArray("order");
+		int seats = defense || order == null ? 0 : order.size();
+		int vw = Math.max(hd.width(STRIP, text) + hd.u(28), seats * hd.u(15) + hd.u(11));
 		int vx = hd.px(w / 2) - vw / 2;
 		int vy = hd.px(23);
 		int vh = hd.u(16);
-		hd.sprite(HdSprites.INFOBULLE, vx, vy, vw, vh);
+		hd.sprite(HdSprites.INFOBULLE, vx, vy, vw, seats == 0 ? vh : vh + hd.u(21));
 		hd.fill(vx + hd.u(2.5), vy + hd.u(2.5), vx + vw - hd.u(2.5), vy + vh - hd.u(2.5), 0x705A1E2A);
-		hd.image(Theme.tex("hourglass"), vx + hd.u(5), vy + (vh - icon) / 2, icon, icon, -1);
-		hd.textMiddle(STRIP, text, vx + hd.u(20), vy, vh, Theme.PARCH);
+		int tx = vx + (vw - hd.width(STRIP, text) - icon - hd.u(3)) / 2;
+		hd.image(Theme.tex("hourglass"), tx, vy + (vh - icon) / 2, icon, icon, -1);
+		hd.textMiddle(STRIP, text, tx + icon + hd.u(3), vy, vh, Theme.PARCH);
 		if (!defense) {
 			// Jauge : la part du seuil déjà atteinte, rouge quand il est atteint.
 			float frac = Math.min(1f, count / (float) threshold);
@@ -559,17 +614,8 @@ public final class Hud {
 			int thick = Math.max(1, hd.u(reached ? 2 : 1));
 			hd.fill(gx, gy + Math.max(1, hd.u(1)) - thick, gx + (int) (gw * frac), gy + Math.max(1, hd.u(1)), reached ? Theme.EVIL : Theme.GOLD);
 		}
-		int y = hd.px(44);
-		if (!defense) {
-			y = drawClock(hd, mc, vote, w, y);
-		}
-		if (ClientState.bool(vote, "canVote")) {
-			boolean up = ClientState.bool(vote, "myHand");
-			String hand = up ? "✋ Ta main est levée. " + ValcombeClient.keyName("hand") + " ou plume (clic droit) pour la baisser"
-				: "Ta main est baissée. " + ValcombeClient.keyName("hand") + " ou plume (clic droit) pour la lever";
-			y += centered(hd, hand, w, y, up ? 0xFF8FD18F : Theme.PARCH, false);
-		}
-		return y;
+		int y = hd.px(43);
+		return seats == 0 ? y : drawClock(hd, mc, vote, w, y);
 	}
 
 	private static void draw(GuiGraphicsExtractor g) {
@@ -603,7 +649,11 @@ public final class Hud {
 			return;
 		}
 		try (Hd hd = Hd.begin(g)) {
-			drawHudText(hd, mc, phase, w, h);
+			// Pendant que la carte de rôle se découvre, elle est seule à l'écran (sauf si un vote est en cours).
+			boolean cardShown = card != null && System.currentTimeMillis() - cardAt < 6200;
+			if (!cardShown || ClientState.obj(ClientState.view(), "vote") != null) {
+				drawHudText(hd, mc, phase, w, h);
+			}
 			if (wake >= 0) {
 				int textAlpha = (int) (255 * Math.min(1f, (1 - wake) * 2));
 				if (textAlpha > 8) {
@@ -667,14 +717,19 @@ public final class Hud {
 		} else if (ClientState.bool(v, "paused")) {
 			y += centered(hd, "⏸ Partie en pause", w, y + hd.u(3), 0xFFE8C36A, false) + hd.u(3);
 		}
-		// Le tableau du jour se pose sous tout cela, à droite.
-		drawToday(hd, mc, v, Math.max(vote != null ? hd.px(84) : hd.px(30), y + hd.u(8)));
-		drawVoice(hd, mc, v, w, h);
+		// Le tableau du jour se pose sous tout cela, à droite. Pendant un vote, il s'efface : seul le vote compte.
+		if (vote == null) {
+			drawToday(hd, mc, v, Math.max(hd.px(30), y + hd.u(8)));
+			drawVoice(hd, mc, v, w, h);
+		}
 		drawStorytellerRoles(hd, mc, v);
 
 		// En bas, du plus bas au plus haut : l'action qui attend (ou le sommeil), l'aparté, la conversation privée, la
 		// version du serveur.
-		if (ClientState.obj(v, "prompt") != null) {
+		JsonObject prompt = ClientState.obj(v, "prompt");
+		if (voting(v)) {
+			bottom = stackUp(hd, voteHint(mc, vote), w, bottom, ClientState.bool(vote, "myHand") ? 0xFF8FD18F : Theme.GOLD);
+		} else if (prompt != null && !"vote".equals(ClientState.str(prompt, "type"))) {
 			bottom = stackUp(hd, "Une action t'attend (touche " + ValcombeClient.keyName("menu") + ")", w, bottom, Theme.GOLD);
 		} else if (phase.equals("NIGHT") && !ClientState.bool(v, "isStoryteller") && ClientState.num(v, "mySeat", -1) >= 0) {
 			// Nuit d'attente : ceux qui dorment savent quoi faire

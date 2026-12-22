@@ -176,6 +176,14 @@ public interface Host {
 		return false;
 	}
 
+	/**
+	 * À l'aube, chacun est à sa place : les portes des vivants s'ouvrent une à une, celles des morts de la nuit restent
+	 * closes. {@code reveal} annonce les noms ; il est appelé une fois, à la fin de la scène (tout de suite s'il n'y en a pas).
+	 */
+	default void dawn(List<String> living, List<String> dead, Runnable reveal) {
+		reveal.run();
+	}
+
 	/** Comme announce, pour les seuls joueurs sans le mod : ceux qui l'ont voient la même chose dans un écran. */
 	default void announcePlain(String text) {
 		announce(text);

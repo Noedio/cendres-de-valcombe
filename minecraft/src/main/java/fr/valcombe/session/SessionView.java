@@ -173,6 +173,7 @@ final class SessionView {
 			if (ses.lastGame != null) {
 				v.put("chronicle", ses.lastGame.log());
 				v.put("lastGame", reveal(ses.lastGame));
+				v.put("veillee", ses.vigil);
 			}
 		} else {
 			v.put("phase", g.phase().name());
@@ -189,7 +190,7 @@ final class SessionView {
 				Map<String, Object> s = new LinkedHashMap<>();
 				s.put("seat", i);
 				s.put("name", p.name);
-				s.put("alive", p.alive());
+				s.put("alive", ses.seenAlive(p));
 				s.put("ghostVote", p.ghostVote());
 				s.put("floor", ses.hasFloor(p.name));
 				s.put("bot", ses.bots.contains(p.name));
