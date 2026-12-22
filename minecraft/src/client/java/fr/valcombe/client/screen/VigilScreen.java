@@ -120,10 +120,10 @@ public class VigilScreen extends HdScreen {
 		button(mid - 62, by, 24, "◀", () -> go(beat - 1, false));
 		button(mid - 34, by, 68, playing ? "Pause" : beat >= beats().size() - 1 ? "Revoir" : "Lecture", this::toggle).primary();
 		button(mid + 38, by, 24, "▶", () -> go(beat + 1, false));
-		button(px + 14, by, 76, "Nuit d'avant", () -> go(chapterFrom(-1), playing));
-		button(px + 94, by, 76, "La suite", () -> go(chapterFrom(1), playing));
-		button(px + pw - 170, by, 76, "Chronique", () -> minecraft.gui.setScreen(new ChronicleScreen()));
-		button(px + pw - 90, by, 76, "Fermer", this::onClose);
+		button(px + 14, by, 70, "Nuit d'avant", () -> go(nightFrom(-1), playing));
+		button(px + 88, by, 70, "Nuit d'après", () -> go(nightFrom(1), playing));
+		button(px + pw - 158, by, 70, "Chronique", () -> minecraft.gui.setScreen(new ChronicleScreen()));
+		button(px + pw - 84, by, 70, "Fermer", this::onClose);
 		// Les moments clés, au-dessus des commandes : chacun mène droit à son temps.
 		List<JsonObject> keys = objects(ClientState.obj(view(), "veillee"), "cles");
 		int n = Math.min(4, keys.size());
@@ -146,11 +146,11 @@ public class VigilScreen extends HdScreen {
 		return all.size() - 1;
 	}
 
-	/** Le premier temps de la nuit ou du jour d'avant (-1) ou d'après (1). */
-	private int chapterFrom(int way) {
+	/** Le premier temps de la nuit d'avant (-1) ou d'après (1) ; sans autre nuit, le début ou la fin. */
+	private int nightFrom(int way) {
 		List<JsonObject> all = beats();
 		for (int i = beat + way; i >= 0 && i < all.size(); i += way) {
-			if (heading(line(all.get(i)))) {
+			if (line(all.get(i)).startsWith("La nuit ")) {
 				return i;
 			}
 		}
