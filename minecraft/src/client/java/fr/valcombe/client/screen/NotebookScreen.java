@@ -6,14 +6,19 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import fr.valcombe.client.ClientState;
+import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdGlyphButton;
-import fr.valcombe.client.hd.HdScreen;
+import fr.valcombe.client.hd.HdButton;
+import fr.valcombe.client.hd.HdFonts;
+import fr.valcombe.client.hd.HdGlyphs;
+import fr.valcombe.client.hd.HdNote;
+import fr.valcombe.client.hd.HdSprites;
 import fr.valcombe.client.hd.HdStyle;
-import fr.valcombe.client.hd.HdTabs;
 import fr.valcombe.client.hd.HdText;
 import fr.valcombe.client.hd.HdTextField;
+import fr.valcombe.client.hd.HdTokenArt;
 import fr.valcombe.rules.Role;
+import fr.valcombe.rules.Team;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,17 +29,19 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Carnet du joueur, gardé seulement sur ce PC. Onglet « Joueurs » : pour chacun, le rôle qu'il annonce,
- * ta confiance (?, confiance, doute, suspect), le rôle que tu lui prêtes et une note. Onglet « Indices » :
- * ce que tu as appris la nuit (noté tout seul) et tes propres indices.
+ * Carnet du joueur, gardé seulement sur ce PC : un chapitre du livre. À gauche, un joueur par ligne : ta confiance, ce
+ * qu'il annonce, le rôle que tu lui prêtes. Un clic ouvre sa fiche à droite, où l'on range sa confiance, lui prête un
+ * rôle et écrit une note. Sans fiche ouverte, la page de droite montre les indices : ce que tu as appris la nuit (noté
+ * tout seul) et ce que tu ajoutes.
  */
-public class NotebookScreen extends HdScreen {
+public class NotebookScreen extends BookScreen {
 	private static final Gson GSON = new Gson();
 	static final String[] TRUST = {"?", "Confiance", "Doute", "Suspect"};
-	private static final int[] TRUST_COLORS = {0xFF6B5B4B, 0xFF2E6B2E, 0xFF8A6A12, 0xFF8E1F1F};
-	private static final int ROW = 20;
+	private static final int[] TRUST_COLORS = {0xFF85745F, 0xFF3B7A3B, 0xFFB07A14, 0xFFA02626};
+	private static final char[] TRUST_SIGNS = {'?', '✔', '•', '✘'};
 	/** Clés des champs : la saisie en cours et le focus survivent aux reconstructions (une vue du serveur arrive souvent). */
 	private static final String NOTE_KEY = "carnet.note.";
 	private static final String CLUE_KEY = "carnet.indice";
@@ -54,18 +61,28 @@ public class NotebookScreen extends HdScreen {
 	}
 
 	private static Data data;
-	private static boolean cluesTab;
+	/** Le joueur dont la fiche est ouverte, ou null : les indices. Gardé d'une ouverture à l'autre. */
+	private static String open;
 	private int scroll;
+	private int clueScroll;
+	private int rowH;
+	/** « Tout effacer » demande un second clic. */
+	private boolean sure;
+	private final List<int[]> clueRows = new ArrayList<>();
 
 	public NotebookScreen() {
 		super("Mon carnet");
 	}
 
-	/** Le carnet ouvert à la ligne d'un joueur. */
+	/** Le carnet ouvert à la fiche d'un joueur. */
 	public NotebookScreen(String player) {
 		this();
-		cluesTab = false;
-		scroll = Math.max(0, players().indexOf(player));
+		open = player;
+	}
+
+	@Override
+	protected Chapter chapter() {
+		return Chapter.CARNET;
 	}
 
 	private static Path file() {
@@ -167,158 +184,304 @@ public class NotebookScreen extends HdScreen {
 			&& ClientState.num(v, "mySeat", -1) >= 0;
 	}
 
-	@Override
-	protected int[] panelSize() {
-		return new int[] {440, 250};
+	private static JsonObject seat(String name) {
+		for (JsonObject s : objects(view(), "seats")) {
+			if (name.equals(ClientState.str(s, "name"))) {
+				return s;
+			}
+		}
+		return null;
 	}
 
 	private int visible() {
-		return Math.max(1, (ph - 78) / ROW);
+		return Math.max(1, (bottom - 17 - top - HEADING) / rowH);
 	}
 
 	@Override
-	protected void build() {
-		button(px + pw - 94, py + ph - 26, 80, "Retour", () -> minecraft.gui.setScreen(new MainScreen()));
+	protected void buildPages() {
 		if (lockedByDay()) {
 			return;
 		}
-		addRenderableWidget(new HdTabs(px + 14, py + 8, pw - 28, 16, List.of("Joueurs", "Indices (" + data().indices.size() + ")"),
-			cluesTab ? 1 : 0).onChange(i -> {
-				cluesTab = i == 1;
-				scroll = 0;
+		List<String> names = players();
+		if (open != null && !names.contains(open)) {
+			open = null;
+		}
+		rowH = Math.max(12, Math.min(21, (bottom - 17 - top - HEADING) / Math.max(1, names.size())));
+		scroll = Math.max(0, Math.min(scroll, names.size() - visible()));
+		for (int i = scroll; i < names.size() && i < scroll + visible(); i++) {
+			addRenderableWidget(new PlayerRow(lx - 3, top + HEADING + (i - scroll) * rowH, cw + 6, rowH, names.get(i)));
+		}
+		if (!data().joueurs.isEmpty()) {
+			link(lx, bottom - 13, sure ? 120 : 76, sure ? "Oui, tout effacer" : "Tout effacer", () -> {
+				if (sure) {
+					for (String name : data().joueurs.keySet()) {
+						HdTextField.forget(NOTE_KEY + name);
+					}
+					data().joueurs.clear();
+					save();
+				}
+				sure = !sure;
 				rebuildSoon();
-			}));
-		if (cluesTab) {
-			buildClues();
+			});
+		}
+		if (open != null) {
+			buildSheet(open);
 		} else {
-			buildPlayers();
+			buildClues();
 		}
 	}
 
-	private void buildPlayers() {
-		List<String> names = players();
-		scroll = Math.max(0, Math.min(scroll, names.size() - visible()));
-		int y = py + 46;
-		for (int i = scroll; i < names.size() && i < scroll + visible(); i++) {
-			String name = names.get(i);
-			Page p = page(name);
-			int x = px + 14 + 118;
-			button(x, y, 62, TRUST[p.trust], () -> {
-				p.trust = (p.trust + 1) % TRUST.length;
+	/** Une ligne de la page de gauche. */
+	private final class PlayerRow extends HdButton {
+		private final String name;
+
+		PlayerRow(int x, int y, int w, int h, String name) {
+			super(x, y, w, h, name, () -> {
+				open = name.equals(open) ? null : name;
+				rebuildSoon();
+			});
+			this.name = name;
+			key("carnet.joueur." + name);
+		}
+
+		@Override
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+			try (Hd hd = Hd.begin(g)) {
+				int x = hd.px(getX());
+				int y = hd.px(getY());
+				int w = hd.px(getWidth());
+				int h = hd.px(getHeight());
+				Page p = data().joueurs.getOrDefault(name, new Page());
+				boolean mine = name.equals(open);
+				if (mine || isHoveredOrFocused()) {
+					hd.sprite(HdSprites.LAVIS, x, y, w, h - hd.u(0.5), mine ? 0x66B07C2C : 0x387A3E30);
+				} else {
+					hd.fill(x + hd.u(4), y + h - Math.max(1, hd.u(0.4)), x + w - hd.u(4), y + h, 0x407A3E30);
+				}
+				int d = hd.u(10);
+				sign(hd, p.trust, x + hd.u(4), y + (h - d) / 2, d, true);
+				int right = x + w - hd.u(5);
+				Role guess = roleOf(p.guess);
+				if (guess != null) {
+					int t = Math.min(h - hd.u(2), hd.u(15));
+					HdTokenArt.draw(hd, right - t, y + (h - t) / 2, t, guess.name(), Team.of(guess).name(), true, false, false);
+					right -= t + hd.u(3);
+				}
+				if (p.note != null && !p.note.isBlank()) {
+					// Une note existe : trois traits de plume.
+					for (int i = 0; i < 3; i++) {
+						hd.fill(right - hd.u(8), y + h / 2 - hd.u(3) + i * hd.u(2.5), right - (i == 2 ? hd.u(3) : 0),
+							y + h / 2 - hd.u(3) + i * hd.u(2.5) + Math.max(1, hd.u(0.7)), 0xFF7A5A3C);
+					}
+					right -= hd.u(12);
+				}
+				boolean dead = seat(name) != null && !ClientState.bool(seat(name), "alive");
+				HdStyle st = HdStyle.FORT.size(10.5f);
+				int tx = x + hd.u(18);
+				String claim = claimOf(name);
+				int room = right - tx;
+				String shown = hd.ellipsize(st, name, claim.isEmpty() ? room : room * 3 / 5);
+				int nw = hd.width(st, shown);
+				hd.textMiddle(st, shown, tx, y, h, dead ? 0xFF85786E : Hd.INK);
+				if (dead) {
+					hd.fill(tx - hd.u(1), y + h / 2, tx + nw + hd.u(1), y + h / 2 + Math.max(1, hd.u(0.6)), 0xFF85786E);
+				}
+				if (!claim.isEmpty()) {
+					HdStyle small = HdStyle.PETIT;
+					hd.textMiddle(small, hd.ellipsize(small, "« " + claim + " »", room - nw - hd.u(5)), tx + nw + hd.u(5), y, h, Hd.INK_SOFT);
+				}
+			}
+		}
+	}
+
+	/** La pastille de confiance : un cachet de couleur et son signe (le signe se lit aussi sans les couleurs). */
+	private static void sign(Hd hd, int trust, int x, int y, int d, boolean full) {
+		int c = TRUST_COLORS[trust];
+		hd.disc(x + d / 2, y + d / 2, d / 2, full ? c : 0x50000000 | c & 0xFFFFFF);
+		HdStyle st = HdStyle.FORT.size(9f * d / hd.u(10));
+		String s = String.valueOf(TRUST_SIGNS[trust]);
+		int w = HdGlyphs.width(hd, st, s);
+		HdGlyphs.text(hd, st, s, x + d / 2 - w / 2, y + d / 2 - hd.lineHeight(st) / 2, full ? 0xFFFFF6DC : 0xC0FFF6DC);
+	}
+
+	/** Un des quatre cachets de confiance de la fiche. */
+	private static final class Stamp extends HdButton {
+		private final int trust;
+		private final boolean on;
+
+		Stamp(int x, int y, int w, int h, int trust, boolean on, Runnable action) {
+			super(x, y, w, h, trust == 0 ? "Sans avis" : TRUST[trust], action);
+			this.trust = trust;
+			this.on = on;
+			key("carnet.confiance." + trust);
+		}
+
+		@Override
+		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+			try (Hd hd = Hd.begin(g)) {
+				int x = hd.px(getX());
+				int y = hd.px(getY());
+				int w = hd.px(getWidth());
+				boolean over = isHoveredOrFocused();
+				int d = hd.u(on ? 17 : 14);
+				if (on) {
+					hd.disc(x + w / 2, y + hd.u(9), d / 2 + hd.u(1.5), 0xFFE0BE72);
+				}
+				sign(hd, trust, x + (w - d) / 2, y + hd.u(9) - d / 2, d, on || over);
+				String label = getMessage().getString();
+				hd.textCentered(HdStyle.PETIT, label, x + w / 2, y + hd.u(18), on ? TRUST_COLORS[trust] : over ? Hd.INK : Hd.INK_SOFT);
+			}
+		}
+	}
+
+	/** Haut de chaque partie de la fiche d'un joueur, en unités. */
+	private int guessTop() {
+		return top + 66;
+	}
+
+	private int noteTop() {
+		return guessTop() + 48;
+	}
+
+	private void buildSheet(String name) {
+		Page p = page(name);
+		int w = cw / TRUST.length;
+		for (int i = 0; i < TRUST.length; i++) {
+			int t = i;
+			addRenderableWidget(new Stamp(rx + i * w, top + 34, w, 30, i, p.trust == i, () -> {
+				p.trust = t;
 				save();
 				rebuildSoon();
-			}).key("carnet.confiance." + name).tooltip("Ta confiance en " + name + " : un clic passe à la suivante.");
-			Role guess = roleOf(p.guess);
-			button(x + 66, y, 96, guess == null ? "Rôle prêté…" : guess.displayName,
-				() -> minecraft.gui.setScreen(new NotebookGuessScreen(name)));
-			// La note, enregistrée à chaque frappe ; la clé garde le curseur et le focus quand l'écran se reconstruit.
-			addRenderableWidget(new HdTextField(x + 166, y, pw - 14 - (x + 166 - px) - 14, 18, name)
-				.maxLength(160).value(p.note == null ? "" : p.note).hint("Note…").key(NOTE_KEY + name)
-				.responder(text -> {
-					p.note = text;
-					save();
-				}));
-			y += ROW;
+			}));
 		}
-		button(px + 14, py + ph - 26, 120, "Tout effacer", () -> {
-			for (String name : data().joueurs.keySet()) {
-				HdTextField.forget(NOTE_KEY + name);
-			}
-			data().joueurs.clear();
-			save();
+		Role guess = roleOf(p.guess);
+		addRenderableWidget(BookButton.gesture(rx, guessTop() + 12, cw, 28, guess == null ? "e_masque" : guess.icon,
+			guess == null ? "Prêter un rôle" : guess.displayName, guess == null ? "Qui est " + name + ", à ton avis ?" : "Clique pour en changer.",
+			go(() -> new NotebookGuessScreen(name)))).key("carnet.role");
+		// La note, enregistrée à chaque frappe ; la clé garde le curseur et le focus quand l'écran se reconstruit.
+		HdNote note = new HdNote(rx, noteTop() + 12, cw, Math.max(13, bottom - 17 - noteTop() - 12), "Note sur " + name);
+		note.maxLength(400).value(p.note == null ? "" : p.note).hint("Ses mots, ses silences, tes doutes…").key(NOTE_KEY + name)
+			.responder(text -> {
+				p.note = text;
+				save();
+			});
+		addRenderableWidget(note);
+		link(rx + cw - 76, bottom - 13, 76, "Mes indices", () -> {
+			open = null;
 			rebuildSoon();
 		});
 	}
 
 	private void buildClues() {
 		List<String> clues = data().indices;
-		scroll = Math.max(0, Math.min(scroll, clues.size() - (visible() - 1)));
-		int y = py + 46;
-		for (int i = scroll; i < clues.size() && i < scroll + visible() - 1; i++) {
+		int scale = Hd.guiScale();
+		int row = HdText.pas();
+		int from = top + HEADING;
+		int end = bottom - 36;
+		clueScroll = Math.max(0, Math.min(clueScroll, clues.size() - 1));
+		clueRows.clear();
+		int y = from;
+		// Les plus récents d'abord, en entier : autant qu'il en tient ; la molette passe aux suivants.
+		for (int i = clues.size() - 1 - clueScroll; i >= 0; i--) {
 			int index = i;
-			addRenderableWidget(new HdGlyphButton(px + pw - 36, y, 22, 18, "×", () -> {
+			int h = HdFonts.wrap(HdText.SERRE, scale, clues.get(i), (cw - 26) * scale).size() * row + 4;
+			if (y + h > end && y > from) {
+				break;
+			}
+			clueRows.add(new int[] {i, y});
+			addRenderableWidget(BookButton.link(rx + cw - 14, y - 1, 14, 13, "×", () -> {
 				clues.remove(index);
 				save();
 				rebuildSoon();
-			})).tooltip("Effacer cet indice");
-			y += ROW;
+			})).key("carnet.effacer." + i).tooltip("Effacer cet indice");
+			y += h;
 		}
-		HdTextField add = addRenderableWidget(new HdTextField(px + 14, py + ph - 51, pw - 120, 18, "indice")
-			.maxLength(200).hint("Un indice à noter…").key(CLUE_KEY));
+		HdNote add = new HdNote(rx, bottom - 32, cw - 50, 15, "Nouvel indice");
+		add.maxLength(200).hint("Un indice à noter…").key(CLUE_KEY);
+		addRenderableWidget(add);
 		Runnable note = () -> {
 			String text = add.value().trim();
 			if (!text.isEmpty()) {
 				String night = ClientState.phase().equals("LOBBY") ? "" : "Jour " + ClientState.num(view(), "day", 0) + " : ";
 				addClue(night + text);
 				HdTextField.forget(CLUE_KEY);
+				clueScroll = 0;
 				rebuildSoon();
 			}
 		};
 		add.onEnter(note);
-		button(px + pw - 100, py + ph - 51, 86, "Noter", note);
-		button(px + 14, py + ph - 26, 120, "Effacer les indices", () -> {
-			clues.clear();
-			save();
-			rebuildSoon();
-		});
+		link(rx + cw - 44, bottom - 32, 44, "Noter", note);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-		scroll -= (int) Math.signum(dy);
+		int step = -(int) Math.signum(dy);
+		if (mouseX < px + pw / 2.0) {
+			scroll += step;
+		} else if (open == null) {
+			clueScroll += step;
+		} else {
+			return true;
+		}
 		rebuildWidgets();
 		return true;
 	}
 
 	@Override
 	protected void drawHd(Hd hd) {
-		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.pas());
-		int left = hd.px(px + 14);
-		int width = hd.px(pw - 28);
+		heading(hd, "Mon carnet", lx);
+		int pitch = hd.u(HdText.pas() + 1);
 		if (lockedByDay()) {
-			hd.paragraph(HdStyle.TEXTE, "Le carnet ne s'ouvre que la nuit : c'est le moment de réfléchir à ce que tu as entendu "
-				+ "pendant la journée.", left, hd.px(py + 40), width, Hd.INK);
+			HdText.paragraph(hd, HdStyle.TEXTE, "Le carnet ne s'ouvre que la nuit : c'est le moment de réfléchir à ce que tu as entendu "
+				+ "pendant la journée.", hd.px(lx), hd.px(top + HEADING + 4), hd.px(cw), Hd.INK, pitch);
 			return;
 		}
-		if (cluesTab) {
-			HdText.line(hd, dense, "Ce que tu as appris la nuit est noté tout seul. Ajoute tes propres indices.", left, hd.px(py + 30),
-				width, Hd.INK_SOFT);
-			List<String> clues = data().indices;
-			if (clues.isEmpty()) {
-				HdText.paragraph(hd, HdStyle.TEXTE, "Aucun indice pour l'instant.", left, hd.px(py + 50), width, Hd.INK, pitch);
-			}
-			int y = py + 46;
-			for (int i = scroll; i < clues.size() && i < scroll + visible() - 1; i++) {
-				// Un indice par ligne, raccourci avant son bouton « × » (son texte entier reste dans le fichier du carnet).
-				HdText.line(hd, HdStyle.TEXTE.size(10.5f), clues.get(i), left, hd.px(y) + (hd.u(18) - hd.lineHeight(HdStyle.TEXTE.size(10.5f))) / 2,
-					hd.px(pw - 60), Hd.INK);
-				y += ROW;
-			}
-			return;
-		}
-		HdText.line(hd, dense, "Joueur et rôle annoncé, confiance, rôle que tu lui prêtes, note", left, hd.px(py + 30), width,
-			Hd.INK_SOFT);
 		List<String> names = players();
 		if (names.isEmpty()) {
-			HdText.paragraph(hd, HdStyle.TEXTE, "Le carnet se remplit pendant une partie : une ligne par joueur. Rien à noter pour l'instant.",
-				left, hd.px(py + 50), width, Hd.INK, hd.u(13));
+			HdText.paragraph(hd, HdStyle.TEXTE, "Une ligne par joueur s'ajoutera ici dès que le cercle se remplira.", hd.px(lx),
+				hd.px(top + HEADING + 4), hd.px(cw), Hd.INK_SOFT, pitch);
+		} else if (names.size() > visible()) {
+			hd.textRight(HdStyle.PETIT, "Molette : la suite", hd.px(lx + cw), hd.px(bottom - 11), Hd.INK_SOFT);
 		}
-		int y = py + 46;
-		HdStyle nameStyle = HdStyle.FORT.size(10);
-		HdStyle claimStyle = HdStyle.PETIT.size(8.5f);
-		for (int i = scroll; i < names.size() && i < scroll + visible(); i++) {
-			String name = names.get(i);
-			Page p = page(name);
-			// Nom dans la couleur de ta confiance, rôle qu'il annonce dessous ; sans rôle annoncé, le nom se centre sur
-			// la hauteur des boutons de sa ligne.
-			String claim = claimOf(name);
-			int nameTop = claim.isEmpty() ? hd.px(y) + (hd.u(18) - hd.lineHeight(nameStyle)) / 2 : hd.px(y) - hd.u(2);
-			HdText.line(hd, nameStyle, name, left, nameTop, hd.px(112), TRUST_COLORS[p.trust]);
-			if (!claim.isEmpty()) {
-				HdText.line(hd, claimStyle, "« " + claim + " »", left, hd.px(y + 8), hd.px(112), Hd.INK_SOFT);
+		if (open != null) {
+			drawSheet(hd, open);
+			return;
+		}
+		List<String> clues = data().indices;
+		heading(hd, "Mes indices", rx);
+		if (clues.isEmpty()) {
+			HdText.paragraph(hd, HdStyle.TEXTE, "Ce que tu apprends la nuit s'écrit ici tout seul. Clique un joueur à gauche pour ouvrir sa fiche.",
+				hd.px(rx), hd.px(top + HEADING + 4), hd.px(cw), Hd.INK_SOFT, pitch);
+			return;
+		}
+		for (int[] r : clueRows) {
+			if (r[0] >= clues.size()) {
+				continue;
 			}
-			y += ROW;
+			hd.disc(hd.px(rx) + hd.u(2), hd.px(r[1]) + hd.lineHeight(HdText.SERRE) / 2, Math.max(1, hd.u(1.2)), Hd.WINE);
+			HdText.paragraph(hd, HdText.SERRE, clues.get(r[0]), hd.px(rx + 7), hd.px(r[1]), hd.px(cw - 26), Hd.INK, hd.u(HdText.pas()),
+				hd.px(bottom - 36 - r[1]));
 		}
+		if (clueRows.size() < clues.size()) {
+			hd.textCentered(HdStyle.PETIT, clues.size() + " indices, molette pour lire la suite", hd.px(rx) + hd.px(cw) / 2, hd.px(bottom - 11),
+				Hd.INK_SOFT);
+		}
+	}
+
+	private void drawSheet(Hd hd, String name) {
+		int cx = hd.px(rx) + hd.px(cw) / 2;
+		HdStyle big = HdStyle.TITRE.size(14);
+		hd.textCentered(big, hd.ellipsize(big, name, hd.px(cw)), cx, hd.px(top - 3), Hd.INK);
+		String claim = claimOf(name);
+		boolean dead = seat(name) != null && !ClientState.bool(seat(name), "alive");
+		String state = (dead ? "Mort. " : "") + (claim.isEmpty() ? "N'a rien annoncé." : "Se dit « " + claim + " ».");
+		hd.textCentered(HdText.SERRE, hd.ellipsize(HdText.SERRE, state, hd.px(cw)), cx, hd.px(top + 14), Hd.INK_SOFT);
+		hd.separator(hd.px(rx + 14), hd.px(top + 29), hd.px(cw - 28));
+		label(hd, "Je pense que c'est", guessTop());
+		label(hd, "Mes notes", noteTop());
+	}
+
+	private void label(Hd hd, String text, int y) {
+		hd.text(HdStyle.SECTION.size(9), text, hd.px(rx), hd.px(y), Hd.WINE);
 	}
 }

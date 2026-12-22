@@ -294,6 +294,14 @@ public class PlayerScreensHdGameTest implements FabricClientGameTest {
 		return null;
 	}
 
+	/** Un bouton qui demande confirmation : deux clics, chacun suivi d'une reconstruction de l'écran. */
+	private static void press2(ClientGameTestContext ctx, String first, String second) {
+		check(ctx.computeOnClient(mc -> press(mc, first)), "bouton « " + first + " »");
+		ctx.waitTicks(5);
+		check(ctx.computeOnClient(mc -> press(mc, second)), "bouton « " + second + " »");
+		ctx.waitTicks(5);
+	}
+
 	private static boolean press(Minecraft mc, String label) {
 		if (mc.gui.screen() == null) {
 			return false;
@@ -338,26 +346,31 @@ public class PlayerScreensHdGameTest implements FabricClientGameTest {
 
 			// Le carnet : la note tapée est enregistrée, et survit à une nouvelle vue du serveur (écran reconstruit).
 			screen(ctx, lobby, NotebookScreen::new, "9-carnet");
-			check(ctx.computeOnClient(mc -> press(mc, "Tout effacer")), "bouton « Tout effacer » du carnet");
-			ctx.waitTicks(5);
+			screen(ctx, lobby, () -> new NotebookScreen("Bastien"), "9a-carnet-fiche");
+			press2(ctx, "Tout effacer", "Oui, tout effacer");
 			ctx.runOnClient(mc -> mc.gui.screen().setFocused(noteField(mc, "Bastien")));
-			ctx.getInput().typeChars("Ment sur son rôle");
+			ctx.getInput().typeChars("Ment sur son rôle : il se dit Greffier, mais Aurore l'est déjà.");
 			ctx.waitTicks(5);
+			check(ctx.computeOnClient(mc -> press(mc, "Suspect")), "cachet « Suspect » de la fiche");
+			ctx.runOnClient(mc -> mc.gui.screen().setFocused(noteField(mc, "Bastien")));
+			ctx.waitTicks(3);
+			ctx.runOnClient(mc -> mc.gui.screen().setFocused(noteField(mc, "Bastien")));
 			ctx.runOnClient(mc -> ClientState.apply(lobby.toString()));
 			ctx.waitTicks(5);
 			check(ctx.computeOnClient(mc -> {
 				HdTextField f = noteField(mc, "Bastien");
-				return f != null && "Ment sur son rôle".equals(f.value()) && mc.gui.screen().getFocused() == f;
+				return f != null && f.value().startsWith("Ment sur son rôle") && mc.gui.screen().getFocused() == f;
 			}), "note et focus gardés après une nouvelle vue");
 			shot(ctx, "9b-carnet-note");
-			ctx.setScreen(NotebookScreen::new);
+			ctx.setScreen(() -> new NotebookScreen("Bastien"));
 			ctx.waitTicks(5);
 			check(ctx.computeOnClient(mc -> {
 				HdTextField f = noteField(mc, "Bastien");
-				return f != null && "Ment sur son rôle".equals(f.value());
+				return f != null && f.value().startsWith("Ment sur son rôle");
 			}), "note retrouvée en rouvrant le carnet");
-			check(ctx.computeOnClient(mc -> press(mc, "Tout effacer")), "carnet remis à zéro");
-			ctx.waitTicks(5);
+			press2(ctx, "Tout effacer", "Oui, tout effacer");
+			check(ctx.computeOnClient(mc -> noteField(mc, "Bastien") != null && noteField(mc, "Bastien").value().isEmpty()),
+				"carnet remis à zéro");
 
 			// 2. Le jour, pendant un vote ; la carte de rôle tombe sur l'affichage en jeu (nouveau rôle).
 			JsonObject day = dayView(me);

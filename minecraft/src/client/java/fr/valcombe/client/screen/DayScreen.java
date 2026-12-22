@@ -4,66 +4,52 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdGlyphs;
-import fr.valcombe.client.hd.HdScreen;
-import fr.valcombe.client.hd.HdStyle;
-import fr.valcombe.client.hd.HdText;
+import fr.valcombe.client.ui.Theme;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** « Relire le jour » : les dernières annonces publiques, pour réfléchir pendant que les autres sont réveillés. */
-public class DayScreen extends HdScreen {
-	private static final HdStyle LINE = HdStyle.TEXTE.size(10.5f);
-	/** Lignes remontées depuis la plus récente. */
-	private int scroll;
-
+/**
+ * « Ce qui s'est dit » : les accusations du jour et les dernières annonces publiques, pour réfléchir pendant que les
+ * autres sont réveillés.
+ */
+public class DayScreen extends BookPages {
 	public DayScreen() {
 		super("Ce qui s'est dit");
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return new int[] {380, 250};
+	protected Chapter chapter() {
+		return Chapter.RECIT;
 	}
 
 	@Override
-	protected void build() {
-		button(px + pw / 2 - 50, py + ph - 26, 100, "Retour", () -> minecraft.gui.setScreen(new MainScreen()));
-	}
-
-	private int visible() {
-		return Math.max(1, (ph - 54) / HdText.pas());
+	protected String nothing() {
+		return "Rien n'a encore été annoncé.";
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-		scroll = Math.max(0, scroll + (int) Math.signum(dy) * 2);
-		return true;
-	}
-
-	@Override
-	protected void drawHd(Hd hd) {
+	protected List<Paragraph> story() {
 		JsonObject v = view();
-		List<String> lines = new ArrayList<>();
-		for (String text : strings(v, "feed")) {
-			List<String> parts = hd.wrap(LINE, "• " + text, hd.px(pw - 32));
-			lines.addAll(parts);
+		List<Paragraph> out = new ArrayList<>();
+		List<JsonObject> nominations = objects(ClientState.obj(v, "today"), "nominations");
+		if (!nominations.isEmpty()) {
+			out.add(new Paragraph("Les accusations du jour", Theme.WINE, true));
+			for (JsonObject n : nominations) {
+				int votes = ClientState.num(n, "votes", -1);
+				out.add(new Paragraph(ClientState.str(n, "by") + " accuse " + ClientState.str(n, "target")
+					+ (votes < 0 ? ", vote en cours." : " : " + votes + " voix."), Hd.BRONZE_INK, false));
+			}
 		}
-		if (lines.isEmpty()) {
-			hd.paragraph(HdStyle.TEXTE, "Rien n'a encore été annoncé.", hd.px(px + 16), hd.px(py + 24), hd.px(pw - 32), Hd.INK);
-			return;
+		List<String> feed = strings(v, "feed");
+		if (!feed.isEmpty()) {
+			out.add(new Paragraph("Les annonces", Theme.WINE, true));
 		}
-		int rows = visible();
-		scroll = Math.min(scroll, Math.max(0, lines.size() - rows));
-		int first = Math.max(0, lines.size() - rows - scroll);
-		int y = py + 20;
-		for (int i = first; i < Math.min(lines.size(), first + rows); i++) {
-			HdGlyphs.text(hd, LINE, lines.get(i), hd.px(px + 16), hd.px(y), Hd.INK);
-			y += HdText.pas();
+		// La plus récente d'abord : c'est elle qu'on vient relire.
+		for (int i = feed.size() - 1; i >= 0; i--) {
+			String t = feed.get(i);
+			out.add(new Paragraph(t, t.contains("meurt") || t.contains("mort") || t.contains("exécuté") ? Theme.BLOOD : Theme.INK, false));
 		}
-		if (first > 0) {
-			hd.textRight(HdStyle.PETIT, "Molette : plus tôt", hd.px(px + pw - 14), hd.px(py + ph - 22), Hd.INK_SOFT);
-		}
+		return out;
 	}
 }

@@ -1,0 +1,9 @@
+<body><canvas></canvas><script type="module">
+import * as THREE from './three-lib.js';
+const cv=document.querySelector('canvas'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(960,1200,false);r.setClearColor(0,0);
+const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(28,.8,1,400);
+window.go=async id=>{const m=await(await fetch(id+'.json')).json();const t=await new THREE.TextureLoader().loadAsync(m.t);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.p.map(x=>x/100),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(m.u.map(x=>x/1e4),2));g.setIndex(m.i);
+const f=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t}));s.add(f);g.computeBoundingBox();const b=g.boundingBox;
+const H=b.max.y;const cy=H*.56,h=H*.98; const d=h/2/Math.tan(14*Math.PI/180);c.position.set(d*.2,cy+d*.1,-d*.97);c.lookAt(0,cy,0);r.render(s,c);const u=cv.toDataURL();s.remove(f);return u}
+window.ok=1</script>

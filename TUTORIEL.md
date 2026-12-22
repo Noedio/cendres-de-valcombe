@@ -356,7 +356,7 @@ Trente secondes plus tard, ou dix secondes après la fin de la veillée si elle 
 | --- | --- | --- | --- |
 | **Le Voyageur** | Aucun | Arrivé en cours de partie, dans le camp choisi par le Conteur ; vote et accuse ; le village peut l'exiler. | Un voyageur du mal connaît le Démon. |
 
-Les rôles de la table (la Sorcière, la Fleuriste, le Jongleur, le Bavard, et les noms de notre feuille) sont décrits dans le [guide du joueur](GUIDE-JOUEUR.md). Les **rôles créés dans l'Atelier** se jouent de la même façon : leur texte est sur la carte de rôle et dans les fiches (menu J › Fiches des rôles).
+Les rôles de la table (la Sorcière, la Fleuriste, le Jongleur, le Bavard, et les noms de notre feuille) sont décrits dans le [guide du joueur](GUIDE-JOUEUR.md). Les **rôles créés dans l'Atelier** se jouent de la même façon : leur texte est sur la carte de rôle et dans les fiches (menu J › Les rôles).
 
 ## 11. L'Atelier : cartes, structures, parties, rôles et scénarios
 

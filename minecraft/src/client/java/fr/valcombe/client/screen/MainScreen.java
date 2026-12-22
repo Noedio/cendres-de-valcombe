@@ -3,17 +3,19 @@ package fr.valcombe.client.screen;
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
+import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.Hd;
 import fr.valcombe.client.hd.HdButton;
 import fr.valcombe.client.hd.HdFonts;
-import fr.valcombe.client.hd.HdGlyphs;
-import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdStyle;
 import fr.valcombe.client.hd.HdText;
 import fr.valcombe.client.hd.HdToken;
+import fr.valcombe.client.hd.HdTokenArt;
 import fr.valcombe.client.hd.RingLayout;
 import fr.valcombe.client.hd.SeatRing;
 import fr.valcombe.client.ui.Theme;
+import fr.valcombe.rules.Role;
+import fr.valcombe.rules.Team;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,103 +24,162 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
- * Menu principal : salon, carte de rôle, cercle, gestes du moment, journal.
+ * Menu J, premier chapitre du livre.
  *
- * <p>Trois gestes au plus sont mis en avant, ceux du moment de la partie (chuchoter le jour, accuser au Conseil, lever la
- * main au vote, son carnet la nuit). Une petite rangée garde les outils à portée ; « Plus… » ouvre le reste.
- *
- * <p>En partie, le panneau se partage en trois : la carte de rôle et la dernière annonce dans une colonne à gauche,
- * le cercle des joueurs à droite (RingLayout : aucun nom n'en chevauche un autre, de 5 à 20 joueurs), les gestes et les
- * outils en bas. Une action dont le libellé ne tient pas dans sa case en prend deux plutôt que d'être coupée.
+ * <p>Page de gauche : la phase, le portrait et le pouvoir de son rôle, puis trois gestes au plus, ceux du moment de la
+ * partie (chuchoter le jour, accuser au Conseil, lever la main au vote). Page de droite : le cercle des joueurs, la
+ * dernière annonce et les outils de ceux qui mènent. Le carnet, les rôles et le récit sont les autres chapitres ; « Autres
+ * gestes » range ce qui n'est pas du moment.
  */
-public class MainScreen extends HdScreen {
-	/** Largeur de la colonne de gauche en partie (carte de rôle, annonce), en unités. */
-	private static final int LEFT_W = 140;
-	/** Hauteur d'un bouton d'action et pas d'une rangée à l'autre. */
-	private static final int ROW = 22;
-	/** Hauteur d'un geste du moment, et nombre de gestes mis en avant. */
-	private static final int BIG = 26;
+public class MainScreen extends BookScreen {
 	private static final int BIG_COUNT = 3;
-	private static final HdStyle TOOL = HdStyle.BOUTON.size(10.5f);
-	private int buttonsTop;
-	/** La page « Plus… » : tout ce qui n'est pas du moment. */
+	/** Hauteur d'un geste : la plus petite, et celle où son explication tient dessous. */
+	private static final int ROW_MIN = 22;
+	private static final int ROW_MAX = 30;
+	/** Hauteur gardée au-dessus des gestes : phase, portrait et pouvoir. */
+	private static final int CARD_MIN = 104;
+	private static final HdStyle DENSE = HdText.SERRE;
+	/** Le chapitre « Autres gestes » : tout ce qui n'est pas du moment. */
 	private final boolean more;
+	private int gesturesTop;
+	private int toolsTop;
+	private int settingsFrom;
 
 	public MainScreen() {
 		this(false);
 	}
 
-	private MainScreen(boolean more) {
-		super(more ? "Plus d'actions" : "Les Cendres de Valcombe");
+	MainScreen(boolean more) {
+		super("Les Cendres de Valcombe");
 		this.more = more;
 	}
 
 	@Override
-	protected int[] panelSize() {
-		if (more) {
-			return new int[] {380, 62 + rows(flow(others(view()), 3, HdStyle.BOUTON, 380)) * ROW};
-		}
-		// En partie, le cercle prend la droite du panneau : il est plus large.
-		return inGameView() ? new int[] {460, 300} : new int[] {380, 260};
+	protected Chapter chapter() {
+		return more ? Chapter.AUTRES : Chapter.PARTIE;
 	}
 
 	private record Action(String label, Runnable run, boolean urgent) {
 	}
 
-	/** Une action placée : colonne, rangée et nombre de cases. */
-	private record Cell(Action action, int col, int row, int span) {
-	}
-
 	@Override
-	protected void build() {
+	protected void buildPages() {
 		JsonObject v = view();
 		if (more) {
-			place(flow(others(v), 3, HdStyle.BOUTON, pw), 3, HdStyle.BOUTON, py + 28);
-			button(px + pw / 2 - 50, py + ph - 26, 100, "Retour", () -> minecraft.gui.setScreen(new MainScreen()));
+			List<Action> left = others(v);
+			List<Action> right = settings(v);
+			// Rien d'autre à faire en ce moment : les réglages passent à gauche.
+			settingsFrom = left.isEmpty() ? lx : rx;
+			if (!left.isEmpty()) {
+				gestures(left, lx, top + HEADING, bottom - top - HEADING);
+			}
+			gestures(right, settingsFrom, top + HEADING, bottom - top - HEADING);
 			return;
 		}
-		JsonObject role = ClientState.obj(v, "role");
 		List<Action> big = big(v);
-		List<Action> small = tools(v);
-		List<Cell> tools = flow(small, 4, TOOL, pw);
-		int toolsTop = py + ph - 28 - (rows(tools) - 1) * ROW;
-		if (rows(tools) == 1) {
-			// Une seule rangée : elle se centre sous les gestes.
-			int w = tools.stream().mapToInt(Cell::span).sum() == small.size() ? 98 : 0;
-			if (w > 0) {
-				int x = px + (pw - small.size() * w - (small.size() - 1) * 6) / 2;
-				for (Action a : small) {
-					button(x, toolsTop, w, a.label(), a.run()).style(TOOL).tooltip(tooLong(a.label(), TOOL, w) ? a.label() : null);
-					x += w + 6;
-				}
-			} else {
-				place(tools, 4, TOOL, toolsTop);
-			}
-		} else {
-			place(tools, 4, TOOL, toolsTop);
+		int row = Math.max(ROW_MIN, Math.min(ROW_MAX, (bottom - top - CARD_MIN) / Math.max(1, big.size())));
+		gesturesTop = bottom + 2 - row * big.size();
+		gestures(big, lx, gesturesTop, row * big.size());
+		tools(tools(v));
+		if (inGameView()) {
+			placeCircle(v, ClientState.obj(v, "role"));
+		} else if (lobbyRing(v)) {
+			placeLobby(strings(v, "lobby"));
 		}
-		buttonsTop = toolsTop - BIG - 6;
-		int w = (pw - 24 - (big.size() - 1) * 6) / big.size();
-		for (int i = 0; i < big.size(); i++) {
-			Action a = big.get(i);
-			HdButton b = addRenderableWidget(new HdButton(px + 12 + i * (w + 6), buttonsTop, w, BIG, a.label(), a.run()));
-			b.tooltip(tooLong(a.label(), HdStyle.BOUTON, w) ? a.label() : null);
+	}
+
+	/** Une colonne de gestes, dans la hauteur donnée. */
+	private void gestures(List<Action> actions, int x, int y, int room) {
+		int row = Math.max(14, Math.min(ROW_MAX, room / Math.max(1, actions.size())));
+		for (int i = 0; i < actions.size(); i++) {
+			Action a = actions.get(i);
+			String[] look = look(a.label());
+			HdButton b = addRenderableWidget(BookButton.gesture(x, y + i * row, cw, row, look[0], a.label(), look[1], a.run()));
+			if (HdFonts.width(HdStyle.BOUTON, Hd.guiScale(), a.label()) > (cw - row - 10) * Hd.guiScale()) {
+				b.tooltip(a.label());
+			}
 			if (i == 0 && a.urgent()) {
 				b.primary();
 			}
 		}
-		if (inGameView()) {
-			// Carte de rôle : le jeton porte le texte du rôle en infobulle (la colonne est étroite pour le lire en entier).
-			if (role != null) {
-				HdToken card = new HdToken(px + 14 + 16, py + 32 + 16, 32, "", ClientState.str(role, "id"), ClientState.str(role, "team"),
-					true, false, null);
-				card.setMessage(net.minecraft.network.chat.Component.literal(String.valueOf(ClientState.str(role, "name"))));
-				token(card.tooltip(ClientState.str(role, "name") + "\n" + ClientState.str(role, "text")));
+	}
+
+	/** Les outils de ceux qui mènent, en petit au bas de la page de droite. */
+	private void tools(List<Action> tools) {
+		int gap = 4;
+		List<List<Action>> rows = new ArrayList<>();
+		int left = 0;
+		for (Action a : tools) {
+			int w = toolWidth(a);
+			if (rows.isEmpty() || left < w) {
+				rows.add(new ArrayList<>());
+				left = cw;
 			}
-			placeCircle(v, role);
-		} else if (lobbyRing(v)) {
-			placeLobby(strings(v, "lobby"));
+			rows.getLast().add(a);
+			left -= w + gap;
 		}
+		if (rows.size() > 1 && rows.getLast().size() == 1 && rows.get(rows.size() - 2).size() > 1) {
+			// Pas de bouton seul sur la dernière rangée : il partage celle de son voisin du dessus.
+			Action a = rows.get(rows.size() - 2).removeLast();
+			rows.getLast().addFirst(a);
+		}
+		toolsTop = bottom + 2 - rows.size() * 17;
+		for (int r = 0; r < rows.size(); r++) {
+			// Chaque bouton a la largeur de son libellé ; ce qui reste de la rangée se partage.
+			List<Action> row = rows.get(r);
+			int spare = cw - (row.size() - 1) * gap - row.stream().mapToInt(MainScreen::toolWidth).sum();
+			int x = rx;
+			for (Action a : row) {
+				int w = Math.min(cw, toolWidth(a) + Math.max(0, spare) / row.size());
+				link(x, toolsTop + r * 17, w, a.label(), a.run());
+				x += w + gap;
+			}
+		}
+	}
+
+	private static int toolWidth(Action a) {
+		return HdFonts.width(HdStyle.FORT.size(9.5f), Hd.guiScale(), a.label()) / Hd.guiScale() + 12;
+	}
+
+	/** L'emblème et l'explication d'un geste. */
+	private static String[] look(String label) {
+		if (label.startsWith("Parler avec")) {
+			return new String[] {"commere", "On t'invite à l'écart : accepte."};
+		}
+		if (label.startsWith("Voix")) {
+			return new String[] {"e_cloche", "Clique pour changer sa portée."};
+		}
+		return switch (label) {
+			case "» Action en attente" -> new String[] {"e_lune", "Ton pouvoir t'attend."};
+			case "S'inscrire" -> new String[] {"e_plume", "Prends place dans le cercle."};
+			case "Se désinscrire" -> new String[] {"e_plume", "Laisse ta place à un autre."};
+			case "S'entraîner" -> new String[] {"e_epee", "Seul, contre des villageois fictifs."};
+			case "Parties" -> new String[] {"e_couronne", "Rejoins une partie, ou regarde-la."};
+			case "Regarder" -> new String[] {"e_oeil", "Suis la partie depuis les gradins."};
+			case "Quitter les gradins", "Arrêter de regarder" -> new String[] {"e_oeil", "Reviens parmi les joueurs."};
+			case "Veillée" -> new String[] {"e_etoile", "Revis la dernière partie, moment par moment."};
+			case "Lever la main" -> new String[] {"e_main", "Vote pour l'exécution."};
+			case "Baisser la main" -> new String[] {"e_main", "Retire ta voix."};
+			case "Accuser" -> new String[] {"e_epee", "Envoie quelqu'un devant le village."};
+			case "Chuchoter" -> new String[] {"e_serpent", "Un mot à l'oreille d'un seul joueur."};
+			case "Parler en privé" -> new String[] {"commere", "Une conversation à l'écart."};
+			case "Revenir au village" -> new String[] {"commere", "Termine la conversation à l'écart."};
+			case "Annoncer un rôle" -> new String[] {"e_masque", "Dis qui tu es. Vrai ou faux."};
+			case "Demander la parole", "Rendre la parole" -> new String[] {"e_cloche", "La parole tourne au Conseil."};
+			case "Tirer" -> new String[] {"arbaletrier", "Le carreau de l'Arbalétrier. Une seule fois."};
+			case "Rejoindre en voyageur" -> new String[] {"voyageur", "Entre dans la partie en cours."};
+			case "Quitter Valcombe" -> new String[] {"voyageur", "Reprends la route."};
+			case "Mon carnet" -> new String[] {"e_plume", "Tes soupçons et tes indices."};
+			case "Fiches des rôles" -> new String[] {"e_livre", "Le pouvoir de chacun."};
+			case "Relire le jour" -> new String[] {"e_soleil", "Les accusations et les annonces."};
+			case "Chronique" -> new String[] {"e_livre", "Le récit de la dernière partie."};
+			case "Donner la parole…" -> new String[] {"e_coeur", "Rends sa voix à un mort."};
+			case "Écrire au Conteur" -> new String[] {"e_corbeau", "Lui seul te lira."};
+			case "Historique" -> new String[] {"e_livre", "Tes parties passées."};
+			case "Préférences…" -> new String[] {"e_cle", "Taille du texte, couleurs, son."};
+			case "Touches" -> new String[] {"e_ancre", "Les raccourcis du clavier."};
+			default -> new String[] {"e_etoile", null};
+		};
 	}
 
 	/** Au salon, les inscrits forment déjà le cercle ; au-delà de vingt, une liste se lit mieux. */
@@ -128,31 +189,61 @@ public class MainScreen extends HdScreen {
 	}
 
 	private void placeLobby(List<String> names) {
-		int y = py + 26;
-		RingLayout.Result ring = SeatRing.layout(names,
-			SeatRing.spec(px + 14, y, pw - 28, buttonsTop - feedHeight() - 4 - y).tokens(22, 10).aspect(2.6, 1.25));
+		RingLayout.Result ring = SeatRing.layout(names, ringSpec());
 		for (int i = 0; i < names.size(); i++) {
 			RingLayout.Seat seat = ring.seats().get(i);
 			token(new HdToken(seat.cx(), seat.cy(), ring.size(), names.get(i), null, null, true, false, null).seat(seat));
 		}
+		measureCenter(ring);
 	}
 
-	/** Pose une grille d'actions à partir de top. */
-	private void place(List<Cell> cells, int cols, HdStyle style, int top) {
-		int margin = cols == 4 ? 10 : 12;
-		int gap = cols == 4 ? 4 : 6;
-		int cw = (pw - 2 * margin - (cols - 1) * gap) / cols;
-		for (Cell c : cells) {
-			int w = c.span() * cw + (c.span() - 1) * gap;
-			String label = c.action().label();
-			// Un libellé raccourci (« … ») sur le bouton se lit en entier dans son infobulle.
-			button(px + margin + c.col() * (cw + gap), top + c.row() * ROW, w, label, c.action().run()).style(style)
-				.tooltip(tooLong(label, style, w) ? label : null);
+	/** Largeur libre au milieu du cercle, entre les jetons qui bordent le texte du centre, en unités. */
+	private int centerRoom;
+
+	private void measureCenter(RingLayout.Result ring) {
+		double cx = rx + cw / 2.0;
+		double cy = centerY();
+		double half = cw / 2.0;
+		for (RingLayout.Seat s : ring.seats()) {
+			if (Math.abs(s.cy() - cy) < 18 + ring.size() / 2.0) {
+				half = Math.min(half, Math.abs(s.cx() - cx) - ring.size() / 2.0 - 3);
+			}
+		}
+		centerRoom = (int) Math.max(0, 2 * half);
+	}
+
+	private int centerY() {
+		return top + 2 + (feedTop() - 6 - top) / 2;
+	}
+
+	/** Le grand chiffre du centre, son nom et une précision, chacun seulement s'il tient entre les jetons. */
+	private void center(Hd hd, String number, String what, String detail, String shorter) {
+		int cx = hd.px(rx) + hd.px(cw) / 2;
+		int cy = hd.px(centerY());
+		int room = hd.px(centerRoom);
+		HdStyle big = HdStyle.TITRE.size(15);
+		if (hd.width(big, number) > room || hd.width(HdStyle.PETIT, what) > room) {
+			return;
+		}
+		String last = detail != null && hd.width(HdStyle.PETIT, detail) > room ? shorter : detail;
+		if (last != null && hd.width(HdStyle.PETIT, last) > room) {
+			last = null;
+		}
+		hd.textCentered(big, number, cx, cy - hd.u(last == null ? 13 : 18), Hd.WINE);
+		hd.textCentered(HdStyle.PETIT, what, cx, cy + hd.u(last == null ? 3 : -2), Hd.INK_SOFT);
+		if (last != null) {
+			hd.textCentered(HdStyle.PETIT, last, cx, cy + hd.u(8), Hd.BRONZE_INK);
 		}
 	}
 
-	private static boolean tooLong(String label, HdStyle style, int w) {
-		return HdFonts.width(style, Hd.guiScale(), label) > (w - 10) * Hd.guiScale();
+	/** La place du cercle sur la page de droite, au-dessus de la dernière annonce et des outils. */
+	private RingLayout.Spec ringSpec() {
+		int y = top + 2;
+		return SeatRing.spec(rx - 2, y, cw + 4, feedTop() - 4 - y).tokens(24, 10).aspect(1.5, 1.4);
+	}
+
+	private int feedTop() {
+		return toolsTop - 4 - 2 * HdText.pas();
 	}
 
 	private Action open(String label, Supplier<Screen> screen) {
@@ -173,14 +264,13 @@ public class MainScreen extends HdScreen {
 		return all.subList(0, Math.min(BIG_COUNT, all.size()));
 	}
 
-	/** La page « Plus… » : les gestes qui ne sont pas du moment, puis les réglages. */
+	/** « Autres gestes » : ceux qui ne sont pas du moment et qui n'ont ni signet ni bouton ailleurs dans le livre. */
 	private List<Action> others(JsonObject v) {
 		List<Action> all = gestures(v);
 		List<Action> out = new ArrayList<>(all.subList(Math.min(BIG_COUNT, all.size()), all.size()));
-		List<String> here = new ArrayList<>();
+		List<String> here = new ArrayList<>(List.of("Mon carnet", "Fiches des rôles", "Relire le jour", "Chronique"));
 		tools(v).forEach(a -> here.add(a.label()));
 		out.removeIf(a -> here.contains(a.label()));
-		out.addAll(settings(v));
 		return out;
 	}
 
@@ -287,11 +377,9 @@ public class MainScreen extends HdScreen {
 		}
 	}
 
-	/** La petite rangée d'outils, toujours au même endroit : ce qui n'y est pas déjà en grand au-dessus. */
+	/** Les outils du moment, en bas de la page de droite : ce qui n'est pas déjà en grand à gauche. */
 	private List<Action> tools(JsonObject v) {
 		List<Action> out = new ArrayList<>();
-		out.add(open("Mon carnet", NotebookScreen::new));
-		out.add(open("Fiches des rôles", SheetsScreen::new));
 		if (ClientState.bool(v, "leader")) {
 			out.add(open("Panneau du Conteur", StorytellerScreen::new));
 		} else if (ClientState.obj(v, "role") != null && ClientState.bool(v, "hasStoryteller") && !ClientState.bool(v, "isStoryteller")) {
@@ -315,7 +403,6 @@ public class MainScreen extends HdScreen {
 		List<String> shown = new ArrayList<>();
 		big(v).forEach(a -> shown.add(a.label()));
 		out.removeIf(a -> shown.contains(a.label()));
-		out.add(open("Plus…", () -> new MainScreen(true)));
 		return out;
 	}
 
@@ -344,39 +431,8 @@ public class MainScreen extends HdScreen {
 	}
 
 	/**
-	 * Range les actions dans une grille de cols colonnes, dans l'ordre : une action dont le libellé ne tient pas dans
-	 * une case en prend deux (elle passe à la rangée suivante s'il ne reste qu'une case).
-	 */
-	private static List<Cell> flow(List<Action> actions, int cols, HdStyle style, int panel) {
-		int margin = cols == 4 ? 10 : 12;
-		int gap = cols == 4 ? 4 : 6;
-		int cw = (panel - 2 * margin - (cols - 1) * gap) / cols;
-		List<Cell> out = new ArrayList<>();
-		int col = 0;
-		int row = 0;
-		for (Action a : actions) {
-			int span = tooLong(a.label(), style, cw) ? 2 : 1;
-			if (col + span > cols) {
-				col = 0;
-				row++;
-			}
-			out.add(new Cell(a, col, row, span));
-			col += span;
-			if (col >= cols) {
-				col = 0;
-				row++;
-			}
-		}
-		return out;
-	}
-
-	private static int rows(List<Cell> cells) {
-		return cells.isEmpty() ? 1 : cells.getLast().row() + 1;
-	}
-
-	/**
-	 * Cercle des joueurs (jetons fermés : on ne voit pas les rôles des autres, sauf le sien), à droite de la colonne
-	 * de gauche, entre le bandeau du titre et les actions.
+	 * Cercle des joueurs (jetons fermés : on ne voit pas les rôles des autres, sauf le sien), sur la page de
+	 * droite.
 	 */
 	private void placeCircle(JsonObject v, JsonObject role) {
 		List<JsonObject> seats = objects(v, "seats");
@@ -389,10 +445,8 @@ public class MainScreen extends HdScreen {
 			names.add(name == null ? "" : name);
 		}
 		int me = ClientState.num(v, "mySeat", -1);
-		int x = px + 14 + LEFT_W + 10;
-		int y = py + 12;
-		RingLayout.Result ring = SeatRing.layout(names,
-			SeatRing.spec(x, y, px + pw - 10 - x, buttonsTop - 4 - y).tokens(22, 10).aspect(2.6, 1.25));
+		RingLayout.Result ring = SeatRing.layout(names, ringSpec());
+		measureCenter(ring);
 		for (int i = 0; i < seats.size(); i++) {
 			JsonObject s = seats.get(i);
 			RingLayout.Seat seat = ring.seats().get(i);
@@ -410,103 +464,155 @@ public class MainScreen extends HdScreen {
 		return !ClientState.phase().equals("LOBBY");
 	}
 
-	/** Lignes de journal affichées au salon : une seule si la fenêtre est basse. */
-	private int feedLines() {
-		return ph < 230 ? 1 : 2;
-	}
-
-	private int feedHeight() {
-		return feedLines() * HdText.pas() + 4;
-	}
-
 	@Override
 	protected void drawHd(Hd hd) {
+		JsonObject v = view();
 		if (more) {
+			if (settingsFrom != lx) {
+				heading(hd, "Autres gestes", lx);
+			}
+			heading(hd, "Réglages", settingsFrom);
+			if (settingsFrom == lx) {
+				Role r = roleOfTheMoment();
+				int h = Math.min(150, bottom - top - 40);
+				portrait(hd, r, hd.px(rx) + hd.px(cw) / 2 - hd.px(h) * 2 / 5, hd.px(top + 4), hd.px(h) * 4 / 5, hd.px(h));
+				hd.textCentered(HdStyle.SECTION, r.displayName, hd.px(rx) + hd.px(cw) / 2, hd.px(top + 8 + h), Hd.WINE);
+			}
 			return;
 		}
-		JsonObject v = view();
-		String phase = ClientState.phase();
-		boolean night = phase.equals("NIGHT");
-		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.pas());
-		// Phase : lune ou soleil, puis son nom, en intertitre.
-		hd.image(Theme.tex(night ? "moon" : "sun"), hd.px(px + 12), hd.px(py + 11), hd.u(13), hd.u(13), -1);
-		hd.textMiddle(HdStyle.SECTION, hd.ellipsize(HdStyle.SECTION, phaseLabel(), hd.px(LEFT_W - 18)), hd.px(px + 29), hd.px(py + 11),
-			hd.u(13), Hd.WINE);
-		if (inGameView()) {
-			drawGameColumn(hd, v, dense, pitch);
+		boolean game = inGameView();
+		// En-tête : lune ou soleil et le nom de la phase, au-dessus d'un filet.
+		boolean night = ClientState.phase().equals("NIGHT");
+		String title = game ? phaseLabel() : "Le salon";
+		HdStyle st = HdStyle.TITRE.size(12);
+		int tw = Math.min(hd.px(cw - 20), hd.width(st, title));
+		int x = hd.px(lx) + (hd.px(cw) - tw - hd.u(17)) / 2;
+		hd.image(Theme.tex(night ? "moon" : "sun"), x, hd.px(top - 1), hd.u(14), hd.u(14), -1);
+		hd.textMiddle(st, hd.ellipsize(st, title, tw), x + hd.u(17), hd.px(top - 1), hd.u(14), Hd.WINE);
+		hd.separator(hd.px(lx + 10), hd.px(top + 18), hd.px(cw - 20));
+		if (game) {
+			drawRole(hd, v);
+			drawCenter(hd, v);
 		} else {
-			drawLobby(hd, v, dense);
+			drawLobby(hd, v);
 		}
+		drawFeed(hd, strings(v, "feed"));
 	}
 
-	/** En partie : carte de rôle, texte du rôle s'il a la place, puis la dernière annonce, dans la colonne de gauche. */
-	private void drawGameColumn(Hd hd, JsonObject v, HdStyle dense, int pitch) {
+	/** Portrait à gauche, nom, camp et pouvoir à droite. */
+	private void drawRole(Hd hd, JsonObject v) {
+		int y = top + 22;
+		int room = gesturesTop - 3 - y;
 		JsonObject role = ClientState.obj(v, "role");
-		int x = px + 14;
-		int y = py + 32;
-		int bottom = buttonsTop - 4;
-		// La dernière annonce, en bas de la colonne : deux lignes, trois si la place le permet.
-		List<String> feed = strings(v, "feed");
-		int feedLines = feed.isEmpty() ? 0 : bottom - y > 120 ? 3 : 2;
-		int feedTop = bottom - feedLines * HdText.pas();
-		if (!feed.isEmpty()) {
-			HdText.paragraph(hd, dense, feed.get(feed.size() - 1), hd.px(x), hd.px(feedTop), hd.px(LEFT_W), Hd.INK_SOFT, pitch,
-				feedLines * pitch);
-		}
-		if (role != null) {
-			// Le jeton (avec le texte du rôle en infobulle) est un widget ; ici, le nom et le camp à sa droite.
-			int tx = x + 38;
-			int nameW = LEFT_W - 38;
-			hd.text(HdStyle.FORT, hd.ellipsize(HdStyle.FORT, ClientState.str(role, "name"), hd.px(nameW)), hd.px(tx), hd.px(y + 3), Hd.INK);
-			boolean evil = "EVIL".equals(ClientState.str(role, "team"));
-			hd.text(dense, evil ? "Camp du mal" : "Camp du bien", hd.px(tx), hd.px(y + 18), evil ? Theme.EVIL : Theme.GOOD);
-			// Le texte du rôle, s'il tient sur deux lignes au moins entre la carte et l'annonce (sinon : infobulle du jeton).
-			int textTop = y + 38;
-			int room = feedTop - 4 - textTop;
-			if (room >= 2 * HdText.pas()) {
-				HdText.paragraph(hd, dense, ClientState.str(role, "text"), hd.px(x), hd.px(textTop), hd.px(LEFT_W), Hd.INK, pitch,
-					hd.px(room));
-			}
-		} else {
-			hd.paragraph(HdStyle.FORT, "Tu observes la partie.", hd.px(x), hd.px(y - 2), hd.px(LEFT_W), Hd.INK);
+		if (role == null) {
 			String st = ClientState.str(v, "storyteller");
-			HdText.line(hd, dense, "Conteur : " + (st == null ? "automatique" : st), hd.px(x), hd.px(y + 14), hd.px(LEFT_W), Hd.INK_SOFT);
+			card(hd, roleOfTheMoment(), "Tu observes la partie", "Conteur : " + (st == null ? "automatique" : st), Hd.INK_SOFT,
+				"Suis le cercle, les accusations et les votes. Les morts et les spectateurs voient tout, et n'en disent rien.", y, room);
+			return;
+		}
+		boolean evil = "EVIL".equals(ClientState.str(role, "team"));
+		card(hd, NotebookScreen.roleOf(ClientState.str(role, "id")), ClientState.str(role, "name"), evil ? "Camp du mal" : "Camp du bien",
+			evil ? Theme.EVIL : Theme.GOOD, ClientState.str(role, "text"), y, room);
+	}
+
+	/** Une carte : portrait, nom, sous-titre, texte qui coule à côté du portrait. */
+	private void card(Hd hd, Role role, String name, String sub, int subColor, String text, int y, int room) {
+		int h = Math.min(120, room);
+		int w = Math.min(h * 4 / 5, cw * 2 / 5);
+		h = w * 5 / 4;
+		portrait(hd, role, hd.px(lx) - hd.u(3), hd.px(y) + (hd.px(room) - hd.px(h)) / 2, hd.px(w), hd.px(h));
+		int tx = lx + w + 2;
+		int tw = cw - w - 2;
+		HdStyle strong = HdStyle.FORT.size(12);
+		int lines = HdText.lines(hd, DENSE, text, hd.px(tw));
+		int pitch = HdText.pas();
+		int max = Math.max(1, (room - 28) / pitch);
+		int ty = y + Math.max(0, (room - 28 - Math.min(lines, max) * pitch) / 2);
+		hd.text(strong, hd.ellipsize(strong, name, hd.px(tw)), hd.px(tx), hd.px(ty), Hd.INK);
+		HdText.line(hd, DENSE, sub, hd.px(tx), hd.px(ty + 13), hd.px(tw), subColor);
+		HdText.paragraph(hd, DENSE, text, hd.px(tx), hd.px(ty + 26), hd.px(tw), Hd.INK, hd.u(pitch), hd.px(max * pitch));
+		if (role != null && lines > max && hd.hovered(hd.px(lx), hd.px(y), hd.px(cw), hd.px(room))) {
+			// Le pouvoir ne tient pas en entier : il se lit au survol de la carte.
+			overflow = text;
 		}
 	}
 
-	/** Au salon : les inscrits, le Conteur, puis le journal au-dessus des actions. */
-	private void drawLobby(Hd hd, JsonObject v, HdStyle dense) {
-		int x = px + 14;
-		int y = py + 32;
-		List<String> lobby = strings(v, "lobby");
-		if (lobby.isEmpty()) {
-			hd.paragraph(HdStyle.FORT, "Personne n'est encore inscrit. Prends la première place du cercle.", hd.px(x), hd.px(y + 14),
-				hd.px(pw - 28), Hd.INK);
-		} else if (!lobbyRing(v)) {
-			hd.text(HdStyle.FORT, lobby.size() + " inscrits", hd.px(x), hd.px(y - 2), Hd.INK);
+	private String overflow;
+
+	@Override
+	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		overflow = null;
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (overflow != null) {
+			g.nextStratum();
+			try (Hd hd = Hd.begin(g)) {
+				hd.tooltip(overflow, hd.mouseX(), hd.mouseY());
+			}
 		}
-		HdStyle names = HdStyle.TEXTE.size(9.5f);
-		// Les inscrits en colonnes de six, autant de colonnes que la largeur en laisse ; le dernier dit combien il en reste.
-		int rows = 6;
-		int colW = 86;
-		int cols = Math.max(1, (pw - 28) / colW);
-		int capacity = rows * cols;
-		for (int i = 0; !lobbyRing(v) && i < Math.min(lobby.size(), capacity); i++) {
-			boolean last = i == capacity - 1 && lobby.size() > capacity;
-			String text = last ? "et " + (lobby.size() - capacity + 1) + " autres" : lobby.get(i);
-			int lx = hd.px(x + 4 + (i / rows) * colW);
-			int ly = hd.px(y + 12 + (i % rows) * 10);
-			HdGlyphs.text(hd, names, "• " + hd.ellipsize(names, text, hd.u(colW - 10)), lx, ly, last ? Hd.INK_SOFT : Hd.WINE);
+	}
+
+	/** Au milieu du cercle : combien de vivants, et combien de voix pour une exécution. */
+	private void drawCenter(Hd hd, JsonObject v) {
+		List<JsonObject> seats = objects(v, "seats");
+		if (seats.isEmpty()) {
+			return;
+		}
+		long alive = seats.stream().filter(s -> ClientState.bool(s, "alive")).count();
+		int need = ClientState.num(ClientState.obj(v, "today"), "threshold", 0);
+		center(hd, alive + " / " + seats.size(), alive > 1 ? "vivants" : "vivant", need > 0 ? "exécution à " + need + " voix" : null,
+			"seuil : " + need);
+	}
+
+	/** La dernière annonce, sous le cercle. */
+	private void drawFeed(Hd hd, List<String> feed) {
+		if (feed.isEmpty()) {
+			return;
+		}
+		List<String> lines = hd.wrap(DENSE, feed.getLast(), hd.px(cw));
+		int y = hd.px(feedTop());
+		for (int i = 0; i < Math.min(2, lines.size()); i++) {
+			String line = i == 1 && lines.size() > 2 ? hd.ellipsize(DENSE, lines.get(i) + "…", hd.px(cw)) : lines.get(i);
+			hd.textCentered(DENSE, line, hd.px(rx) + hd.px(cw) / 2, y + i * hd.u(HdText.pas()), Hd.INK_SOFT);
+		}
+	}
+
+	/** Un rôle à découvrir, qui change toutes les quinze secondes. */
+	private static Role roleOfTheMoment() {
+		List<Role> all = Role.all().stream().filter(r -> !r.slot).toList();
+		return all.get((int) (System.currentTimeMillis() / 15000 % all.size()));
+	}
+
+	/** Au salon : un rôle à découvrir à gauche ; à droite, le cercle des inscrits (ou leur liste au-delà de vingt). */
+	private void drawLobby(Hd hd, JsonObject v) {
+		Role r = roleOfTheMoment();
+		int y = top + 22;
+		card(hd, r, r.displayName, r.type.displayName + ", " + Team.of(r).displayName, r.evil() ? Theme.EVIL : Theme.GOOD,
+			r.text, y, gesturesTop - 3 - y);
+		List<String> lobby = strings(v, "lobby");
+		int cx = hd.px(rx) + hd.px(cw) / 2;
+		if (lobby.isEmpty()) {
+			int d = hd.u(44);
+			HdTokenArt.draw(hd, cx - d / 2, hd.px(top + 24), d, null, null, true, false, false);
+			hd.textCentered(HdStyle.SECTION, "Le cercle est vide", cx, hd.px(top + 76), Hd.WINE);
+			hd.textCentered(DENSE, "Prends la première place.", cx, hd.px(top + 90), Hd.INK_SOFT);
+			return;
 		}
 		String st = ClientState.str(v, "storyteller");
-		// Sur la ligne du haut : le journal, qui remonte quand les actions prennent quatre rangées, ne le recouvre pas.
-		hd.textRight(dense, "Conteur : " + (st == null ? "automatique" : st), hd.px(px + pw - 14), hd.px(py + 13), Hd.INK_SOFT);
-		List<String> feed = strings(v, "feed");
-		int fy = buttonsTop - feedHeight();
-		for (int i = Math.max(0, feed.size() - feedLines()); i < feed.size(); i++) {
-			HdText.line(hd, dense, feed.get(i), hd.px(px + 14), hd.px(fy), hd.px(pw - 30), Hd.INK_SOFT);
-			fy += HdText.pas();
+		String teller = "Conteur : " + (st == null ? "automatique" : st);
+		if (lobbyRing(v)) {
+			center(hd, String.valueOf(lobby.size()), lobby.size() > 1 ? "inscrits" : "inscrit", teller, st);
+			return;
+		}
+		int ly = heading(hd, lobby.size() + " inscrits", rx);
+		HdStyle names = HdStyle.TEXTE.size(9.5f);
+		int cols = 2;
+		int rows = Math.max(1, (feedTop() - 4 - ly) / 11);
+		int capacity = rows * cols;
+		for (int i = 0; i < Math.min(lobby.size(), capacity); i++) {
+			boolean last = i == capacity - 1 && lobby.size() > capacity;
+			String text = last ? "et " + (lobby.size() - capacity + 1) + " autres" : lobby.get(i);
+			HdText.line(hd, names, "• " + text, hd.px(rx + (i / rows) * (cw / cols)), hd.px(ly + (i % rows) * 11), hd.px(cw / cols - 4),
+				last ? Hd.INK_SOFT : Hd.INK);
 		}
 	}
 }

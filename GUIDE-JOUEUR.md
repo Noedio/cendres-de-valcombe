@@ -62,7 +62,7 @@ Il y a toujours **un seul Diablotin** ; les autres « Démons » sont des Sbires
 
 | Touche ou objet | À quoi ça sert |
 | --- | --- |
-| **J** | Le menu de Valcombe : les gestes du moment en grand (s'inscrire, chuchoter, accuser, lever la main…), le carnet et les fiches dessous, le reste dans « Plus… » |
+| **J** | Le livre de Valcombe, avec un signet par chapitre. **La partie** : votre rôle, les gestes du moment (s'inscrire, chuchoter, accuser, lever la main…) et le cercle. **Mon carnet** : cliquez un joueur pour ouvrir sa fiche (confiance, rôle prêté, note) ; vos indices sont en face. **Les rôles** : le portrait et le pouvoir de chacun. **Le récit** : ce qui s'est dit, puis la chronique. **Autres gestes** : le reste et les réglages. Page précédente et Page suivante passent d'un signet à l'autre |
 | **Clic droit sur un joueur** | De jour : l'accuser, lui chuchoter, lui parler en privé ou le noter dans votre carnet |
 | **K** | Revoir sa carte de rôle |
 | **H** | Lever ou baisser la main pendant un vote |
@@ -140,11 +140,11 @@ Quand un camp gagne, chaque jeton se retourne et la veillée révèle les rôles
 - **Chuchoter** (menu J) : le village voit à qui vous chuchotez, pas ce que vous dites.
 - **Parler en privé** : invitez un joueur, puis vous êtes seuls au vocal.
 - **Les maisons et les recoins** entre les maisons sont des salles privées. Dans un recoin, votre nom ne se voit pas depuis la place.
-- **Pendant le Conseil**, tout le village s'entend ; les morts se taisent sauf si un vivant leur donne la parole (menu J › Plus… › Donner la parole…).
+- **Pendant le Conseil**, tout le village s'entend ; les morts se taisent sauf si un vivant leur donne la parole (menu J › Autres gestes › Donner la parole…).
 
 ## 8. Les 26 rôles de la table
 
-Chaque ligne donne le nom de la feuille, le nom dans le jeu et ce que fait le rôle en jeu. Le texte exact est aussi sur votre carte (touche K) et dans les fiches (menu J › Fiches des rôles).
+Chaque ligne donne le nom de la feuille, le nom dans le jeu et ce que fait le rôle en jeu. Le texte exact est aussi sur votre carte (touche K) et dans les fiches (menu J › Les rôles).
 
 ### Villageois (Citadins)
 
@@ -160,7 +160,7 @@ Chaque ligne donne le nom de la feuille, le nom dans le jeu et ce que fait le r�
 | Prêtre | Le Chapelain | Chaque nuit sauf la première, protège un autre joueur du Diablotin. |
 | Gardien des corbeaux | Le Fauconnier | S'il meurt la nuit, il désigne un joueur et apprend son rôle. |
 | Vierge | La Pèlerine | La première fois qu'elle est accusée par un Villageois, celui-ci est exécuté sur-le-champ et le Conseil s'arrête. |
-| Pourfendeur | L'Arbalétrier | Une fois par partie, de jour, désigne un joueur en public (menu J › Tirer, ou Plus… › Tirer) : si c'est le Diablotin, il meurt. |
+| Pourfendeur | L'Arbalétrier | Une fois par partie, de jour, désigne un joueur en public (menu J › Tirer, ou Autres gestes › Tirer) : si c'est le Diablotin, il meurt. |
 | Soldat | Le Templier | Le Diablotin ne peut pas le tuer. |
 | Maire | Le Châtelain | S'il meurt la nuit, un autre peut mourir à sa place. À 3 vivants, un jour sans exécution fait gagner le village. |
 | Fleuriste | La Fleuriste | Chaque nuit sauf la première : au moins un « Démon » (Sbire ou Diablotin) a-t-il levé la main au dernier Conseil ? |
