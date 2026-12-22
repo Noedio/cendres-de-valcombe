@@ -16,9 +16,12 @@ C = dict(
     acier='a9b2bd', acier_f='707a88', or_='f0b93a', noir='17141c', blanc='ece7da', rouge='b5222b', rouge_f='6f1420', peau='dca27c', peau_f='b97a59',
     bleu='2c3f9e', bleu_f='1d2a70', etoile='ffd95a', violet='54307a', violet_f='361d54', lilas='9a5bc4', vert='5e9a2f', vert_f='3f6d22', peau_v='86a94c', peau_vf='5f8035',
     gris='b9b7b4', os='e2d8bd', os_f='b7a785', chair='8f867b', suie='2b2530', braise='ff6a1e', braise_c='ffd23c', corne='9c2a24', corne_f='3b1518',
-    bois='7b5230', cuir='6a4329', oeil='f4f4f0', iris='3a6fb0', jaune='e8c94a', serpent='4fc23a')
+    bois='7b5230', cuir='6a4329', oeil='f4f4f0', iris='3a6fb0', jaune='e8c94a', serpent='4fc23a',
+    pale='f0d6c4', pale_f='d9ab97', joue='e0907a', levre='c2514a', roux='c4622a', rousse='b23a1e', blond='e3b955', brun='6b4426', brun_f='3d2a20', creme='e6d9b4', creme_f='cdb98a', rouille='a04a2a', cuir_f='46301f',
+    sarcelle='2b7d7c', moutarde='c9922e', azur='4d8fd1', azur_f='2f609e', encre='2a2933', papier='e9dcb2', sable='b89a6a', bure='7d5532', bure_g='6b5d4c', corde='c7a66a', vert_b='2f7a3d', parme='a58bd0', rose_v='e0568a',
+    prune='6a2a44', prune_r='8c2436', osier='a9763a', paille='e6c768', orange='c8662a', kaki='6f6b3c', turquoise='35b0ae', nuit='34304a', iris_b='3464b8', verre='bfe6ea', braise_r='ff2a1e')
 RGB = {k: np.array([int(v[i:i+2], 16) for i in (0, 2, 4)], float) for k, v in C.items()}
-FIXES = {'noir', 'braise', 'braise_c', 'oeil', 'iris', 'etoile'}         # sans grain : yeux, fentes, étoiles
+FIXES = {'noir', 'braise', 'braise_c', 'oeil', 'iris', 'etoile', 'braise_r'}         # sans grain : yeux, fentes, étoiles
 
 def ton(c, n):
     """n = -2…2. Sombre vers le bleu, clair vers le jaune, comme les textures de Minecraft."""
@@ -261,7 +264,315 @@ def astrologue(k):
     s.boite(-1, 2, 4, 7, -4, -1, 'bleu', 1); s[0, 1, -3] = ('or_', 0); s.boite(0, 1, 0, 2, -3, -2, 'or_')
     return dict(tete=(t, 0), droite=(s, 0), gauche=(b, 0))
 
-ROLES = {f.__name__: f for f in (templier, sorciere, goule, astrologue)}
+# ---------------------------------------------------------------------------
+# Morceaux communs : visages, vêtements, coiffures, objets
+# ---------------------------------------------------------------------------
+def visage(k, ch, so=None, iris='iris', barbe=None, mous=None, bouche='peau_f', femme=False, ferme=False, peau='peau', chauve=False):
+    """Cheveux, sourcils, yeux, nez, bouche. Yeux à la cinquième ligne, comme le joueur ordinaire."""
+    so = so or ch; k.habille('tete', ch, plis=2)
+    if chauve: k.pan('tete', 'haut', peau, ombre=0)
+    k.pan('tete', 'avant', peau, ombre=.5); k.pan('tete', 'bas', peau+'_f' if peau+'_f' in RGB else peau)
+    L = [list('........' if chauve else 'cccccccc'), list('........' if chauve else 'cccccccc' if femme else 'cc.cc.cc'), list('c......c'), list('css..ssc') if not femme else list('c.s..s.c'), list('cwi..iwc'), list('c..nn..c'), list('...bb...'), list('........')]
+    if femme: L[5][1] = L[5][6] = 'j'; [L[i].__setitem__(j, 'c') for i in (5, 6) for j in (0, 7)]
+    if ferme: L[4] = list('cff..ffc')
+    if mous: L[6] = list('.mmmmmm.'); L[5][2] = L[5][5] = '.'
+    if barbe: L[6] = list('BBmbbmBB') if mous else list('BBBbbBBB'); L[7] = list('BBBBBBBB'); L[5][0] = L[5][7] = 'B'
+    k.dessin('tete', 'avant', [''.join(q) for q in L], {'c': ch, 's': (so, -1), 'w': 'oeil', 'i': iris, 'n': (peau, -1), 'b': bouche, 'm': (mous or ch, .5), 'B': barbe or ch, 'f': ('peau_f', -1.5), 'j': 'joue'})
+
+def mains(k, c='peau', y=10):
+    for m in ('bd', 'bg'): k.habille(m, c, y)
+def robe(k, c, plis=3, manches=None):
+    k.habille('corps', c, plis=plis)
+    for m in ('bd', 'bg'): k.habille(m, manches or c, plis=plis)
+    for m in ('jd', 'jg'): k.habille(m, c, plis=plis)
+    mains(k)
+def jambes(k, c, bottes=None, y=6, plis=0):
+    for m in ('jd', 'jg'):
+        k.habille(m, c, plis=plis)
+        if bottes: k.habille(m, bottes, y); k.habille(m, bottes, y, y+2, True, ombre=0); k.bandeau(m, bottes, 11, n=-2)
+def jupe(k, c, y=6, plis=3):
+    for m in ('jd', 'jg'): k.habille(m, c, 0, y, True, plis=plis)
+def ceinture(k, c, y=8, boucle='or_'):
+    k.bandeau('corps', c, y)
+    if boucle: k.dessin('corps', 'avant', ['...gg...'], {'g': boucle}, y)
+def poignets(k, c, y0=8, y1=10):
+    for m in ('bd', 'bg'): k.habille(m, c, y0, y1, True, ombre=0)
+def col(k, c, h=3, dents=True):
+    """Une pèlerine sur les épaules, au bord découpé."""
+    for m in ('corps', 'bd', 'bg'):
+        q = h if m == 'corps' else max(1, h-1); k.habille(m, c, 0, q, True, ombre=.4)
+        if dents:
+            for f in TOUR: z = k.zone(m, f, True); [k.met(z, q, j, c, -1) for j in range(z.shape[1]) if j % 3 != 1]
+def cape(k, c, doublure=None, devant=1):
+    k.pan('corps', 'arriere', c, sur=True, plis=3)
+    for f in ('droite', 'gauche'): k.pan('corps', f, c, sur=True)
+    z = k.zone('corps', 'avant', True)
+    for i in range(12):
+        for j in range(devant): k.met(z, i, j, doublure or c, -.05*i); k.met(z, i, 7-j, doublure or c, -.05*i)
+    for m in ('jd', 'jg'):
+        k.pan(m, 'arriere', c, 0, 11, True, plis=3); k.pan(m, 'droite' if m == 'jd' else 'gauche', c, 0, 11, True)
+        z = k.zone(m, 'avant', True)
+        for i in range(11): k.met(z, i, 0 if m == 'jd' else 3, doublure or c, -.8-.05*i)
+def tablier(k, c, y=4, bas=9, l=1):
+    k.dessin('corps', 'avant', ['.'*l+'a'*(8-2*l)+'.'*l]*(12-y), {'a': c}, y, True)
+    for m in ('jd', 'jg'): k.dessin(m, 'avant', [('.'*l+'a'*(4-l)) if m == 'jd' else ('a'*(4-l)+'.'*l)]*bas, {'a': (c, -.5)}, 0, True)
+
+def chapeau(c, ruban, r=7, h=4, y=7, boucle=None):
+    t = Cubes().boite(-r, r, y, y+1, -r+1, r-1, c, -1).boite(-r+1, r-1, y, y+1, -r, r, c, -1).boite(-4, 4, y, y+1, -4, 4, None)
+    t.boite(-5, 5, y+1, y+2, -5, 5, ruban).boite(-5, 5, y+2, y+h-1, -5, 5, c).boite(-4, 4, y+h-1, y+h, -4, 4, c, .5)
+    if boucle: t.boite(-1, 1, y+1, y+2, -6, -5, boucle)
+    return t
+def plume(t, c, x, y, z=1, h=5):
+    for i in range(h): t.boite(x if x > 0 else x-1, x+1 if x > 0 else x, y+i, y+i+1, z+i//2, z+2+i//2, c, (i % 2)-.3)
+def capuche(c, bas=-1, fond=None):
+    t = Cubes().boite(-5, 5, bas, 9, -5, 5, c, creux=True).boite(-4, 4, 0, 7, -5, -4, None).boite(-4, 4, bas, 0, -4, 4, None); t.boite(-3, 3, 9, 10, -4, 4, c, .5); t.boite(-3, 3, 1, 7, 5, 6, c, -.5)
+    [t.__setitem__(q, (c, -1)) for q in ((-4, 6, -5), (3, 6, -5), (-4, 0, -5), (3, 0, -5))]; return t
+def longs(t, c, bas=-4, z=-2, haut=8):
+    for a in ((4, 5), (-5, -4)): t.boite(*a, bas+1, haut, z, 4, c)
+    return t.boite(-4, 4, bas, haut, 4, 5, c, -.7)
+def meches(t, c, h=9):
+    """Un casque de cheveux d'un pixel d'épaisseur, frange comprise."""
+    t.boite(-4, 4, 8, h, -4, 4, c, .5).boite(-4, 4, 6, 8, -5, -4, c); [t.pop((x, 6, -5)) for x in (-2, 1)]; return t
+def barbiche(t, c, l=3, large=4):
+    t.boite(-large, large, 0, 2, -5, -4, c)
+    for i in range(l): w = max(1, large-1-i); t.boite(-w, w, -i-1, -i, -5, -3, c, -.3*i)
+    return t
+def nez(t, c='peau', n=-.5): return t.boite(-1, 1, 2, 4, -5, -4, c, n)
+def baton(c='bois', bas=-10, haut=12, z=-3): return Cubes().boite(0, 1, bas, haut, z, z+1, c)
+def panier(dedans):
+    s = Cubes().boite(-3, 3, -8, -4, -4, 2, 'osier', creux=False).boite(-2, 2, -7, -4, -3, 1, None); s.boite(-3, 3, -5, -4, -4, 2, 'osier', 1).boite(-2, 2, -5, -4, -3, 1, None)
+    for i, x in enumerate(range(-2, 2)):
+        for j, z in enumerate(range(-3, 1)): s[x, -4 if (i+j) % 3 == 0 else -5, z] = (dedans[(i+2*j) % len(dedans)], 0)
+    for y in range(-4, 0): s[-3, y, -1] = s[2, y, -1] = ('osier', -1)
+    return s.boite(-2, 2, -1, 0, -1, 0, 'osier', -1)
+def livre(c, orne='or_'): return Cubes().boite(-3, 3, -4, 4, -3, -2, c).boite(-2, 3, -3, 3, -4, -3, 'papier').boite(-3, 3, -4, 4, -5, -4, c, .5).boite(-1, 1, -1, 2, -6, -5, orne)
+def ecrit(l, h, z=-4):
+    """Un papier couvert de lignes d'écriture."""
+    s = Cubes().boite(-(l//2), l-l//2, -h//2, h-h//2, z, z+1, 'papier')
+    for y in range(-h//2+2, h-h//2-1, 2):
+        for x in range(-(l//2)+1, l-l//2-1-(y % 3 == 0)): s[x, y, z] = ('cuir', 0)
+    return s
+def rouleau(): return ecrit(6, 10).boite(-4, 4, 4, 6, -5, -3, 'papier', 1).boite(-4, 4, -6, -4, -5, -3, 'papier', -1).boite(-5, -4, 4, 6, -5, -3, 'or_').boite(4, 5, 4, 6, -5, -3, 'or_').boite(-5, -4, -6, -4, -5, -3, 'or_').boite(4, 5, -6, -4, -5, -3, 'or_')
+def cloche(y=0, r=3, z=-3):
+    """Une cloche dont le haut est à la hauteur y."""
+    return Cubes().boite(-1, 1, y-1, y, z-1, z+1, 'or_', 1).boite(-r+1, r-1, y-4, y-1, z-r+1, z+r-1, 'or_').boite(-r, r, y-6, y-4, z-r, z+r, 'or_', -.5).boite(-1, 1, y-7, y-6, z-1, z+1, 'cuir', -1)
+def fiole(c):
+    return Cubes().boite(-2, 2, 1, 4, -5, -1, c).boite(-1, 1, 4, 5, -4, -2, c, 1).boite(-1, 1, 5, 7, -4, -2, 'verre').boite(-1, 1, 7, 8, -4, -2, 'cuir').boite(-1, 0, 3, 4, -6, -5, 'verre', 1)
+def plume_main(c): return Cubes().boite(0, 1, -2, 2, -3, -2, 'os').boite(0, 1, 2, 9, -3, -2, c).boite(0, 1, 3, 8, -4, -3, c, .5).boite(0, 1, 4, 10, -2, -1, c, -.5)
+def dit(**p): return {n: q if isinstance(q, tuple) else (q, 0) for n, q in p.items()}
+
+# ---------------------------------------------------------------------------
+# Citadins
+# ---------------------------------------------------------------------------
+def aubergiste(k):
+    visage(k, 'roux', mous='roux', chauve=True); robe(k, 'creme', 0); jambes(k, 'cuir', 'cuir_f', 8)
+    k.habille('corps', 'rouille', sur=True); z = k.zone('corps', 'avant', True); z[:, 2:6] = 0
+    tablier(k, 'creme_f', 5, 9, 0); k.bandeau('corps', 'cuir', 8, True); mains(k, y=7); poignets(k, 'creme', 5, 7)
+    t = Cubes(); [t.boite(*a, 3, 7, -3, 4, 'roux') for a in ((4, 5), (-5, -4))]; t.boite(-4, 4, 2, 7, 4, 5, 'roux', -.5); nez(t).boite(-3, 3, 1, 2, -5, -4, 'roux', .5).boite(-4, -2, 0, 1, -5, -4, 'roux').boite(2, 4, 0, 1, -5, -4, 'roux')
+    c = Cubes().boite(-2, 2, -2, 4, -6, -2, 'bois', .5).boite(-2, 2, -1, 0, -6, -2, 'acier_f').boite(-2, 2, 2, 3, -6, -2, 'acier_f').boite(-2, 2, 4, 5, -6, -2, 'blanc', 1).boite(-1, 2, 5, 6, -5, -3, 'blanc', 1).boite(-3, -2, 3, 4, -5, -3, 'blanc', 1).boite(2, 3, -1, 3, -4, -3, 'bois').boite(-1, 1, 0, 2, -2, -1, 'bois')
+    return dit(tete=t, droite=c, gauche=Cubes().boite(-1, 2, -8, 1, -3, -2, 'blanc').boite(-1, 2, -7, -6, -3, -2, 'rouille').boite(-1, 2, 0, 1, -3, 1, 'blanc'))
+def commere(k):
+    visage(k, 'gris', 'cuir', bouche='rouge_f', femme=True); k.dessin('tete', 'avant', ['...bb...', '...bb...'], {'b': 'rouge_f'}, 6)
+    robe(k, 'sarcelle'); jambes(k, 'rouille', plis=3); k.bandeau('jd', 'cuir_f', 11); k.bandeau('jg', 'cuir_f', 11); col(k, 'moutarde', 4); tablier(k, 'blanc', 8, 8, 1); ceinture(k, 'cuir', 8, None); poignets(k, 'blanc')
+    return dit(tete=nez(capuche('blanc')), gauche=panier(('rouge', 'rouge', 'vert')))
+def veilleuse(k):
+    visage(k, 'roux', femme=True, bouche='levre'); robe(k, 'blanc'); cape(k, 'azur', 'azur_f'); col(k, 'azur', 3, False); ceinture(k, 'azur_f', 7, 'or_'); k.dessin('corps', 'avant', ['...gg...'], {'g': 'or_'}, 2, True)
+    c = Cubes().boite(-3, 3, 1, 2, -6, 0, 'or_').boite(-1, 1, -2, 1, -4, -2, 'or_', -.5).boite(-1, 1, 2, 7, -4, -2, 'blanc', 1); c.boite(0, 1, 7, 8, -3, -2, 'noir'); c.boite(-1, 1, 8, 10, -4, -2, 'braise_c').boite(0, 1, 10, 11, -3, -2, 'braise_c')
+    return dit(tete=capuche('azur').boite(-3, 3, 6, 7, -5, -4, 'roux'), droite=c)
+def greffier(k):
+    visage(k, 'gris', barbe='gris', mous='gris'); robe(k, 'encre'); col(k, 'blanc', 2, False); poignets(k, 'blanc', 9, 10); ceinture(k, 'cuir', 8)
+    t = meches(Cubes(), 'gris'); longs(t, 'gris', 1, -3); nez(t).boite(-4, 4, 0, 2, -5, -4, 'gris').boite(-3, 3, -2, 0, -5, -3, 'gris', -.5)
+    for a in ((1, 4), (-4, -1)): t.boite(*a, 2, 5, -6, -5, 'or_').boite(a[0]+1, a[1]-1, 3, 4, -6, -5, None)
+    t.boite(-1, 1, 4, 5, -6, -5, 'or_')
+    b = Cubes().boite(-5, 5, 0, 1, -8, -1, 'rouge_f').boite(-4, 4, 1, 2, -7, -2, 'papier', .5).boite(0, 1, 1, 2, -7, -2, 'papier', -2); [b.__setitem__((x, 1, z), ('cuir', 0)) for z in (-6, -4) for x in (-4, -3, -2, 1, 2, 3)]
+    return dit(tete=t, droite=plume_main('blanc'), gauche=b)
+def inquisiteur(k):
+    visage(k, 'brun_f', barbe='brun_f', mous='brun_f'); robe(k, 'rouge', 3, 'encre'); jambes(k, 'rouge_f', 'noir', 8); k.habille('corps', 'encre', 0, 7); cape(k, 'encre', 'rouge_f', 2); col(k, 'encre', 2, False); ceinture(k, 'noir', 7, 'acier'); poignets(k, 'rouge_f')
+    k.dessin('corps', 'avant', ['..gggg..', '..gAAg..', '..gggg..'], {'g': 'or_', 'A': 'iris'}, 2)
+    t = chapeau('encre', 'rouge', 8, 6, 7, 'or_'); nez(t); longs(t, 'brun_f', 1, -1, 7); t.boite(-2, 2, 0, 1, -5, -4, 'brun_f').boite(-1, 1, -3, 0, -5, -4, 'brun_f')
+    l = Cubes().boite(-2, 2, -8, -7, -4, 0, 'suie').boite(-1, 1, -7, -3, -3, -1, 'braise_c').boite(-2, 2, -3, -2, -4, 0, 'suie').boite(-1, 1, -2, -1, -3, -1, 'suie'); [l.boite(x, x+1, -7, -3, z, z+1, 'suie') for x in (-2, 1) for z in (-4, -1)]
+    return dit(tete=t, droite=l, gauche=baton('cuir_f', -10, 2).boite(-1, 2, 2, 4, -4, -1, 'acier', 1))
+def embaumeur(k):
+    visage(k, 'encre'); k.habille('tete', 'encre'); k.pan('tete', 'avant', 'sable', ombre=.5); k.dessin('tete', 'avant', ['eeeeeeee', 'eeeeeeee', '........', '.NN..NN.', '.Nr..rN.', '........'], {'e': 'encre', 'N': 'noir', 'r': 'rouge'})
+    robe(k, 'brun'); col(k, 'cuir_f', 3, False); tablier(k, 'sable', 4, 10); ceinture(k, 'cuir_f', 8, 'acier'); mains(k, 'cuir_f', 8); poignets(k, 'cuir', 7, 9)
+    t = chapeau('encre', 'cuir_f', 7, 5); t.boite(-2, 2, 1, 4, -6, -4, 'sable').boite(-1, 1, 1, 3, -8, -6, 'sable').boite(-1, 1, 0, 2, -10, -8, 'sable', -.5).boite(-1, 1, -1, 1, -11, -10, 'sable', -1)
+    for a in ((1, 4), (-4, -1)): t.boite(*a, 3, 6, -5, -4, 'or_', -.5).boite(a[0]+1, a[1]-1, 4, 5, -5, -4, 'rouge')
+    p = baton('bois', -5, 12).boite(-2, 3, 11, 12, -3, -2, 'bois', -1).boite(-2, 3, -10, -4, -3, -2, 'acier').boite(-1, 2, -11, -10, -3, -2, 'acier', 1)
+    c = Cubes().boite(-3, 3, 2, 6, -6, -1, 'os').boite(-2, 2, 0, 2, -6, -2, 'os', -.5)
+    for x in (-2, 1): c[x, 3, -6] = ('noir', 0); c[x, 4, -6] = ('noir', 0)
+    c[0, 2, -6] = c[-1, 0, -6] = c[1, 0, -6] = ('noir', 0)
+    return dit(tete=t, droite=p, gauche=c)
+def chapelain(k):
+    visage(k, 'brun', chauve=True); robe(k, 'bure'); col(k, 'bure', 3, False); poignets(k, 'bure'); ceinture(k, 'corde', 8, None); k.dessin('corps', 'avant', ['.....c..']*3, {'c': 'corde'}, 9, True); k.dessin('jg', 'avant', ['.c..', '.c..', '.cc.', '.c..'], {'c': 'corde'}, 0, True); k.bandeau('jd', 'peau', 11); k.bandeau('jg', 'peau', 11)
+    t = Cubes(); [t.boite(*a, 3, 7, -4, 4, 'brun') for a in ((4, 5), (-5, -4))]; t.boite(-5, 5, 3, 7, 4, 5, 'brun', -.5).boite(-4, 4, 6, 7, -5, -4, 'brun').boite(-2, 2, -1, 0, -4, -3, 'peau'); nez(t)
+    c = baton('or_', -7, 14, -4).boite(-3, 4, 9, 10, -4, -3, 'or_', 1).boite(-3, -2, 8, 11, -4, -3, 'or_').boite(3, 4, 8, 11, -4, -3, 'or_').boite(-1, 2, 13, 14, -4, -3, 'or_'); c.boite(0, 1, 9, 10, -5, -3, 'rouge')
+    return dit(tete=t, droite=c, gauche=livre('violet'))
+def fauconnier(k):
+    visage(k, 'brun'); robe(k, 'vert_b', 0, 'creme'); jambes(k, 'brun', 'cuir', 5); jupe(k, 'vert_b', 3); col(k, 'cuir', 3); ceinture(k, 'cuir_f', 8); k.habille('bd', 'cuir', 6, 12, True, ombre=.5); poignets(k, 'cuir', 9, 10)
+    t = chapeau('vert_b', 'cuir', 6, 5); plume(t, 'rouge', -5, 9, 0, 7); nez(t); longs(t, 'brun', 3, 0, 7)
+    o = Cubes().boite(-2, 2, 1, 6, -6, -2, 'cuir').boite(-1, 1, 1, 5, -7, -6, 'blanc').boite(-2, 2, 6, 9, -6, -3, 'cuir', .5).boite(-1, 1, 7, 8, -8, -6, 'or_').boite(-1, 1, 6, 7, -7, -6, 'or_', -1).boite(-3, -2, 1, 6, -5, -1, 'cuir_f').boite(2, 3, 1, 6, -5, -1, 'cuir_f').boite(-1, 1, -2, 2, -2, -1, 'cuir_f').boite(-2, -1, 0, 1, -5, -3, 'or_').boite(1, 2, 0, 1, -5, -3, 'or_')
+    o[-2, 7, -6] = o[1, 7, -6] = ('noir', 0)
+    return dit(tete=t, droite=o)
+def pelerine(k):
+    visage(k, 'blond', 'brun', femme=True, bouche='levre'); robe(k, 'blanc'); cape(k, 'parme', 'parme'); col(k, 'parme', 4, False); k.bandeau('corps', 'or_', 4, True); ceinture(k, 'cuir', 8); poignets(k, 'parme', 7, 9)
+    b = baton('bois', -10, 9, -4).boite(-3, 4, 9, 16, -4, -3, 'or_').boite(-2, 3, 10, 15, -4, -3, None).boite(-1, 2, 11, 13, -4, -3, 'rose_v').boite(-1, 0, 13, 14, -4, -3, 'rose_v', 1).boite(1, 2, 13, 14, -4, -3, 'rose_v', 1).boite(0, 1, 13, 15, -4, -3, 'rose_v', .5).boite(0, 1, 9, 11, -4, -3, 'or_'); [b.pop((x, y, -4), 0) for x in (-3, 3) for y in (9, 15)]
+    return dit(tete=nez(capuche('blanc')).boite(-3, 3, 6, 7, -5, -4, 'blond'), droite=b)
+def arbaletrier(k):
+    visage(k, 'acier_f', 'brun'); robe(k, 'azur_f', 0); jambes(k, 'azur_f', 'cuir', 6); jupe(k, 'azur_f', 4, 0)
+    for m in ('corps', 'bd', 'bg', 'jd', 'jg'):
+        for f in TOUR: z = k.zone(m, f); h, l = z.shape[:2]; [k.met(z, i, j, 'azur') for i in range(h if m[0] != 'j' else 4) for j in range(l) if ((i+j) % 4 == 0 or (i-j) % 4 == 0) and not (m[0] == 'b' and i > 9)]
+    col(k, 'acier', 3, False); ceinture(k, 'cuir', 8); poignets(k, 'cuir', 7, 10)
+    t = Cubes().boite(-7, 7, 6, 7, -6, 6, 'acier', -.5).boite(-6, 6, 6, 7, -7, 7, 'acier', -.5).boite(-4, 4, 6, 7, -4, 4, None).boite(-5, 5, 7, 9, -5, 5, 'acier').boite(-4, 4, 9, 10, -4, 4, 'acier', .5).boite(-1, 1, 7, 11, -5, 5, 'acier', 1); nez(t); [t.boite(*a, 0, 6, -3, 4, 'acier_f') for a in ((4, 5), (-5, -4))]
+    a = Cubes().boite(0, 1, -7, 9, -4, -2, 'bois').boite(0, 1, -8, -4, -4, -1, 'cuir').boite(0, 1, 9, 10, -4, -2, 'acier_f').boite(0, 1, -1, 12, -5, -4, 'acier', 1)
+    for x, y in ((1, 8), (2, 8), (3, 7), (4, 7), (5, 6), (6, 5), (7, 3)): a[x, y, -4] = a[-x, y, -4] = ('acier', .5)
+    for x in range(1, 7): a[x, 1+x//3, -4] = a[-x, 1+x//3, -4] = ('blanc', 1)
+    return dit(tete=t, droite=a)
+def chatelain(k):
+    visage(k, 'blanc', barbe='blanc', mous='blanc'); robe(k, 'rouge'); cape(k, 'bleu', 'or_'); col(k, 'blanc', 3, False)
+    for m in ('corps', 'bd', 'bg'):
+        for f in TOUR: z = k.zone(m, f, True); [k.met(z, 1, j, 'noir') for j in range(z.shape[1]) if j % 3 == 1]
+    k.dessin('corps', 'avant', ['...gg...']*8, {'g': 'or_'}, 4); k.dessin('jd', 'avant', ['...g']*12, {'g': 'or_'}); k.dessin('jg', 'avant', ['g...']*12, {'g': 'or_'}); poignets(k, 'blanc')
+    t = barbiche(longs(Cubes(), 'blanc', -3), 'blanc', 5); nez(t).boite(-5, 5, 7, 9, -5, 5, 'or_', creux=True).boite(-4, 4, 8, 9, -4, 4, 'rouge_f')
+    for x in (-5, -2, 1, 4):
+        for z in (-5, -2, 1, 4):
+            if x in (-5, 4) or z in (-5, 4): t.boite(x, x+1, 9, 11, z, z+1, 'or_', 1)
+    for x, c in ((-1, 'rouge'), (0, 'rouge'), (-4, 'iris'), (3, 'iris')): t[x, 8, -5] = (c, 0)
+    s = baton('or_', -6, 7, -4).boite(-1, 2, 7, 10, -5, -2, 'or_', .5).boite(-1, 2, 8, 9, -5, -2, 'rouge').boite(0, 1, 10, 13, -4, -3, 'or_').boite(-1, 2, 11, 12, -4, -3, 'or_')
+    o = Cubes().boite(-2, 2, 1, 5, -5, -1, 'or_').boite(-2, 2, 3, 4, -5, -1, 'rouge').boite(0, 1, 5, 8, -3, -2, 'or_', 1).boite(-1, 2, 6, 7, -3, -2, 'or_', 1)
+    return dit(tete=t, droite=s, gauche=o)
+def sonneur(k):
+    visage(k, 'roux', barbe='roux', mous='roux'); robe(k, 'moutarde', 0); jambes(k, 'brun', 'cuir', 6); jupe(k, 'moutarde', 4); col(k, 'prune', 4); ceinture(k, 'corde', 8, None); k.dessin('jg', 'avant', ['.c..']*5, {'c': 'corde'}, 0, True)
+    t = barbiche(longs(meches(Cubes(), 'roux'), 'roux', 1, -3), 'roux', 3); nez(t)
+    g = cloche(-3, 3, -1).boite(0, 1, -3, 1, -1, 0, 'corde')
+    d = cloche(0, 3, -3); return dit(tete=t, droite=Cubes({(x, y+8, z): q for (x, y, z), q in d.items()}).boite(-1, 1, -2, 8, -4, -2, 'bois').boite(-1, 1, 7, 9, -4, -2, 'or_', 1), gauche=g)
+def cartographe(k):
+    visage(k, 'brun', barbe='brun', mous='brun'); robe(k, 'sarcelle', 0); jambes(k, 'cuir_f', 'cuir', 5); jupe(k, 'sarcelle', 4); ceinture(k, 'cuir', 8); poignets(k, 'blanc', 9, 10); k.dessin('corps', 'avant', ['..wwww..', '...ww...', '..cww...', '...cw...', '....c...', '.....c..'], {'w': 'blanc', 'c': 'cuir'})
+    t = chapeau('cuir', 'sarcelle', 7, 4); plume(t, 'blanc', 5, 8, 0, 6); longs(t, 'brun', -3, -1, 7); nez(t).boite(-2, 2, -1, 1, -5, -4, 'brun')
+    c = Cubes().boite(-6, 6, -4, 5, -6, -5, 'papier'); [c.__setitem__(q, (n, 0)) for q, n in {(-4, 2, -6): 'rouge', (-3, 1, -6): 'rouge', (-3, 3, -6): 'rouge', (-5, 1, -6): 'rouge', (-5, 3, -6): 'rouge', (-1, 0, -6): 'cuir', (0, 0, -6): 'cuir', (1, 1, -6): 'cuir', (2, 1, -6): 'cuir', (3, 2, -6): 'cuir', (2, -2, -6): 'azur', (3, -2, -6): 'azur', (4, -2, -6): 'azur', (3, -1, -6): 'azur', (-4, -2, -6): 'vert_b', (-3, -2, -6): 'vert_b', (-3, -1, -6): 'vert_b'}.items()]
+    c.boite(-7, -6, -5, 6, -7, -5, 'papier', -1).boite(6, 7, -5, 6, -7, -5, 'papier', -1).boite(-1, 1, -1, 1, -5, -1, 'papier', -2)
+    return dit(tete=t, droite=c)
+def fleuriste(k):
+    visage(k, 'blond', 'brun', femme=True, bouche='levre'); robe(k, 'vert', 3, 'blanc'); k.habille('corps', 'blanc', 0, 2); k.dessin('corps', 'avant', ['.v....v.', '.v....v.'], {'v': 'vert'}); tablier(k, 'blanc', 8, 9, 2); ceinture(k, 'vert_f', 7, None); mains(k, y=8); poignets(k, 'blanc', 6, 8)
+    t = chapeau('paille', 'vert_b', 8, 3); nez(t)
+    for x, c in ((-4, 'rose_v'), (-1, 'jaune'), (2, 'rose_v')): t.boite(x, x+2, 8, 10, -6, -5, c, .5)
+    for c in (-1, 1):
+        a = (3, 5) if c > 0 else (-5, -3)
+        for i, y in enumerate(range(6, -8, -2)): t.boite(*a, y-2, y, -5 if y < 3 else -4, -3, 'blond', (i % 2)-.4)
+        t.boite(*a, -7, -6, -5, -3, 'rose_v')
+    t.boite(-4, 4, 1, 7, 4, 5, 'blond', -.7)
+    r = Cubes().boite(0, 1, -4, 5, -3, -2, 'vert_b').boite(1, 3, 1, 2, -3, -2, 'vert').boite(-1, 2, 5, 8, -4, -1, 'rouge').boite(0, 1, 8, 9, -3, -2, 'rouge', 1); r[0, 6, -5] = ('rouge', -1)
+    return dit(tete=t, droite=r, gauche=panier(('rose_v', 'jaune', 'blanc', 'rouge')))
+def jongleur(k):
+    visage(k, 'jaune', 'brun', bouche='levre')
+    k.dessin('tete', 'avant', ['jjjjrrrr', 'jj....rr', 'j......r', '........', '........', '........', 'j.b..b.r', 'jj.bb.rr'], {'j': 'jaune', 'r': 'rouge', 'b': 'levre'})
+    for m, a, b in (('bd', 'rouge', 'jaune'), ('bg', 'jaune', 'rouge'), ('jd', 'jaune', 'rouge'), ('jg', 'rouge', 'jaune')): k.habille(m, a, 0, 6); k.habille(m, b, 6)
+    for f in ('avant', 'arriere'):
+        z = k.zone('corps', f); g = f == 'avant'; [k.met(z, i, j, 'rouge' if ((j < 4) == g) == (i < 6) else 'jaune', -.08*i) for i in range(12) for j in range(8)]
+    k.pan('corps', 'droite', 'rouge', 0, 6); k.pan('corps', 'droite', 'jaune', 6); k.pan('corps', 'gauche', 'jaune', 0, 6); k.pan('corps', 'gauche', 'rouge', 6); mains(k); poignets(k, 'blanc', 9, 10); ceinture(k, 'or_', 8)
+    k.dessin('corps', 'avant', ['jrjrjrjr', 'jrjrjrjr', '.r.r.r.r', '.g.g.g.g'], {'j': 'jaune', 'r': 'rouge', 'g': 'or_'}, 0, True); k.bandeau('jd', 'cuir', 11); k.bandeau('jg', 'cuir', 11)
+    t = capuche('jaune'); [t.__setitem__(q, ('rouge', n)) for q, (c, n) in list(t.items()) if q[0] < 0]
+    for c in (-1, 1):
+        q = 'jaune' if c > 0 else 'rouge'
+        for x0, x1, y0, y1 in ((2, 6, 9, 12), (5, 8, 10, 13), (7, 10, 8, 12), (8, 10, 5, 8)): t.boite(*((x0, x1) if c > 0 else (-x1, -x0)), y0, y1, -2, 2, q, .3)
+        t.boite(*((8, 10) if c > 0 else (-10, -8)), 3, 5, -1, 1, 'or_', 1)
+    nez(t); b = lambda c: Cubes().boite(-2, 2, 0, 4, -7, -3, c).boite(-2, 2, 2, 4, -7, -3, c, 1)
+    return dit(tete=t, droite=b('iris_b').boite(-2, 2, 2, 3, -7, -3, 'blanc'), gauche=b('rouge').boite(-2, 2, 2, 3, -7, -3, 'blanc'))
+
+# ---------------------------------------------------------------------------
+# Étrangers et Voyageur
+# ---------------------------------------------------------------------------
+def ecuyer(k):
+    visage(k, 'blond', 'brun', bouche='levre'); robe(k, 'jaune', 0, 'blanc')
+    for f, d in (('avant', 0), ('arriere', 4)): z = k.zone('corps', f); [k.met(z, i, j, 'iris_b' if (j < 4) == (d == 0) else 'jaune', .3-.1*i) for i in range(12) for j in range(8)]
+    k.pan('corps', 'droite', 'iris_b'); jambes(k, 'cuir_f', 'cuir', 6); k.habille('jd', 'jaune', 0, 4, True); k.habille('jg', 'iris_b', 0, 4, True); ceinture(k, 'cuir', 8); col(k, 'blanc', 1, False); k.habille('bd', 'jaune', 0, 5, True); k.habille('bg', 'iris_b', 0, 5, True)
+    t = nez(longs(meches(Cubes(), 'blond'), 'blond', 0, -4))
+    c = baton('or_', -9, 8, -4).boite(-2, 3, 8, 13, -4, -3, 'or_').boite(-1, 2, 9, 12, -4, -3, None).boite(1, 4, -9, -8, -4, -3, 'or_').boite(1, 4, -6, -5, -4, -3, 'or_').boite(3, 4, -8, -7, -4, -3, 'or_')
+    b = Cubes(); F = ['oooooooooo', 'obbbjjbbbo', 'obbbjjbbbo', 'ojjjjjjjjo', 'obbbjjbbbo', 'obbbjjbbbo', 'obbbjjbbbo', '.obbjjbbo.', '..objjbo..', '...oooo...']; b.face(F, {'o': 'acier', 'b': 'iris_b', 'j': 'jaune'}, 4, 4, -5); b.face(F, {q: 'bois' for q in 'objr'}, 4, 4, -4)
+    return dit(tete=t, droite=c, gauche=b)
+def somnambule(k):
+    visage(k, 'brun', ferme=True); robe(k, 'blanc'); jambes(k, 'blanc', plis=3); poignets(k, 'azur', 9, 10); [k.bandeau(m, 'azur', 9) for m in ('jd', 'jg')]
+    for m in ('jd', 'jg'): k.habille(m, 'peau', 10)
+    k.dessin('corps', 'avant', ['..aaaa..', '...aa...', '........', '...b....', '........', '...b....', '........', '...b....'], {'a': 'azur', 'b': 'cuir'})
+    t = nez(Cubes()).boite(-5, 5, 6, 8, -5, 5, 'blanc', 1)
+    for y in range(8, 14):
+        w = (5, 5, 4, 4, 3, 2)[y-8]; dx = max(0, y-11); t.boite(-w-dx, w-dx, y, y+1, -w, w, 'azur' if y % 2 == 0 else 'blanc')
+    for i, (x, y) in enumerate(((-6, 12), (-7, 11), (-8, 9), (-8, 7))): t.boite(x-1, x+1, y, y+2, -1, 1, 'blanc' if i % 2 else 'azur')
+    return dit(tete=t.boite(-10, -7, 4, 7, -2, 1, 'blanc', 1))
+def excommunie(k):
+    k.habille('tete', 'noir'); k.dessin('tete', 'avant', ['.rr..rr.'], {'r': 'braise_r'}, 4); robe(k, 'bure_g'); col(k, 'bure_g', 4); cape(k, 'bure_g'); mains(k, 'chair'); poignets(k, 'bure_g'); ceinture(k, 'corde', 8, None)
+    k.dessin('corps', 'avant', ['...c....']*3, {'c': 'corde'}, 9, True)
+    for m in ('jd', 'jg'): k.habille(m, 'chair', 11)
+    c = Cubes()
+    for i in range(6): c.boite(-1 if i % 2 else 0, 1 if i % 2 else 2-1, -2*i-1, -2*i+1, -3 if i % 2 else -4, -2 if i % 2 else -2, 'acier_f' if i % 2 else 'acier')
+    b = baton('bois', -10, 11, -4).boite(-1, 1, 10, 13, -4, -3, 'bois').boite(-3, 0, 12, 14, -4, -3, 'bois', .5).boite(-4, -2, 11, 13, -4, -3, 'bois')
+    return dit(tete=capuche('bure_g', -2), droite=c.boite(-2, 2, -1, 1, -3, 2, 'acier_f').boite(-1, 1, -1, 1, -2, 1, None), gauche=b)
+def martyr(k):
+    visage(k, 'brun', barbe='brun', mous='brun', ferme=True); robe(k, 'blanc'); ceinture(k, 'corde', 8, None)
+    k.dessin('corps', 'avant', ['........', '.rr.....', '.rR.....', '..r...r.', '.....rR.', '......r.'], {'r': 'rouge', 'R': 'rouge_f'}); k.dessin('jg', 'avant', ['..r.', '.rR.', '..r.', '..r.'], {'r': 'rouge', 'R': 'rouge_f'}, 2)
+    for m in ('jd', 'jg'): k.habille(m, 'peau', 11)
+    t = nez(longs(meches(Cubes(), 'brun'), 'brun', -4, -3)).boite(-3, 3, -2, 1, -5, -3, 'brun')
+    A = ['....oo....', '..oooooo..', '.oo....oo.', '.o......o.', 'oo......oo', 'oo......oo', '.o......o.', '.oo....oo.', '..oooooo..', '....oo....']
+    H = Cubes()
+    for x in range(-9, 9):
+        for y in range(-3, 15):
+            r = np.hypot(x+.5, y-5.5)
+            if 6.6 < r < 8 or (8 <= r < 9.6 and (abs(x+.5) < 1 or abs(y-5.5) < 1 or abs(abs(x+.5)-abs(y-5.5)) < .5)): H[x, y, 5] = ('etoile' if r < 8 else 'or_', 0)
+    return dit(tete=Cubes({**H, **t}))
+def bavard(k):
+    visage(k, 'blanc', 'gris', bouche='rouge_f'); k.dessin('tete', 'avant', ['...bb...', '...bb...'], {'b': 'rouge_f'}, 6); robe(k, 'rouge', 0); jambes(k, 'blanc', 'noir', 8); cape(k, 'rouge', 'or_', 1); k.dessin('corps', 'avant', ['.cwwwwc.', '.ccwwcc.', '.ccwwcc.', '.cccgcc.', '.cccccc.', '.cccgcc.', '.cccccc.', '.cccgcc.', '.cccccc.', '.cccgcc.', '.cccccc.', '.cccccc.'], {'c': 'creme', 'w': 'blanc', 'g': 'or_'}); poignets(k, 'or_', 8, 9); k.habille('bd', 'blanc', 9, 10); k.habille('bg', 'blanc', 9, 10)
+    t = nez(longs(Cubes(), 'blanc', -2, -2, 7)); [t.boite(*a, y, y+2, -4, -2, 'blanc', 1) for a in ((4, 6), (-6, -4)) for y in (0, 3)]
+    t.boite(-5, 5, 7, 10, -5, 5, 'encre').boite(-7, 7, 8, 11, 4, 6, 'encre', .5)
+    for i in range(7): t.boite(-7+i, -5+i, 8, 11, 4-i*2+(i > 5), 6-i*2+(i > 5), 'encre', .5).boite(5-i, 7-i, 8, 11, 4-i*2+(i > 5), 6-i*2+(i > 5), 'encre', .5)
+    for q in list(t):
+        if q[1] == 10 and t[q] == ('encre', .5): t[q] = ('or_', 0)
+    d = cloche(8, 3, -3).boite(-1, 1, -2, 8, -4, -2, 'bois'); return dit(tete=t, droite=d, gauche=rouleau())
+def voyageur(k):
+    visage(k, 'brun', barbe='brun', mous='brun'); robe(k, 'orange', 0); jambes(k, 'brun', 'cuir', 6); jupe(k, 'orange', 3); cape(k, 'kaki', 'kaki'); col(k, 'cuir', 3, False); ceinture(k, 'cuir_f', 8); k.bandeau('corps', 'turquoise', 0, True); k.dessin('corps', 'avant', ['.tttttt.', '..ttt...', '..tt....', '..tt....', '..t.....'], {'t': 'turquoise'}, 0, True); poignets(k, 'kaki', 7, 9)
+    t = chapeau('cuir', 'cuir_f', 8, 4); plume(t, 'turquoise', 5, 8, 0, 6); longs(t, 'brun', -2, -1, 7); nez(t); barbiche(t, 'brun', 2)
+    b = baton('bois', -6, 10, -4).boite(-3, 4, 8, 13, -6, -1, 'rouge').boite(-2, 3, 13, 14, -5, -2, 'rouge', 1).boite(-1, 2, 14, 16, -4, -3, 'rouge', 1); [b.__setitem__(q, ('blanc', 1)) for q in ((-2, 9, -6), (1, 10, -6), (-1, 12, -6), (3, 11, -6), (-3, 10, -3), (3, 9, -3))]
+    return dit(tete=t, droite=b, gauche=baton('cuir', -10, 8, -4).boite(-1, 2, 7, 9, -5, -2, 'cuir', -.5))
+
+# ---------------------------------------------------------------------------
+# Sbires
+# ---------------------------------------------------------------------------
+def alchimiste(k):
+    visage(k, 'blanc', iris='vert_b', barbe='blanc', mous='blanc', chauve=True); robe(k, 'prune_r'); tablier(k, 'cuir', 2, 9); ceinture(k, 'cuir_f', 8); mains(k, 'cuir_f', 9); k.dessin('corps', 'avant', ['v.pv..pv', 'v.pv..pv'], {'v': 'serpent', 'p': 'lilas'}, 9, True); poignets(k, 'prune_r', 7, 9)
+    t = nez(barbiche(Cubes(), 'blanc', 3)).boite(-5, 5, 5, 7, -5, 5, 'cuir_f', creux=True)
+    for a in ((1, 4), (-4, -1)): t.boite(*a, 5, 8, -6, -5, 'or_').boite(a[0]+1, a[1]-1, 6, 7, -6, -5, 'verre')
+    for x0, x1, y0, y1 in ((4, 6, 3, 8), (6, 8, 5, 9), (8, 9, 7, 10)): t.boite(x0, x1, y0, y1, -1, 3, 'blanc', .5).boite(-x1, -x0, y0, y1, -1, 3, 'blanc', .5)
+    return dit(tete=t.boite(-4, 4, 2, 7, 4, 6, 'blanc', -.5), droite=fiole('serpent'), gauche=fiole('lilas'))
+def mouchard(k):
+    visage(k, 'encre', iris='vert_b', bouche='peau_f'); k.dessin('tete', 'avant', ['eeeeeeee', 'eeeeeeee', 'NNNNNNNN', 'NNNNNNNN', 'Nwi..iwN'.replace('.', 'N'), '.NN..NN.'], {'e': 'encre', 'N': 'noir', 'w': 'oeil', 'i': 'vert_b'})
+    robe(k, 'nuit', 0); jambes(k, 'nuit', 'cuir_f', 6); jupe(k, 'cuir_f', 3); k.habille('corps', 'cuir_f', 3); cape(k, 'nuit', 'rouge_f', 1); col(k, 'nuit', 3, False); ceinture(k, 'noir', 8, 'acier'); mains(k, 'noir', 9)
+    return dit(tete=capuche('nuit'), gauche=livre('rouge'))
+def heritiere(k):
+    visage(k, 'encre', iris='vert_b', bouche='rouge', femme=True, peau='pale'); robe(k, 'rouge', 0); jambes(k, 'rouge')
+    for m in ('jd', 'jg'):
+        for f in TOUR: z = k.zone(m, f); [k.met(z, i, j, 'creme', -.06*i) for i in range(12) for j in (1, 2)]
+    k.dessin('corps', 'avant', ['.pppppp.', '..pppp..', 'gggppggg', '...gg...', '........', '...c....', '........', '...c....'], {'p': 'pale', 'g': 'creme', 'c': 'or_'}); ceinture(k, 'or_', 8); mains(k, 'pale', 9); poignets(k, 'creme', 7, 9)
+    t = meches(Cubes(), 'encre'); longs(t, 'encre', 1, -2).boite(-3, 3, 7, 12, 1, 6, 'encre', .7).boite(-5, 5, 7, 8, -5, 5, 'or_', creux=True).boite(-3, 3, 8, 9, -5, -4, 'or_').boite(-1, 1, 9, 11, -5, -4, 'or_', 1).boite(-1, 1, 8, 9, -6, -5, 'rouge')
+    nez(t, 'pale').boite(-4, 4, 7, 8, -4, 4, None)
+    r = Cubes().boite(-2, 3, 1, 6, -4, -3, 'or_').boite(-1, 2, 2, 5, -4, -3, None).boite(-1, 2, 6, 9, -5, -2, 'rouge', .5)
+    e = Cubes()
+    for x in range(-6, 7):
+        for y in range(0, 9):
+            d = np.hypot(x, y)
+            if d < 8 and y >= abs(x)*.6: e[x, y, -4] = ('or_' if d > 7 else 'rouge' if int(np.degrees(np.arctan2(x, y+.1))+90+13)//26 % 2 else 'creme', 0)
+    return dit(tete=t, droite=r, gauche=e.boite(0, 1, -2, 1, -4, -3, 'or_'))
+def margrave(k):
+    visage(k, 'brun_f', mous='brun_f'); robe(k, 'violet', 0); jambes(k, 'suie', 'cuir_f', 6); jupe(k, 'violet', 4); cape(k, 'prune', 'rouge_f'); col(k, 'cuir', 3); ceinture(k, 'cuir_f', 8); poignets(k, 'cuir')
+    k.dessin('corps', 'avant', ['.g....g.', '.g....g.', '..g..g..', '...gg...', '...gg...', '...oo...'], {'g': 'or_', 'o': 'rouge'}, 1, True); k.dessin('corps', 'avant', ['...gg...']*12, {'g': 'jaune'})
+    t = longs(Cubes(), 'brun_f', -3, -2, 7); nez(t).boite(-3, 3, 1, 2, -5, -4, 'brun_f').boite(-1, 1, -3, 0, -5, -4, 'brun_f').boite(-5, 5, 7, 8, -5, 5, 'or_').boite(-4, 4, 7, 8, -4, 4, None).boite(-6, 7, 8, 10, -6, 6, 'violet').boite(-4, 6, 10, 11, -4, 5, 'violet', .7); plume(t, 'blanc', -4, 9, -2, 7)
+    b = Cubes().boite(0, 1, -3, 9, -4, -3, 'or_').boite(-5, 6, 8, 9, -4, -3, 'or_', 1)
+    for x in (-5, 5): b.boite(x, x+1, 4, 8, -4, -3, 'or_', -1).boite(x-1, x+2, 3, 4, -5, -2, 'or_')
+    return dit(tete=t, droite=b, gauche=baton('cuir_f', -10, 2, -4).boite(-1, 2, 2, 4, -5, -2, 'or_'))
+def faussaire(k):
+    visage(k, 'rousse', iris='vert_b', bouche='rouge', femme=True); robe(k, 'violet', 3, 'blanc'); k.habille('corps', 'suie', 3); k.habille('corps', 'blanc', 0, 3); k.dessin('corps', 'avant', ['..pppp..', '...pp...', '.s....s.', '..l..l..', '...ll...', '..l..l..', '...ll...'], {'p': 'peau', 's': 'suie', 'l': 'gris'}); poignets(k, 'blanc'); [k.bandeau(m, 'suie', 11) for m in ('jd', 'jg')]
+    t = nez(longs(meches(Cubes(), 'rousse'), 'rousse', -5, -4)).boite(-5, 5, 7, 8, -5, 5, 'violet').boite(-4, 4, 7, 8, -4, 4, None).boite(4, 6, 5, 8, 1, 3, 'violet', 1)
+    return dit(tete=t, droite=plume_main('encre'), gauche=rouleau())
+
+ROLES = {f.__name__: f for f in (templier, sorciere, goule, astrologue, aubergiste, commere, veilleuse, greffier, inquisiteur, embaumeur, chapelain, fauconnier, pelerine, arbaletrier, chatelain, sonneur, cartographe, fleuriste, jongleur,
+                                  ecuyer, somnambule, excommunie, martyr, bavard, voyageur, alchimiste, mouchard, heritiere, margrave, faussaire)}
 if __name__ == '__main__':
     R = sys.argv[1]
     for d in ('textures/entity/role', 'textures/item/personnage', 'models/item', 'items'): os.makedirs(f'{R}/{d}', exist_ok=True)

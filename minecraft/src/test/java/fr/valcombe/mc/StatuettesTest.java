@@ -55,7 +55,7 @@ class StatuettesTest {
 		assertTrue(Statuettes.wall(List.of(), WALL, "Tags:[\"t\"]", true).isEmpty());
 	}
 
-	/** Le personnage joueur : son skin (complet, et sans le cube de la tête), sa tête sculptée et ce que tiennent ses mains. */
+	/** Le personnage joueur : son skin, sa coiffe et ce que tiennent ses mains. */
 	@Test
 	void chaqueRoleIntegreASonPersonnage() {
 		for (Role r : Role.values()) {
@@ -63,16 +63,13 @@ class StatuettesTest {
 				continue;
 			}
 			String name = r.name().toLowerCase(java.util.Locale.ROOT);
-			for (String skin : List.of(name, name + "_corps")) {
-				assertTrue(Files.exists(ASSETS.resolve("textures/entity/role/" + skin + ".png")), "skin manquant : " + skin);
-			}
+			assertTrue(Files.exists(ASSETS.resolve("textures/entity/role/" + name + ".png")), "skin manquant : " + name);
 			for (String part : List.of("tete", "droite", "gauche")) {
 				String m = "personnage_" + name + "_" + part;
 				boolean item = Files.exists(ASSETS.resolve("items/" + m + ".json"));
-				assertTrue(item || !part.equals("tete"), "tête manquante : " + m);
-				for (String level : List.of("", "_loin")) {
-					assertEquals(item, Files.exists(ASSETS.resolve("models/item/" + m + level + ".json")), "objet et modèle dépareillés : " + m + level);
-				}
+				assertTrue(item || !part.equals("tete"), "coiffe manquante : " + m);
+				assertEquals(item, Files.exists(ASSETS.resolve("models/item/" + m + ".json")), "objet sans modèle : " + m);
+				assertEquals(item, Files.exists(ASSETS.resolve("textures/item/personnage/" + name + "_" + part + ".png")), "objet sans texture : " + m);
 			}
 		}
 	}

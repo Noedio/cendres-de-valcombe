@@ -12,7 +12,6 @@ Dans le jeu, un `item_display` dont l'objet porte `minecraft:item_model` = `valc
 
 ## Personnages joueurs
 
-    python3 -B personnage.py <dossier> [rôle…]      (environ 40 s par rôle)
-    python3 -B integrer.py - <dossier>
+    python3 -B pixels.py ../../src/client/resources/assets/valcombe [rôle…]      (quelques secondes pour les 30)
 
-Chaque personnage est tiré de la statuette du même rôle : le corps est photographié sur un skin de 256 px, la tête et les objets tenus deviennent des pièces sculptées. Dans le jeu : une entité `minecraft:mannequin` avec `profile:{texture:"valcombe:entity/role/<rôle>_corps",model:"wide"}`, l'objet `valcombe:personnage_<rôle>_tete` dans la case du casque, et `_droite` et `_gauche` dans les mains quand ils existent. Le skin `<rôle>` sans `_corps` a aussi la tête peinte, pour servir seul.
+En style Minecraft, à part des statuettes : `pixels.py` dessine un skin ordinaire de 64 px, et taille la coiffe et les objets tenus en cubes d'un pixel. Ce sont des modèles d'objets ordinaires, sans code. Dans le jeu : une entité `minecraft:mannequin` avec `profile:{texture:"valcombe:entity/role/<rôle>",model:"wide"}`, l'objet `valcombe:personnage_<rôle>_tete` dans la case du casque, et `_droite` et `_gauche` dans les mains quand ils existent.
