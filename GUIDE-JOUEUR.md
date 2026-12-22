@@ -62,7 +62,8 @@ Il y a toujours **un seul Diablotin** ; les autres « Démons » sont des Sbires
 
 | Touche ou objet | À quoi ça sert |
 | --- | --- |
-| **J** | Le menu de Valcombe : s'inscrire, carnet, fiches des rôles, chuchoter, parler en privé, annoncer un rôle, chronique, « Mondes » ; au hub, « Parties » |
+| **J** | Le menu de Valcombe : les gestes du moment en grand (s'inscrire, chuchoter, accuser, lever la main…), le carnet et les fiches dessous, le reste dans « Plus… » |
+| **Clic droit sur un joueur** | De jour : l'accuser, lui chuchoter, lui parler en privé ou le noter dans votre carnet |
 | **K** | Revoir sa carte de rôle |
 | **H** | Lever ou baisser la main pendant un vote |
 | **G** | Faire un signe (oui, non, question…) |
@@ -118,7 +119,7 @@ Un serveur de Valcombe peut faire jouer **plusieurs parties en même temps**, ch
 
 1. **Les accusations d'abord** : chacun accuse au plus une personne par jour, et chacun ne peut être accusé qu'une fois par jour. Pas de vote pendant cette phase.
 2. **Puis les votes**, un accusé après l'autre, dans l'ordre des accusations.
-3. **Le vote à l'horloge** : une aiguille dorée fait le tour du cercle en partant du voisin de l'accusé. Quand elle passe devant vous, votre main compte si elle est levée (touche H). Personne n'est obligé de voter.
+3. **Le vote à l'horloge** : une aiguille dorée fait le tour du cercle en partant du voisin de l'accusé. Quand elle passe devant vous, votre main compte si elle est levée (touche H, aucun menu ne s'ouvre). Personne n'est obligé de voter.
 4. **Le résultat** : est exécuté celui qui a la **majorité absolue** (plus de la moitié des vivants) **et** le plus de voix. En cas d'égalité, personne n'est exécuté. Le tableau du jour (en haut à droite) montre les voix et qui a voté.
 5. **L'exécution** : le gibet sort de terre. Le rôle de l'exécuté **reste secret**.
 
@@ -137,7 +138,7 @@ Quand un camp gagne, chaque jeton se retourne et la veillée révèle les rôles
 - **Chuchoter** (menu J) : le village voit à qui vous chuchotez, pas ce que vous dites.
 - **Parler en privé** : invitez un joueur, puis vous êtes seuls au vocal.
 - **Les maisons et les recoins** entre les maisons sont des salles privées. Dans un recoin, votre nom ne se voit pas depuis la place.
-- **Pendant le Conseil**, tout le village s'entend ; les morts se taisent sauf si un vivant leur donne la parole (menu J › Donner la parole…).
+- **Pendant le Conseil**, tout le village s'entend ; les morts se taisent sauf si un vivant leur donne la parole (menu J › Plus… › Donner la parole…).
 
 ## 8. Les 26 rôles de la table
 
@@ -157,7 +158,7 @@ Chaque ligne donne le nom de la feuille, le nom dans le jeu et ce que fait le r�
 | Prêtre | Le Chapelain | Chaque nuit sauf la première, protège un autre joueur du Diablotin. |
 | Gardien des corbeaux | Le Fauconnier | S'il meurt la nuit, il désigne un joueur et apprend son rôle. |
 | Vierge | La Pèlerine | La première fois qu'elle est accusée par un Villageois, celui-ci est exécuté sur-le-champ et le Conseil s'arrête. |
-| Pourfendeur | L'Arbalétrier | Une fois par partie, de jour, désigne un joueur en public (menu J › Tirer) : si c'est le Diablotin, il meurt. |
+| Pourfendeur | L'Arbalétrier | Une fois par partie, de jour, désigne un joueur en public (menu J › Tirer, ou Plus… › Tirer) : si c'est le Diablotin, il meurt. |
 | Soldat | Le Templier | Le Diablotin ne peut pas le tuer. |
 | Maire | Le Châtelain | S'il meurt la nuit, un autre peut mourir à sa place. À 3 vivants, un jour sans exécution fait gagner le village. |
 | Fleuriste | La Fleuriste | Chaque nuit sauf la première : au moins un « Démon » (Sbire ou Diablotin) a-t-il levé la main au dernier Conseil ? |

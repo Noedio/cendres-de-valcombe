@@ -2725,7 +2725,8 @@ public final class Session {
 		String name = g.player(seat).name;
 		if (Boolean.TRUE.equals(answers.get(name))) {
 			lockedHands.add(seat);
-			announce("✋ " + name + " lève la main (" + lockedHands.size() + ").");
+			// Avec le mod, l'horloge à l'écran le montre déjà : la ligne ne va qu'au tchat de ceux qui ne l'ont pas.
+			host.announcePlain("✋ " + name + " lève la main (" + lockedHands.size() + ").");
 		}
 		waitingVote.remove(name);
 		setPrompt(name, null);

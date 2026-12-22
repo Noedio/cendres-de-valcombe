@@ -72,6 +72,18 @@ public final class ScreenRouter {
 			}
 			return;
 		}
+		if ("vote".equals(ClientState.str(prompt, "type"))) {
+			// Un vote se joue sur la place, sans écran devant : la touche de la main (ou la plume) suffit, l'affichage en jeu
+			// dit tout. Le menu J ouvre toujours l'écran du vote pour qui le préfère ; s'il est ouvert, il suit le vote.
+			if (mc.gui.screen() instanceof PromptScreen ps) {
+				if (sameType) {
+					ps.rebuild();
+				} else {
+					mc.gui.setScreen(null);
+				}
+			}
+			return;
+		}
 		if (mc.gui.screen() instanceof GuessScreen && guess) {
 			return; // même invite : les hypothèses en cours sont gardées
 		}

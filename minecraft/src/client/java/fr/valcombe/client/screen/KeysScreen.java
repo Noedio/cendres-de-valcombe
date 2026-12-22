@@ -17,7 +17,7 @@ public class KeysScreen extends HdScreen {
 
 	private static final List<Key> KEYS = List.of(
 		new Key("menu", "Le menu : ton rôle, le village, les actions, l'Atelier."),
-		new Key("hand", "Lever ou baisser la main pendant un vote."),
+		new Key("hand", "Lever ou baisser la main pendant un vote (la plume aussi)."),
 		new Key("sign", "Un signe au-dessus de ta tête (oui, non, attention…)."),
 		new Key("role", "Ta fiche de rôle, d'un coup d'œil."),
 		new Key("voice", "Ta voix : chuchoter, parler ou crier."));

@@ -61,6 +61,13 @@ public class NotebookScreen extends HdScreen {
 		super("Mon carnet");
 	}
 
+	/** Le carnet ouvert à la ligne d'un joueur. */
+	public NotebookScreen(String player) {
+		this();
+		cluesTab = false;
+		scroll = Math.max(0, players().indexOf(player));
+	}
+
 	private static Path file() {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve("valcombe-carnet.json");
 	}
