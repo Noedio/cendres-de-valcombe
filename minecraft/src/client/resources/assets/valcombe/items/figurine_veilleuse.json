@@ -11,7 +11,7 @@
     }
    },
    {
-    "threshold": 4.0,
+    "threshold": 5.5,
     "model": {
      "type": "minecraft:model",
      "model": "valcombe:item/figurine_veilleuse_loin"

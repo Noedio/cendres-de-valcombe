@@ -9,7 +9,7 @@ def fait(role, sortie, pas=.1):
     t = time.time()
     if role == 'goule': v = goule.Lisse(pas); goule.sculpte(v); pe = goule.peindre
     else: v = corps.Fig(pas); getattr(roles, role)(v); pe = corps.peindre
-    for nom, (tri, cote) in ((role, PRES), (role+'_loin', LOIN)):
+    for nom, (tri, cote) in ((role, PRES), (role+"_loin", LOIN if role != "goule" else (5000, 512))):
         P, I, UV, im = v.finit(tri, cote, pe); Image.fromarray(im).save(f'{sortie}/{nom}.png')
         json.dump({'p': P.round(2).ravel().tolist(), 'u': UV.round(4).ravel().tolist(), 'i': I.ravel().tolist()}, open(f'{sortie}/{nom}.json', 'w'), separators=(',', ':'))
     print(role, len(I), 'haut', P[:, 1].max().round(1), 'large', np.abs(P[:, [0, 2]]).max().round(1), round(time.time()-t), 's', flush=True)

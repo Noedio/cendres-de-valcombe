@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 ICI = os.path.dirname(os.path.abspath(__file__))
 PRES, LOIN = 512, 256          # textures : 30 statuettes tiennent dans un atlas de 4096
-SEUIL = 4.0                    # blocs : au-delà, modèle allégé
+SEUIL = 5.5                    # blocs : au-delà, modèle allégé
 def integre(d, R):
     for f in sorted(glob.glob(d+'/*.json')):
         n = os.path.basename(f)[:-5]; m = json.load(open(f)); r = n.removesuffix('_loin')
