@@ -656,7 +656,8 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		}
 		List<fr.valcombe.rules.Role> roles = hallRoles(ses);
 		String text = hallText(ses);
-		String key = text + "|" + roles + "|" + fr.valcombe.rules.Role.customDefs().size();
+		boolean statues = ses.settings().fullEffects;
+		String key = text + "|" + roles + "|" + fr.valcombe.rules.Role.customDefs().size() + "|" + statues;
 		if (key.equals(hallKey)) {
 			return;
 		}
@@ -668,22 +669,9 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 			"summon minecraft:text_display %.2f %.2f %.2f {Tags:[\"vc_presentoir\",\"vc_pres_" + hallGen + "\"],billboard:\"center\",line_width:260,"
 				+ "background:-1308622848,text:{text:\"%s\",color:\"gold\"}}",
 			h.x, h.y + 4.4, h.z, text.replace("\"", "'")));
-		// Jetons des rôles du script, en rangées le long du mur du fond
-		int perRow = 13;
-		for (int i = 0; i < roles.size(); i++) {
-			fr.valcombe.rules.Role r = roles.get(i);
-			String model = "jeton_" + r.modelSuffix();
-			int row = i / perRow;
-			int inRow = Math.min(perRow, roles.size() - row * perRow);
-			double x = h.x + (i % perRow - (inRow - 1) / 2.0) * 1.2;
-			double y = h.y + 4.1 - row * 0.75;
-			run(String.format(java.util.Locale.ROOT,
-				"summon minecraft:item_display %.2f %.2f %.2f {Tags:[\"vc_presentoir\",\"vc_pres_" + hallGen + "\"],billboard:\"vertical\","
-					+ "brightness:{sky:15,block:15},item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":"
-					+ "\"valcombe:%s\",\"minecraft:custom_name\":\"%s\"}},transformation:{translation:[0f,0f,0f],"
-					+ "left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.7f,0.7f,0.7f]}}",
-				x, y, h.z - 6.2, model, r.displayName.replace("\"", "'")));
-		}
+		// Les statuettes des rôles du script, sur des étagères le long du mur du fond, au-dessus du panneau du menu
+		Statuettes.wall(roles, new Statuettes.Wall(h.x, h.y + 2.2, h.z - 6.5, 16.5, 2.7),
+			"Tags:[\"vc_presentoir\",\"vc_pres_" + hallGen + "\"]", statues).forEach(this::run);
 	}
 
 	/** Un voyageur arrive : un trône libre de la carte (ou une place près du cercle), et une maison libre. */

@@ -142,7 +142,7 @@ En vous connectant, vous arrivez au **hub**, une salle d'accueil commune à tout
 - **Les dalles**, au centre : la **dorée** (« S'inscrire ») inscrit à la Partie principale, la **rouge** (« Se désinscrire ») retire l'inscription, l'**obsidienne** (« Devenir Conteur », réservée aux opérateurs) fait de vous le Conteur de la Partie principale. Ce sont les mêmes dalles que dans la salle d'attente de chaque village.
 - **Le tableau des parties** : deux panneaux de trois fiches, une par partie (sa phase, ses places en pastilles, ses joueurs, son Conteur). La Partie principale porte un liseré d'or. **Cliquez sur une fiche** : l'écran **Parties** s'ouvre sur elle, pour la rejoindre ou la regarder (partie 6). Au-delà de six parties, le tableau passe en **pages** : son titre porte le numéro de page (« 1/2 »), et une **flèche à chaque bout** (◀ « Page d'avant », ▶ « Page d'après ») se clique pour tourner la page. La page tournée est la même pour tous les joueurs du hub. Le menu J › « Parties » les montre toutes d'un coup.
 - **Les portes**, trois de chaque côté : la première mène au village de la Partie principale, les suivantes aux parties d'essai. Au-dessus de chacune, le nom du monde, ce qui s'y passe et qui s'y trouve (« 3 inscrits sur 16 places · 2 joueurs », « En cours, nuit 2 · 8 joueurs »). Une porte libre attend une prochaine partie.
-- **Le mur des rôles**, au nord : les rôles du script de la Partie principale, et le panneau de la prochaine partie.
+- **Le mur des rôles**, au nord : les statuettes des rôles du script de la Partie principale, sur leurs étagères, et le panneau de la prochaine partie.
 
 ### Le menu « Mondes »
 

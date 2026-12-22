@@ -3864,7 +3864,7 @@ public final class Session {
 		host.voteScene(new VoteScene(nominee, defense, pointing, moveTicks, raised, locked, g.voteThreshold()));
 	}
 
-	/** Fin de partie : chaque jeton révèle le rôle, aux couleurs du camp. */
+	/** Fin de partie : le nom prend la couleur du camp, et le jeton devient la statuette du rôle (ou son jeton, sans statuette). */
 	private void revealBoards(Game g) {
 		Map<String, String> labels = new LinkedHashMap<>();
 		for (Game.Seat p : g.players()) {
@@ -3875,6 +3875,11 @@ public final class Session {
 		Map<String, String> models = new LinkedHashMap<>();
 		for (Game.Seat p : g.players()) {
 			Role r = p.role();
+			// Un rôle créé n'a pas de statuette ; les effets réduits s'en passent aussi.
+			if (settings.fullEffects && !r.custom()) {
+				models.put(p.name, "figurine_" + (p.traveller() ? Role.VOYAGEUR : r).name().toLowerCase(java.util.Locale.ROOT));
+				continue;
+			}
 			models.put(p.name, p.traveller() ? "jeton_voyageur_" + (p.team() == Team.EVIL ? "mal" : "bien")
 				: "jeton_" + r.modelSuffix());
 		}

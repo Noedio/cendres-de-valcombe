@@ -78,6 +78,7 @@ public final class ValcombeClient implements ClientModInitializer {
 			(payload, context) -> context.client().execute(() -> Vignettes.received(payload)));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Vignettes::forget));
 
+		Figurines.init();
 		Hud.register();
 		Ghost.register();
 		BuildSelection.register();
