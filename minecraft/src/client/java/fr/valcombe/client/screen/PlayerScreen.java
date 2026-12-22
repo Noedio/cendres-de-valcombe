@@ -4,12 +4,15 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdScreen;
-import fr.valcombe.client.hd.HdStyle;
 
-/** Clic droit sur un joueur, de jour : l'accuser, lui parler ou le noter, sans passer par le menu. */
-public class PlayerScreen extends HdScreen {
-	private static final int ROW = 24;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Clic droit sur un joueur, de jour : ce que l'on sait de lui à gauche, ce que l'on peut faire à droite. */
+public class PlayerScreen extends BookScreen {
+	private record Gesture(String icon, String label, String hint, Runnable run) {
+	}
+
 	private final String name;
 
 	public PlayerScreen(String name) {
@@ -21,21 +24,12 @@ public class PlayerScreen extends HdScreen {
 	public static boolean offeredFor(String name) {
 		JsonObject v = ClientState.view();
 		return "DAY".equals(ClientState.phase()) && !ClientState.bool(v, "dayOver") && ClientState.num(v, "mySeat", -1) >= 0
-			&& seat(v, name) != null;
-	}
-
-	private static JsonObject seat(JsonObject v, String name) {
-		for (JsonObject s : objects(v, "seats")) {
-			if (name.equals(ClientState.str(s, "name"))) {
-				return s;
-			}
-		}
-		return null;
+			&& NotebookScreen.seat(name) != null;
 	}
 
 	/** Accuser ce joueur est possible maintenant. */
 	private boolean canAccuse(JsonObject v) {
-		JsonObject s = seat(v, name);
+		JsonObject s = NotebookScreen.seat(name);
 		return s != null && ClientState.bool(s, "alive") && ClientState.bool(v, "nominationsOpen")
 			&& ClientState.bool(ClientState.obj(v, "today"), "canNominate") && ClientState.obj(v, "vote") == null;
 	}
@@ -46,45 +40,51 @@ public class PlayerScreen extends HdScreen {
 	}
 
 	@Override
-	protected int[] panelSize() {
-		JsonObject v = view();
-		int rows = 2 + (canAccuse(v) ? 1 : 0) + (canTalk(v) ? 1 : 0);
-		return new int[] {200, 44 + rows * ROW};
+	protected Chapter chapter() {
+		return null;
 	}
 
 	@Override
-	protected void build() {
+	protected int[] panelSize() {
+		return new int[] {420, 190};
+	}
+
+	/** Une commande qui referme le livre : son effet se voit sur la place. */
+	private Runnable command(String command) {
+		return () -> {
+			send(command);
+			onClose();
+		};
+	}
+
+	@Override
+	protected void buildPages() {
 		JsonObject v = view();
-		int x = px + 16;
-		int w = pw - 32;
-		int y = py + 32;
-		if (canAccuse(v)) {
-			button(x, y, w, "Accuser", () -> {
-				send("vc nominer " + name);
-				onClose();
-			}).primary();
-			y += ROW;
+		List<Gesture> out = new ArrayList<>();
+		boolean accuse = canAccuse(v);
+		if (accuse) {
+			out.add(new Gesture("e_epee", "Accuser", "Envoie-le devant le village.", command("vc nominer " + name)));
 		}
-		button(x, y, w, "Chuchoter", () -> minecraft.gui.setScreen(new TextInputScreen("Chuchoter à " + name,
+		out.add(new Gesture("e_serpent", "Chuchoter", "Un mot à son oreille.", go(() -> new TextInputScreen("Chuchoter à " + name,
 			"Seul " + name + " lit ton message ; le village voit que tu lui chuchotes.", () -> new PlayerScreen(name))
-			.hint("Ton message…").submit("Chuchoter", t -> "vc chuchoter " + name + " " + t)));
-		y += ROW;
+			.hint("Ton message…").submit("Chuchoter", t -> "vc chuchoter " + name + " " + t))));
 		if (canTalk(v)) {
-			button(x, y, w, "Parler en privé", () -> {
-				send("vc parler " + name);
-				onClose();
-			});
-			y += ROW;
+			out.add(new Gesture("commere", "Parler en privé", "Une conversation à l'écart.", command("vc parler " + name)));
 		}
-		button(x, y, w, "Noter dans mon carnet", () -> minecraft.gui.setScreen(new NotebookScreen(name)));
+		out.add(new Gesture("e_plume", "Noter dans mon carnet", "Tes soupçons, son rôle, ses mots.", go(() -> new NotebookScreen(name))));
+		int row = Math.min(34, (bottom - top) / out.size());
+		int y = top + (bottom - top - row * out.size()) / 2;
+		for (int i = 0; i < out.size(); i++) {
+			Gesture g = out.get(i);
+			var b = gesture(rx, y + i * row, row, g.icon(), g.label(), g.hint(), g.run());
+			if (i == 0 && accuse) {
+				b.primary();
+			}
+		}
 	}
 
 	@Override
 	protected void drawHd(Hd hd) {
-		JsonObject s = seat(view(), name);
-		String state = s == null || ClientState.bool(s, "alive") ? "Vivant"
-			: ClientState.bool(s, "ghostVote") ? "Mort, garde un dernier vote" : "Mort, a rendu son dernier vote";
-		String trust = NotebookScreen.TRUST[NotebookScreen.page(name).trust];
-		hd.textCentered(HdStyle.PETIT, "?".equals(trust) ? state : state + " · " + trust, hd.px(px + pw / 2), hd.px(py + 14), Hd.INK_SOFT);
+		Dossier.draw(hd, name, lx, top + 2, cw, bottom - top - 2);
 	}
 }

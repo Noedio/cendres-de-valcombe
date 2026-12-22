@@ -3,27 +3,38 @@ package fr.valcombe.client.screen;
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
+import fr.valcombe.client.hd.BookButton;
+import fr.valcombe.client.hd.Faces;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdButton;
 import fr.valcombe.client.hd.HdFonts;
 import fr.valcombe.client.hd.HdGlyphs;
-import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdStyle;
 import fr.valcombe.client.hd.HdText;
 import fr.valcombe.client.hd.HdToken;
-import fr.valcombe.client.hd.HdTokenArt;
 import fr.valcombe.client.hd.RingLayout;
-import fr.valcombe.client.hd.SeatRing;
 import fr.valcombe.client.ui.Theme;
+import fr.valcombe.rules.Role;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.util.Util;
 
-/** L'invite en cours : choix de nuit, information, vote, relecture du Conteur, grimoire du Mouchard. */
-public class PromptScreen extends HdScreen {
-	/** Cercle posé par build() (choix de nuit, vote), repris par drawHd() pour le texte du centre et l'aiguille. */
+/**
+ * L'invite en cours, dans le livre : choix de nuit, information, vote, relecture du Conteur, grimoire du Mouchard. Page de
+ * gauche, qui l'on est et ce que l'on fait ; page de droite, le cercle, la réponse ou les choix.
+ */
+public class PromptScreen extends BookScreen {
+	/** Lettres écrites par seconde quand une information s'encre sur la page. */
+	private static final int INK_SPEED = 55;
+	private static final HdStyle STRONG = HdStyle.FORT.size(12);
+	/** L'information en train de s'écrire, et depuis quand : elle ne se réécrit pas à chaque vue du serveur. */
+	private static String inked;
+	private static long inkedAt;
+
+	/** Cercle posé par buildPages() (choix de nuit, vote), repris par drawHd() pour l'aiguille. */
 	private RingLayout.Result ring;
+	private String titleText = "Valcombe";
 
 	public PromptScreen() {
 		super("Valcombe");
@@ -38,32 +49,9 @@ public class PromptScreen extends HdScreen {
 		return t == null ? "" : t;
 	}
 
-	/** Haut de la zone du cercle de vote : sous la question « Exécuter X ? ». */
-	private int voteTop() {
-		return py + 24;
-	}
-
-	/** Bas de la zone du cercle de vote : au-dessus de l'état de ta main et du bouton. */
-	private int voteBottom() {
-		return py + ph - 46;
-	}
-
-	/**
-	 * Cercle des joueurs de l'invite (choix de nuit, vote), dans la zone (x, y, w, h en unités), noms dehors : le
-	 * centre porte la consigne ou l'aiguille du vote.
-	 */
-	private RingLayout.Result ringOf(List<String> names, int x, int y, int w, int h) {
-		return SeatRing.layout(names, SeatRing.spec(x, y, w, h).tokens(26, 14));
-	}
-
-	/**
-	 * Largeur (unités) d'un texte de hauteur h posé au centre du cercle sans toucher les jetons : la corde de l'ellipse
-	 * à mi-hauteur du texte, moins les jetons et une marge.
-	 */
-	private static int innerWidth(RingLayout.Result r, int h) {
-		double dy = Math.min(r.ry(), h / 2.0);
-		double half = r.rx() * Math.sqrt(Math.max(0, 1 - dy * dy / (r.ry() * r.ry()))) - r.size() / 2.0 - 6;
-		return (int) Math.max(40, Math.min(190, 2 * half));
+	/** Le rôle dont on joue la nuit, ou null. */
+	private static Role role() {
+		return NotebookScreen.roleOf(ClientState.str(ClientState.obj(view(), "role"), "id"));
 	}
 
 	/** Appelé par le routeur quand l'invite change sans changer d'écran. */
@@ -72,59 +60,46 @@ public class PromptScreen extends HdScreen {
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return switch (type()) {
-			case "choose", "grimoire", "vote" -> new int[] {340, 260};
-			case "confirm" -> new int[] {300, 180};
-			case "decide" -> new int[] {300, 230};
-			default -> new int[] {270, 170};
-		};
+	protected Chapter chapter() {
+		return null;
 	}
 
 	@Override
 	protected void init() {
-		JsonObject p = prompt();
 		String title = switch (type()) {
-			case "choose", "info", "confirm", "decide" -> ClientState.str(p, "title");
+			case "choose", "info", "confirm", "decide" -> ClientState.str(prompt(), "title");
 			case "vote" -> "Le village vote";
 			case "grimoire" -> "Le grimoire";
 			default -> "Valcombe";
 		};
-		setTitleText(title == null ? "Valcombe" : title);
+		titleText = title == null ? "Valcombe" : title;
 		super.init();
 	}
-
-	private void setTitleText(String t) {
-		this.titleText = t;
-	}
-
-	private String titleText = "Valcombe";
 
 	@Override
 	public net.minecraft.network.chat.Component getTitle() {
 		return net.minecraft.network.chat.Component.literal(titleText);
 	}
 
+	/** Haut de la dernière rangée d'une page : l'action qui conclut l'invite. */
+	private int lastRow() {
+		return bottom - 26;
+	}
+
 	@Override
-	protected void build() {
+	protected void buildPages() {
 		JsonObject p = prompt();
 		ring = null;
 		if (p == null) {
 			return;
 		}
-		int cx = px + pw / 2;
 		switch (type()) {
 			case "choose" -> {
 				List<JsonObject> opts = objects(p, "options");
 				int count = ClientState.num(p, "count", 1);
 				long chosen = opts.stream().filter(o -> ClientState.bool(o, "selected")).count();
-				// Les noms vont dehors : le centre de l'ellipse porte la consigne.
-				List<String> names = new ArrayList<>();
-				for (JsonObject o : opts) {
-					String name = ClientState.str(o, "name");
-					names.add(name == null ? "" : name);
-				}
-				ring = ringOf(names, px + 8, py + 10, pw - 16, ph - 42);
+				List<String> names = names(opts);
+				ring = ring(names, top, bottom);
 				for (int i = 0; i < opts.size(); i++) {
 					JsonObject o = opts.get(i);
 					String name = names.get(i);
@@ -132,9 +107,14 @@ public class PromptScreen extends HdScreen {
 					token(new HdToken(seat.cx(), seat.cy(), ring.size(), name, null, null, ClientState.bool(o, "alive"),
 						ClientState.bool(o, "selected"), () -> send("vc choisir " + name)).seat(seat));
 				}
-				HdButton ok = button(cx - 55, py + ph - 26, 110, "Valider (" + chosen + "/" + count + ")",
-					() -> send("vc valider"));
-				if (chosen != count) {
+				// Pouvoir à usage unique : valider sans personne le garde pour une autre nuit.
+				boolean keep = ClientState.bool(p, "optional") && chosen == 0;
+				String hint = chosen == count ? "Ton choix est fait." : keep ? "Sans personne : tu gardes ton pouvoir."
+					: "Encore " + (count - chosen) + " à désigner.";
+				BookButton ok = gesture(lx, lastRow(), 28, "e_lune", "Valider (" + chosen + "/" + count + ")", hint, () -> send("vc valider"));
+				if (chosen == count) {
+					ok.primary();
+				} else if (!keep) {
 					ok.disabled();
 				}
 			}
@@ -142,57 +122,56 @@ public class PromptScreen extends HdScreen {
 				// Ce que l'on apprend la nuit est noté dans le carnet (onglet Indices).
 				String phase = ClientState.phase().equals("NIGHT") ? "Nuit " + ClientState.num(view(), "night", 0) + " : " : "";
 				NotebookScreen.addClue(phase + ClientState.str(p, "title") + " : " + ClientState.str(p, "text"));
-				button(cx - 60, py + ph - 26, 120, "Je me rendors", () -> send("vc dormir"));
+				gesture(rx, lastRow(), 28, "e_lune", "Je me rendors", "C'est noté dans ton carnet.", () -> send("vc dormir")).primary();
 			}
 			case "grimoire" -> {
 				// Le grimoire montré au Mouchard : mêmes jetons qu'au pupitre du Conteur (rôles, marqueurs, infobulles).
-				for (HdToken t : Grimoire.hdTokens(px + 8, py + 10, pw - 16, ph - 42, 26, 14, null)) {
+				for (HdToken t : Grimoire.hdTokens(rx - 2, top, cw + 4, bottom - top, 28, 10, null)) {
 					token(t);
 				}
-				button(cx - 60, py + ph - 26, 120, "Je me rendors", () -> send("vc dormir"));
+				gesture(lx, lastRow(), 28, "e_lune", "Je me rendors", "Retiens bien qui est qui.", () -> send("vc dormir")).primary();
 			}
 			case "vote" -> {
-				// Le cercle : les mains déjà comptées par l'aiguille sont entourées d'or ; les noms dehors, l'aiguille et
-				// le compte au centre.
+				// Les mains déjà comptées par l'aiguille sont entourées d'or.
 				JsonObject vote = ClientState.obj(view(), "vote");
 				List<JsonObject> seats = objects(view(), "seats");
 				List<String> locked = strings(vote, "locked");
-				List<String> names = new ArrayList<>();
-				for (JsonObject s : seats) {
-					String name = ClientState.str(s, "name");
-					names.add(name == null ? "" : name);
-				}
-				ring = ringOf(names, px + 8, voteTop(), pw - 16, voteBottom() - voteTop());
+				List<String> names = names(seats);
+				ring = ring(names, top, bottom);
 				for (int i = 0; i < seats.size(); i++) {
 					RingLayout.Seat seat = ring.seats().get(i);
 					token(new HdToken(seat.cx(), seat.cy(), ring.size(), names.get(i), null, null,
 						ClientState.bool(seats.get(i), "alive"), locked.contains(String.valueOf(i)), null).seat(seat));
 				}
 				boolean up = ClientState.bool(vote, "myHand");
-				button(cx - 70, py + ph - 26, 140, up ? "Baisser la main" : "Lever la main",
-					() -> send(up ? "vc vote non" : "vc vote oui"));
+				String ghost = ClientState.bool(p, "ghost") ? " C'est ton dernier vote." : "";
+				BookButton hand = gesture(lx, lastRow(), 28, "e_main", up ? "Baisser la main" : "Lever la main",
+					(up ? "Ta main est levée." : "Ta main est baissée.") + ghost, () -> send(up ? "vc vote non" : "vc vote oui"));
+				if (!up) {
+					hand.primary();
+				}
 			}
 			case "decide" -> {
 				List<String> options = strings(p, "options");
-				int cols = options.size() > 6 ? 2 : 1;
-				int bw = cols == 2 ? 132 : 200;
+				int cols = options.size() > 12 ? 2 : 1;
+				int rows = Math.max(1, (options.size() + cols - 1) / cols);
+				int row = Math.min(26, (bottom - top + 2) / rows);
+				int w = (cw - (cols - 1) * 6) / cols;
+				int from = top + Math.max(0, (bottom - top - rows * row) / 2);
 				for (int i = 0; i < options.size(); i++) {
 					int choice = i;
-					int col = cols == 2 ? i % 2 : 0;
-					int row = cols == 2 ? i / 2 : i;
-					int bx = cols == 2 ? cx - bw - 3 + col * (bw + 6) : cx - bw / 2;
-					// Une option trop longue pour son bouton se lit en entier dans l'infobulle.
-					boolean cut = HdFonts.width(HdStyle.BOUTON, Hd.guiScale(), options.get(i)) > (bw - 10) * Hd.guiScale();
-					button(bx, py + 52 + row * 21, bw, options.get(i), () -> send("vc decider " + choice))
-						.tooltip(cut ? options.get(i) : null);
+					String label = options.get(i);
+					// Une option trop longue pour sa ligne se lit en entier dans l'infobulle.
+					boolean cut = HdFonts.width(HdStyle.BOUTON, Hd.guiScale(), label) > (w - row - 10) * Hd.guiScale();
+					addRenderableWidget(BookButton.gesture(rx + i / rows * (w + 6), from + i % rows * row, w, row, "e_plume", label, null,
+						() -> send("vc decider " + choice))).tooltip(cut ? label : null);
 				}
 			}
 			case "confirm" -> {
 				String text = ClientState.str(p, "text");
-				button(cx - 118, py + ph - 26, 112, "Envoyer", () -> send("vc envoyer"));
-				button(cx + 6, py + ph - 26, 112, "Modifier",
-					() -> minecraft.gui.setScreen(new TextInputScreen("Modifier le message",
-						"Le texte que le joueur recevra à la place de celui proposé.", PromptScreen::new)
+				gesture(rx, lastRow() - 28, 28, "e_corbeau", "Envoyer", "Le joueur reçoit ce message tel quel.", () -> send("vc envoyer")).primary();
+				gesture(rx, lastRow(), 28, "e_plume", "Modifier", "Écris autre chose à sa place.",
+					go(() -> new TextInputScreen("Modifier le message", "Le texte que le joueur recevra à la place de celui proposé.", PromptScreen::new)
 						.initial(text).submit("Envoyer", t -> "vc envoyer " + t)));
 			}
 			default -> {
@@ -200,83 +179,171 @@ public class PromptScreen extends HdScreen {
 		}
 	}
 
+	// ------------------------------------------------------------------
+	// Dessin
+	// ------------------------------------------------------------------
 	@Override
 	protected void drawHd(Hd hd) {
 		JsonObject p = prompt();
-		HdStyle dense = HdText.SERRE;
-		int pitch = hd.u(HdText.pas());
 		if (p == null) {
-			hd.text(HdStyle.TEXTE, "Rien ne t'attend pour l'instant.", hd.px(px + 16), hd.px(py + 18), Hd.INK);
+			hd.text(HdStyle.TEXTE, "Rien ne t'attend pour l'instant.", hd.px(lx), hd.px(top + 4), Hd.INK);
 			return;
 		}
-		int x = px + 16;
-		int bottom = hd.px(py + ph - 30);
 		switch (type()) {
-			case "choose" -> {
-				// Au centre de l'ellipse : combien désigner, et la règle d'un pouvoir à usage unique.
-				if (ring == null) {
-					return;
-				}
-				int count = ClientState.num(p, "count", 1);
-				// Le bloc (consigne, puis la règle d'un pouvoir à usage unique) est centré dans l'ellipse, à la largeur
-				// que les jetons lui laissent.
-				int width = hd.px(innerWidth(ring, 46));
-				String head = hd.ellipsize(HdStyle.FORT, "Désigne " + count + " joueur" + (count > 1 ? "s" : "") + ".", width);
-				List<String> lines = ClientState.bool(p, "optional")
-					? hd.wrap(dense, "Une seule fois : valide sans personne pour le garder.", width) : List.of();
-				int shown = Math.min(3, lines.size());
-				int blockH = hd.lineHeight(HdStyle.FORT) + (shown > 0 ? hd.u(3) + shown * pitch : 0);
-				int cx = hd.u(ring.cx());
-				int top = hd.u(ring.cy()) - blockH / 2;
-				hd.textCentered(HdStyle.FORT, head, cx, top, Hd.WINE);
-				for (int i = 0; i < shown; i++) {
-					// Pouvoir à usage unique : valider sans personne le garde pour une autre nuit.
-					hd.textCentered(dense, lines.get(i), cx, top + hd.lineHeight(HdStyle.FORT) + hd.u(3) + i * pitch, Hd.INK_SOFT);
-				}
-			}
-			case "info" -> {
-				JsonObject role = ClientState.obj(view(), "role");
-				if (role != null) {
-					HdTokenArt.draw(hd, hd.px(x), hd.px(py + 18), hd.u(32), ClientState.str(role, "id"), ClientState.str(role, "team"),
-						true, false, false);
-				}
-				HdText.paragraph(hd, HdStyle.TEXTE, ClientState.str(p, "text"), hd.px(x + 40), hd.px(py + 18), hd.px(pw - 72), Hd.INK,
-					hd.u(13), bottom - hd.px(py + 18));
-			}
+			case "choose" -> drawChoose(hd, p);
+			case "info" -> drawInfo(hd, p);
+			case "grimoire" -> drawGrimoire(hd);
 			case "vote" -> drawVote(hd, p);
-			case "decide" -> HdText.paragraph(hd, dense, ClientState.str(p, "question"), hd.px(x), hd.px(py + 13), hd.px(pw - 32),
-				Hd.WINE, pitch, hd.px(38));
-			case "confirm" -> {
-				hd.text(HdStyle.FORT, "Pour " + ClientState.str(p, "to") + " :", hd.px(x), hd.px(py + 12), Hd.WINE);
-				int top = hd.px(py + 28);
-				String truth = ClientState.str(p, "truth");
-				// Le message, puis la vérité (pour le Conteur) : chacun coupé avant les boutons.
-				int truthRoom = truth == null ? 0 : Math.min(3, HdText.lines(hd, dense, "Vérité : " + truth, hd.px(pw - 32))) * pitch
-					+ hd.u(6);
-				int h = HdText.paragraph(hd, dense, ClientState.str(p, "text"), hd.px(x), top, hd.px(pw - 32), Hd.INK, pitch,
-					bottom - top - truthRoom);
-				if (truth != null) {
-					HdText.paragraph(hd, dense, "Vérité : " + truth, hd.px(x), top + h + hd.u(6), hd.px(pw - 32), Theme.BLOOD, pitch,
-						bottom - top - h - hd.u(6));
-				}
+			case "decide" -> {
+				int y = me(hd, 60);
+				HdText.paragraph(hd, HdStyle.TEXTE, ClientState.str(p, "question"), hd.px(lx), hd.px(y), hd.px(cw), Hd.INK, hd.u(HdText.pas() + 2),
+					hd.px(bottom - y));
 			}
+			case "confirm" -> drawConfirm(hd, p);
 			default -> {
 			}
 		}
 	}
 
-	/** Le vote : la question, l'aiguille qui va du centre au siège en cours, le compte des voix et l'état de ta main. */
+	/** Son portrait en haut de la page de gauche, en gardant keep unités dessous ; renvoie le haut du texte. */
+	private int me(Hd hd, int keep) {
+		Role role = role();
+		if (role == null) {
+			return top + 4;
+		}
+		int h = Math.max(48, Math.min(124, bottom - top - keep - 22));
+		int y = plate(hd, role, role.displayName, lx, top - 4, h);
+		hd.separator(hd.px(lx + 14), hd.px(y + 3), hd.px(cw - 28));
+		return y + 9;
+	}
+
+	/** Combien désigner, et une ligne par joueur désigné, écrite dès qu'on clique son jeton. */
+	private void drawChoose(Hd hd, JsonObject p) {
+		int count = ClientState.num(p, "count", 1);
+		int lines = Math.min(count, 4);
+		int y = me(hd, 28 + 16 + lines * 17 + 10);
+		hd.textCentered(STRONG, "Désigne " + count + " joueur" + (count > 1 ? "s" : ""), hd.px(lx) + hd.px(cw) / 2, hd.px(y), Hd.INK);
+		y += 17;
+		List<JsonObject> chosen = objects(p, "options").stream().filter(o -> ClientState.bool(o, "selected")).toList();
+		int thin = Math.max(1, hd.u(0.5));
+		for (int i = 0; i < lines && y + 15 <= lastRow(); i++) {
+			hd.fill(hd.px(lx + 22), hd.px(y + 14), hd.px(lx + cw - 22), hd.px(y + 14) + thin, 0x907A3E30);
+			if (i < chosen.size()) {
+				String name = ClientState.str(chosen.get(i), "name");
+				Faces.draw(hd, name, hd.px(lx + 24), hd.px(y + 1), hd.u(11), -1);
+				hd.textMiddle(STRONG, hd.ellipsize(STRONG, name, hd.px(cw - 66)), hd.px(lx + 40), hd.px(y), hd.u(14), Hd.WINE);
+			} else {
+				hd.textMiddle(HdText.SERRE, "clique son jeton", hd.px(lx + 40), hd.px(y), hd.u(14), 0xFF9A8870);
+			}
+			y += 17;
+		}
+	}
+
+	/** Ce que l'on apprend s'écrit sous les yeux du joueur, comme à la plume. */
+	private void drawInfo(Hd hd, JsonObject p) {
+		me(hd, 0);
+		String text = String.valueOf(ClientState.str(p, "text"));
+		if (!text.equals(inked)) {
+			inked = text;
+			inkedAt = Util.getMillis();
+		}
+		int y = heading(hd, ClientState.phase().equals("NIGHT") ? "Cette nuit" : "Une information", rx) + 6;
+		HdStyle st = HdStyle.TEXTE.size(13);
+		int pitch = hd.u(HdText.pas() + 5);
+		List<String> lines = hd.wrap(st, text, hd.px(cw));
+		int max = Math.max(1, (hd.px(lastRow() - 4) - hd.px(y)) / pitch);
+		if (lines.size() > max) {
+			// Un long texte se resserre plutôt que de se couper.
+			st = HdText.SERRE;
+			pitch = hd.u(HdText.pas());
+			lines = hd.wrap(st, text, hd.px(cw));
+		}
+		long left = (Util.getMillis() - inkedAt) * INK_SPEED / 1000 + 4;
+		int ty = hd.px(y);
+		for (String l : lines) {
+			if (left <= 0 || ty + pitch > hd.px(lastRow())) {
+				break;
+			}
+			String shown = left >= l.length() ? l : l.substring(0, (int) left);
+			HdGlyphs.text(hd, st, shown, hd.px(rx), ty, Hd.INK);
+			if (left < l.length()) {
+				// La plume suit la dernière lettre.
+				int d = hd.u(13);
+				hd.image(Theme.tex("roles/e_plume"), hd.px(rx) + hd.width(st, shown), ty - d / 3, d, d, 0xD0FFFFFF);
+			}
+			left -= l.length();
+			ty += pitch;
+		}
+	}
+
+	/** Le grimoire en toutes lettres : chaque joueur et son rôle, dans l'ordre des sièges. */
+	private void drawGrimoire(Hd hd) {
+		int y = heading(hd, "Qui est qui", lx);
+		List<JsonObject> rows = objects(view(), "grimoire");
+		int room = lastRow() - 2 - y;
+		double step = Math.min(14, room / (double) Math.max(1, rows.size()));
+		HdStyle st = step >= 11 ? HdText.SERRE : HdStyle.PETIT.size((float) Math.max(6, step * 0.9));
+		for (int i = 0; i < rows.size(); i++) {
+			JsonObject row = rows.get(i);
+			JsonObject role = ClientState.obj(row, "role");
+			int ty = hd.u(y + i * step);
+			String name = hd.ellipsize(st, ClientState.str(row, "name"), hd.px(cw / 2 - 4));
+			boolean alive = ClientState.bool(row, "alive") || !row.has("alive");
+			int w = hd.text(st, name, hd.px(lx), ty, alive ? Hd.INK : 0xFF85786E);
+			if (!alive) {
+				hd.fill(hd.px(lx), ty + hd.lineHeight(st) / 2, hd.px(lx) + w, ty + hd.lineHeight(st) / 2 + Math.max(1, hd.u(0.5)), 0xFF85786E);
+			}
+			hd.textRight(st, hd.ellipsize(st, ClientState.str(role, "name"), hd.px(cw / 2 - 2)), hd.px(lx + cw), ty,
+				"EVIL".equals(ClientState.str(role, "team")) ? Theme.EVIL : Theme.GOOD);
+		}
+	}
+
+	private void drawConfirm(Hd hd, JsonObject p) {
+		String to = ClientState.str(p, "to");
+		int y = heading(hd, "Pour " + to, lx) + 2;
+		HdText.paragraph(hd, HdStyle.TEXTE.size(12), "« " + ClientState.str(p, "text") + " »", hd.px(lx), hd.px(y), hd.px(cw), Hd.INK,
+			hd.u(HdText.pas() + 4), hd.px(bottom - y));
+		String truth = ClientState.str(p, "truth");
+		if (truth != null) {
+			int ty = heading(hd, "La vérité", rx) + 2;
+			HdText.paragraph(hd, HdStyle.TEXTE, truth, hd.px(rx), hd.px(ty), hd.px(cw), Theme.BLOOD, hd.u(HdText.pas() + 2),
+				hd.px(lastRow() - 32 - ty));
+		}
+	}
+
+	/** L'accusé et le décompte à gauche ; à droite, l'aiguille qui passe de siège en siège. */
 	private void drawVote(Hd hd, JsonObject p) {
 		JsonObject vote = ClientState.obj(view(), "vote");
-		String question = hd.ellipsize(HdStyle.FORT, "Exécuter " + ClientState.str(p, "nominee") + " ?", hd.px(pw - 28));
-		hd.textCentered(HdStyle.FORT, question, hd.px(px + pw / 2), hd.px(py + 9), Hd.WINE);
-		if (ring == null) {
-			return;
+		String nominee = String.valueOf(ClientState.str(p, "nominee"));
+		int cx = hd.px(lx) + hd.px(cw) / 2;
+		int face = Math.max(30, Math.min(58, (lastRow() - top) / 3));
+		Faces.framed(hd, nominee, cx - hd.px(face) / 2, hd.px(top + 2), hd.px(face), true);
+		int y = top + face + 8;
+		HdStyle big = HdStyle.TITRE.size(13);
+		hd.textCentered(big, hd.ellipsize(big, "Exécuter " + nominee + " ?", hd.px(cw)), cx, hd.px(y), Hd.WINE);
+		y += 19;
+		// Une main par voix nécessaire : encrée quand elle est comptée.
+		int count = ClientState.num(vote, "count", 0);
+		int need = ClientState.num(vote, "threshold", 0);
+		int hands = Math.max(need, count);
+		if (hands > 0) {
+			int d = Math.min(hd.u(18), (hd.px(cw) - hd.u(4)) / hands);
+			int x = cx - d * hands / 2;
+			for (int i = 0; i < hands; i++) {
+				hd.image(Theme.tex("roles/e_main"), x + i * d + d / 10, hd.px(y), d * 8 / 10, d * 8 / 10, i < count ? -1 : 0x38FFFFFF);
+			}
+			y += (int) Math.ceil(d / (double) hd.scale()) + 2;
 		}
+		hd.textCentered(HdText.SERRE, count + " voix sur " + need + " nécessaires", cx, hd.px(y), count >= need && need > 0 ? Theme.BLOOD : Hd.INK_SOFT);
+		if (ring != null) {
+			needle(hd, ClientState.num(vote, "clockSeat", -1));
+		}
+	}
+
+	/** L'aiguille : un trait du centre vers le jeton du siège en cours, doré à la pointe, arrêté avant le jeton. */
+	private void needle(Hd hd, int seat) {
 		int cx = hd.u(ring.cx());
 		int cy = hd.u(ring.cy());
-		// L'aiguille : un trait du centre vers le jeton du siège en cours, doré à la pointe, arrêté avant le jeton.
-		int seat = ClientState.num(vote, "clockSeat", -1);
 		if (seat >= 0 && seat < ring.seats().size()) {
 			RingLayout.Seat at = ring.seats().get(seat);
 			double dx = at.cx() - ring.cx();
@@ -285,28 +352,14 @@ public class PromptScreen extends HdScreen {
 			if (len > ring.size()) {
 				double c = dx / len;
 				double s = dy / len;
-				int t = Math.max(2, hd.u(1.5));
+				int t = Math.max(2, hd.u(1.8));
 				double tip = hd.u(len - ring.size() / 2.0 - 4);
 				double mid = hd.u(Math.max(6, len - ring.size() / 2.0 - 16));
 				HdGlyphs.line(hd, cx + c * hd.u(5), cy + s * hd.u(5), cx + c * mid, cy + s * mid, t, Theme.WINE);
 				HdGlyphs.line(hd, cx + c * mid, cy + s * mid, cx + c * tip, cy + s * tip, t, Theme.GOLD);
 			}
 		}
-		hd.disc(cx, cy, hd.u(3.5), Theme.BRONZE);
-		// Le compte, sur un cartouche : lisible même quand l'aiguille passe dessous.
-		String count = ClientState.num(vote, "count", 0) + " voix / seuil " + ClientState.num(vote, "threshold", 0);
-		HdStyle st = HdText.SERRE;
-		int cw = hd.width(st, count) / 2 + hd.u(6);
-		int top = cy + hd.u(7);
-		int h = hd.lineHeight(st) + hd.u(1);
-		int b = Math.max(1, hd.u(0.75));
-		hd.fill(cx - cw, top, cx + cw, top + h, Theme.PARCH);
-		hd.frame(cx - cw, top, 2 * cw, h, b, Theme.BRONZE);
-		hd.textCentered(st, count, cx, top + (h - hd.lineHeight(st)) / 2, Hd.INK);
-		String hint = ClientState.bool(vote, "myHand") ? "Ta main est levée." : "Ta main est baissée.";
-		if (ClientState.bool(p, "ghost")) {
-			hint += " (vote de fantôme)";
-		}
-		hd.textCentered(st, hint, hd.px(px + pw / 2), hd.px(py + ph - 41), Hd.INK_SOFT);
+		hd.disc(cx, cy, hd.u(5), 0xFF4A2A1A);
+		hd.disc(cx, cy, hd.u(3.8), Theme.BRONZE);
 	}
 }

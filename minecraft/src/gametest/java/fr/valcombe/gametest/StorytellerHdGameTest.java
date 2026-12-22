@@ -293,7 +293,9 @@ public class StorytellerHdGameTest implements FabricClientGameTest {
 		}
 		List<AbstractWidget> ws = shownWidgets(s);
 		for (AbstractWidget w : ws) {
-			if (w.getX() < px + 4 || w.getY() < py + 4 || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
+			// Les signets du pupitre dépassent exprès du livre, vers le haut.
+			int top = w instanceof HdTabs ? 0 : py + 4;
+			if (w.getX() < px + 4 || w.getY() < top || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
 				return "« " + w.getMessage().getString() + " » sort du panneau (" + w.getX() + ", " + w.getY() + ", "
 					+ w.getWidth() + " x " + w.getHeight() + ")";
 			}

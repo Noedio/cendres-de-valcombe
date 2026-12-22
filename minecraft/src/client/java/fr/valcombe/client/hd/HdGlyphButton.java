@@ -15,7 +15,6 @@ public class HdGlyphButton extends HdButton {
 		HdStyle st = labelStyle();
 		String label = HdGlyphs.ellipsize(hd, st, getMessage().getString(), w - hd.u(10));
 		int lw = HdGlyphs.width(hd, st, label);
-		HdGlyphs.textShadow(hd, st, label, x + (w - lw) / 2, y + (faceH - hd.lineHeight(st)) / 2,
-			active ? Hd.LIGHT : Hd.MUTED, 0x90000000);
+		HdGlyphs.textShadow(hd, st, label, x + (w - lw) / 2, y + (faceH - hd.lineHeight(st)) / 2, faceInk(), faceShadow());
 	}
 }

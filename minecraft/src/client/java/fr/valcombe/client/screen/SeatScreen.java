@@ -4,10 +4,8 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdButton;
-import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdStyle;
-import fr.valcombe.client.hd.HdToken;
+import fr.valcombe.client.hd.Faces;
 import fr.valcombe.client.ui.Theme;
 import fr.valcombe.rules.Role;
 
@@ -16,17 +14,16 @@ import java.util.List;
 
 
 /**
- * Fiche d'un siège pour le Conteur : rôle, note, et retouches possibles. En haute résolution : grand jeton net,
- * texte du rôle lisible, boutons resserrés au besoin pour que toutes les retouches tiennent dans le panneau.
+ * Fiche d'un siège pour le Conteur : page de gauche, le joueur, le portrait de son rôle, son pouvoir et les notes ; page
+ * de droite, les retouches possibles, resserrées au besoin pour tenir toutes.
  */
-public class SeatScreen extends HdScreen {
+public class SeatScreen extends BookScreen {
 	/** Un bouton de la colonne ; une rangée en a un ou deux. */
 	private record Act(String label, Runnable run) {
 	}
 
 	/** Texte du rôle, note, rappels : un peu plus petit que le texte courant, pour tenir dans la fiche. */
 	private static final HdStyle BODY = HdStyle.TEXTE.size(10);
-	private static final int COL_W = 136;
 	private final String name;
 	/** Geste lourd armé par un premier clic (sa commande), en attente du second ; null sinon. */
 	private String armed;
@@ -66,8 +63,8 @@ public class SeatScreen extends HdScreen {
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return new int[] {340, 280};
+	protected Chapter chapter() {
+		return null;
 	}
 
 	/** Bouton à confirmer : le premier clic l'arme (« Confirmer ? »), le second envoie la commande. */
@@ -85,13 +82,8 @@ public class SeatScreen extends HdScreen {
 		});
 	}
 
-	/** Abscisse de la colonne de boutons. */
-	private int colX() {
-		return px + pw - COL_W - 14;
-	}
-
 	@Override
-	protected void build() {
+	protected void buildPages() {
 		JsonObject row = row();
 		boolean ready = ClientState.phase().equals("READY");
 		Role role = row == null ? null : Role.valueOf(ClientState.str(ClientState.obj(row, "role"), "id"));
@@ -144,59 +136,63 @@ public class SeatScreen extends HdScreen {
 		}
 		// Toutes les rangées tiennent au-dessus de « Retour » : 22 unités entre deux rangées si la place le permet,
 		// 17 au plus serré (boutons de 16).
-		int bx = colX();
-		int top = py + 14;
-		int avail = py + ph - 30 - top;
+		int avail = bottom - 16 - top;
 		int n = Math.max(1, rows.size());
 		int step = Math.max(17, Math.min(22, avail / n));
 		int h = Math.min(18, step - 1);
 		int y = top;
 		for (List<Act> r : rows) {
 			if (r.size() == 1) {
-				addRenderableWidget(new HdButton(bx, y, COL_W, h, r.get(0).label(), r.get(0).run()));
+				act(rx, y, cw, h, r.get(0));
 			} else {
-				int half = (COL_W - 4) / 2;
-				addRenderableWidget(new HdButton(bx, y, half, h, r.get(0).label(), r.get(0).run()));
-				addRenderableWidget(new HdButton(bx + COL_W - half, y, half, h, r.get(1).label(), r.get(1).run()));
+				int half = (cw - 4) / 2;
+				act(rx, y, half, h, r.get(0));
+				act(rx + cw - half, y, half, h, r.get(1));
 			}
 			y += step;
 		}
-		button(bx, py + ph - 26, COL_W, "Retour", () -> minecraft.gui.setScreen(new StorytellerScreen()));
-		if (row != null) {
-			// Grand jeton du rôle, en haut à gauche (dessiné seulement : la fiche n'a pas à se cliquer).
-			JsonObject r = ClientState.obj(row, "role");
-			addRenderableOnly(new HdToken(px + 16 + 22, py + 36, 44, "", ClientState.str(r, "id"), ClientState.str(r, "team"),
-				isAlive(), false, null));
-		}
+		link(rx + cw / 2 - 40, bottom - 13, 80, "Retour", go(StorytellerScreen::new));
+	}
+
+	private void act(int x, int y, int w, int h, Act a) {
+		addRenderableWidget(new fr.valcombe.client.hd.HdButton(x, y, w, h, a.label(), a.run()));
 	}
 
 	@Override
 	protected void drawHd(Hd hd) {
 		JsonObject row = row();
-		int x = px + 16;
+		int x = lx;
 		if (row == null) {
-			hd.text(HdStyle.TEXTE, "Grimoire indisponible.", hd.px(x), hd.px(py + 20), Hd.INK_SOFT);
+			hd.text(HdStyle.TEXTE, "Grimoire indisponible.", hd.px(x), hd.px(top + 4), Hd.INK_SOFT);
 			return;
 		}
 		JsonObject role = ClientState.obj(row, "role");
 		JsonObject believed = ClientState.obj(row, "believed");
-		int textW = colX() - 12 - x;
-		int headX = x + 52;
-		int headW = colX() - 12 - headX;
+		int textW = cw;
+		int art = Math.min(100, (bottom - top) * 2 / 5);
+		int artW = art * 4 / 5;
+		portrait(hd, NotebookScreen.roleOf(ClientState.str(role, "id")), hd.px(x), hd.px(top - 3), hd.px(artW), hd.px(art));
+		int headX = x + artW + 6;
+		int headW = cw - artW - 6;
+		int face = 24;
+		int headY = top + Math.max(0, (art - 78) / 2);
+		Faces.framed(hd, name, hd.px(headX + 2), hd.px(headY + 2), hd.px(face), isAlive());
+		hd.textMiddle(BODY, isAlive() ? "En vie" : "Mort", hd.px(headX + face + 8), hd.px(headY + 2), hd.px(face), isAlive() ? 0xFF3B6B35 : 0xFF8A2A2A);
+		boolean evil = "EVIL".equals(ClientState.str(role, "team"));
 		// Nom du rôle à droite du jeton, et ce que le joueur croit être (Somnambule, rôle prêté...).
 		hd.text(HdStyle.SECTION.size(12), hd.ellipsize(HdStyle.SECTION.size(12), ClientState.str(role, "name"), hd.px(headW)),
-			hd.px(headX), hd.px(py + 20), Hd.INK);
+			hd.px(headX), hd.px(headY + 34), evil ? Theme.EVIL : Theme.GOOD);
 		if (believed != null) {
-			hd.paragraph(BODY, "croit être " + ClientState.str(believed, "name"), hd.px(headX), hd.px(py + 38), hd.px(headW),
+			hd.paragraph(BODY, "croit être " + ClientState.str(believed, "name"), hd.px(headX), hd.px(headY + 51), hd.px(headW),
 				Hd.WINE, 2 * hd.lineHeight(BODY));
 		}
-		hd.separator(hd.px(x), hd.px(py + 64), hd.px(textW));
+		hd.separator(hd.px(x), hd.px(top + art + 1), hd.px(textW));
 		// Le texte de la fiche s'arrête au-dessus des deux mentions du bas (Châtelain, Goule).
 		JsonObject pol = ClientState.obj(view(), "policies");
 		boolean mayor = name.equals(ClientState.str(pol, "mayorTarget"));
 		boolean successor = name.equals(ClientState.str(pol, "successor"));
-		int limit = hd.px(py + ph - 10) - (mayor || successor ? 2 * hd.lineHeight(HdStyle.PETIT) + hd.u(4) : 0);
-		int y = hd.px(py + 70);
+		int limit = hd.px(bottom) - (mayor || successor ? 2 * hd.lineHeight(HdStyle.PETIT) + hd.u(4) : 0);
+		int y = hd.px(top + art + 7);
 		int gap = hd.u(4);
 		y += hd.paragraph(BODY, ClientState.str(role, "text"), hd.px(x), y, hd.px(textW), Hd.INK, Math.max(0, limit - y)) + gap;
 		String note = ClientState.str(row, "note");
@@ -216,7 +212,7 @@ public class SeatScreen extends HdScreen {
 			hd.paragraph(BODY, "Absent : un joueur fictif tient sa place.", hd.px(x), y, hd.px(textW), Hd.INK_SOFT, limit - y);
 		}
 		int lh = hd.lineHeight(HdStyle.PETIT);
-		int by = hd.px(py + ph - 10) - lh;
+		int by = hd.px(bottom) - lh;
 		if (successor) {
 			hd.text(HdStyle.PETIT, "Succédera à la Goule.", hd.px(x), by, Hd.INK_SOFT);
 			by -= lh;

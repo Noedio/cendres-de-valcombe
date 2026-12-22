@@ -25,6 +25,7 @@ public final class BookButton extends HdButton {
 	private String hint;
 	private int tint;
 	private boolean open;
+	private boolean chosen;
 
 	private BookButton(Look look, int x, int y, int w, int h, String label, Runnable action) {
 		super(x, y, w, h, label, action);
@@ -55,6 +56,12 @@ public final class BookButton extends HdButton {
 		b.tint = tint;
 		b.open = open;
 		return b;
+	}
+
+	/** Un geste dont la page est ouverte : sa ligne reste lavée d'ocre. */
+	public BookButton chosen(boolean on) {
+		this.chosen = on;
+		return this;
 	}
 
 	/** Un signet dépasse du livre : il tient dans la fenêtre, pas dans le panneau. */
@@ -88,9 +95,9 @@ public final class BookButton extends HdButton {
 		if (urgent) {
 			double breath = 0.5 + 0.5 * Math.sin(Util.getMillis() / 420.0);
 			hd.sprite(HdSprites.LAVIS, x - hd.u(2), y, w + hd.u(4), h - hd.u(1), over ? 0xFFA82A2C : 0xFF7A2230);
-			hd.sprite(HdSprites.LAVIS, x - hd.u(2), y, w + hd.u(4), h - hd.u(1), (int) (breath * 0x38) << 24 | 0xF2A04E);
-		} else if (over) {
-			hd.sprite(HdSprites.LAVIS, x - hd.u(2), y, w + hd.u(4), h - hd.u(1), 0x4A8E2A34);
+			hd.sprite(HdSprites.LAVIS, x - hd.u(2), y, w + hd.u(4), h - hd.u(1), (int) (breath * 0x20) << 24 | 0xF2A04E);
+		} else if (over || chosen) {
+			hd.sprite(HdSprites.LAVIS, x - hd.u(2), y, w + hd.u(4), h - hd.u(1), chosen ? 0x66B07C2C : 0x4A8E2A34);
 		} else {
 			hd.fill(x + h, y + h - rule, x + w, y + h, 0x507A3E30);
 		}
@@ -112,7 +119,7 @@ public final class BookButton extends HdButton {
 			int hh = hd.lineHeight(HINT);
 			int top = y + (h - hd.u(1) - lh - hh + hd.u(3)) / 2;
 			hd.text(st, label, tx, top, ink);
-			hd.text(HINT, hd.ellipsize(HINT, hint, room), tx, top + lh - hd.u(3), urgent ? 0xFFEBD3B4 : Hd.INK_SOFT);
+			hd.text(HINT, hd.ellipsize(HINT, hint, room), tx, top + lh - hd.u(3), urgent ? 0xFFF8E9CF : Hd.INK_SOFT);
 		} else {
 			hd.textMiddle(st, label, tx, y, h - hd.u(1), ink);
 		}
@@ -140,7 +147,7 @@ public final class BookButton extends HdButton {
 		hd.textShadow(st, label, tx, ty, open || over ? 0xFFFFF6DC : 0xFFE6D8BC, 0xB0140A0C);
 	}
 
-	private static int shade(int c, double k) {
+	static int shade(int c, double k) {
 		return 0xFF000000 | (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k);
 	}
 }

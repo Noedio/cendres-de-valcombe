@@ -57,6 +57,9 @@ public class HdTabs extends AbstractWidget implements HdKeyed {
 	}
 
 	/** Bords des onglets en pixels réels depuis la gauche de la rangée (n + 1 valeurs). */
+	/** Le tissu de chaque signet, dans l'ordre des onglets (mêmes teintes que les chapitres du livre). */
+	private static final int[] TINTS = {0xFFA8323A, 0xFF3E6A9C, 0xFF4E7D46, 0xFFB07C2C, 0xFF76568C, 0xFF3D7F7C};
+
 	private int[] edges(int scale) {
 		int n = labels.size();
 		int[] widths = new int[n];
@@ -128,9 +131,8 @@ public class HdTabs extends AbstractWidget implements HdKeyed {
 			int h = hd.px(getHeight());
 			int[] e = edges(hd.scale());
 			int hovered = isHovered() ? tabAt(hd.mouseX() / hd.scale()) : -1;
-			int drop = hd.u(2);
-			// Filet de bronze sous la rangée : l'onglet choisi, dessiné après, le recouvre et s'ouvre sur le contenu.
-			hd.fill(x, y + h - hd.u(1), x + hd.px(getWidth()), y + h, 0xFF6E5432);
+			// Filet d'encre sous la rangée : les signets y sont pris.
+			hd.fill(x, y + h - hd.u(0.75), x + hd.px(getWidth()), y + h, 0xB07A3E30);
 			for (int pass = 0; pass < 2; pass++) {
 				for (int i = 0; i < labels.size(); i++) {
 					boolean sel = i == selected;
@@ -139,21 +141,16 @@ public class HdTabs extends AbstractWidget implements HdKeyed {
 					}
 					int tx = x + e[i];
 					int tw = e[i + 1] - e[i];
-					int ty = sel ? y : y + drop;
-					int th = sel ? h : h - drop - hd.u(1);
-					HdSprites.Sprite sp = sel ? HdSprites.ONGLET_ACTIF : i == hovered ? HdSprites.ONGLET_SURVOL : HdSprites.ONGLET;
-					hd.sprite(sp, tx, ty, tw, th);
+					int ty = y + (sel ? 0 : hd.u(i == hovered ? 1 : 2.5));
+					int th = y + h - ty;
+					hd.sprite(HdSprites.SIGNET, tx, ty, tw, th, BookButton.shade(TINTS[i % TINTS.length], sel ? 1 : i == hovered ? 0.88 : 0.64));
 					String text = hd.ellipsize(HdStyle.FORT, labels.get(i), tw - hd.u(8));
 					int lw = hd.width(HdStyle.FORT, text);
 					int textY = ty + (th - hd.lineHeight(HdStyle.FORT)) / 2 + hd.u(0.5);
-					if (sel) {
-						hd.text(HdStyle.FORT, text, tx + (tw - lw) / 2, textY, Hd.INK);
-						if (isFocused()) {
-							hd.fill(tx + (tw - lw) / 2, textY + hd.lineHeight(HdStyle.FORT) - hd.u(1.5),
-								tx + (tw + lw) / 2, textY + hd.lineHeight(HdStyle.FORT) - hd.u(1), Hd.WINE);
-						}
-					} else {
-						hd.textShadow(HdStyle.FORT, text, tx + (tw - lw) / 2, textY, Hd.LIGHT, 0x90000000);
+					hd.textShadow(HdStyle.FORT, text, tx + (tw - lw) / 2, textY, sel ? 0xFFFFF6DC : 0xFFE6D8BC, 0xB0140A0C);
+					if (sel && isFocused()) {
+						hd.fill(tx + (tw - lw) / 2, textY + hd.lineHeight(HdStyle.FORT) - hd.u(1.5),
+							tx + (tw + lw) / 2, textY + hd.lineHeight(HdStyle.FORT) - hd.u(1), 0xFFFFF6DC);
 					}
 				}
 			}

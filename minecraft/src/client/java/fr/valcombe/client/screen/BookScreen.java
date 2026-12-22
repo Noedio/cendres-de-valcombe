@@ -1,5 +1,6 @@
 package fr.valcombe.client.screen;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.valcombe.client.Ambience;
@@ -11,10 +12,13 @@ import fr.valcombe.client.hd.HdSprites;
 import fr.valcombe.client.hd.HdStyle;
 import fr.valcombe.client.hd.HdText;
 import fr.valcombe.client.hd.HdTokenArt;
+import fr.valcombe.client.hd.RingLayout;
+import fr.valcombe.client.hd.SeatRing;
 import fr.valcombe.client.ui.Theme;
 import fr.valcombe.rules.Role;
 import fr.valcombe.rules.Team;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 
@@ -72,10 +76,18 @@ public abstract class BookScreen extends HdScreen {
 
 	protected BookScreen(String title) {
 		super(title);
+		if (!(net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof HdScreen)) {
+			turn(true); // on ouvre le livre
+		}
 	}
 
 	/** Le chapitre de cet écran, ou null pour un livre sans signets (le journal du Conteur). */
 	protected abstract Chapter chapter();
+
+	/** Le titre est-il écrit sur un bandeau au-dessus du livre ? Sinon, les signets en tiennent lieu. */
+	protected boolean titled() {
+		return chapter() == null;
+	}
 
 	/** Place les éléments des deux pages. */
 	protected abstract void buildPages();
@@ -151,11 +163,31 @@ public abstract class BookScreen extends HdScreen {
 			hd.sprite(HdSprites.LIVRE_COUVERTURE, x, y, w, h);
 			page(hd, false, 1);
 			page(hd, true, 1);
-			if (chapter() == null) {
+			candle(hd);
+			if (titled()) {
 				hd.banner(getTitle().getString(), hd.px(px + pw / 2), hd.px(py) - hd.u(9));
 			}
 			drawHd(hd);
 		}
+	}
+
+	/** La nuit, le livre se lit à la bougie : les pages s'assombrissent sur les bords et la lueur vacille au milieu. */
+	private void candle(Hd hd) {
+		if (!ClientState.phase().equals("NIGHT")) {
+			return;
+		}
+		int x = hd.px(px + 6);
+		int y = hd.px(py + 5);
+		int w = hd.px(pw - 12);
+		int h = hd.px(ph - 10);
+		hd.fill(x, y, x + w, y + h, 0x42281608);
+		double t = Util.getMillis() / 1000.0;
+		double flicker = 0.88 + 0.07 * Math.sin(t * 5.3) + 0.05 * Math.sin(t * 13.1 + 1.7);
+		hd.clip(x, y, x + w, y + h);
+		int gw = w * 13 / 10;
+		int gh = h * 15 / 10;
+		hd.image(HdSprites.LUEUR, x + (w - gw) / 2, y + (h - gh) / 2, gw, gh, (int) (0x66 * flicker) << 24 | 0xFFC46A);
+		hd.unclip();
 	}
 
 	/** Une page blanche ; k : sa largeur visible, de 1 (à plat) à 0 (sur la tranche), pour la page qui se tourne. */
@@ -208,6 +240,30 @@ public abstract class BookScreen extends HdScreen {
 	/** Petit bouton d'encre. */
 	protected BookButton link(int x, int y, int w, String label, Runnable action) {
 		return addRenderableWidget(BookButton.link(x, y, w, 15, label, action));
+	}
+
+	/** Un geste sur toute la largeur d'une page : emblème, libellé, explication. */
+	protected BookButton gesture(int x, int y, int h, String icon, String label, String hint, Runnable action) {
+		return addRenderableWidget(BookButton.gesture(x, y, cw, h, icon, label, hint, action));
+	}
+
+	/** Le cercle des joueurs sur la page de droite, entre deux hauteurs. */
+	protected RingLayout.Result ring(List<String> names, int from, int to) {
+		return SeatRing.layout(names, SeatRing.spec(rx - 2, from, cw + 4, to - from).tokens(28, 10).aspect(1.5, 1.4));
+	}
+
+	/** Le nom de chacun, dans l'ordre des sièges (ou d'une liste de choix). */
+	protected static List<String> names(List<JsonObject> seats) {
+		return seats.stream().map(s -> ClientState.str(s, "name")).map(n -> n == null ? "" : n).toList();
+	}
+
+	/** Portrait d'un rôle au milieu d'une page, son nom dessous ; renvoie le haut de ce qui suit, en unités. */
+	protected int plate(Hd hd, Role role, String name, int x, int y, int h) {
+		int ph = hd.px(h);
+		portrait(hd, role, hd.px(x) + (hd.px(cw) - ph * 4 / 5) / 2, hd.px(y), ph * 4 / 5, ph);
+		HdStyle st = HdStyle.TITRE.size(12);
+		hd.textCentered(st, hd.ellipsize(st, name, hd.px(cw)), hd.px(x) + hd.px(cw) / 2, hd.px(y + h + 1), Hd.WINE);
+		return y + h + 18;
 	}
 
 	/** Ouvre un écran sans tourner la page. */

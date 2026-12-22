@@ -272,7 +272,7 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 			int ty = y + (h - lh) / 2;
 			String text = editor.text();
 			if (text.isEmpty() && !isFocused()) {
-				hd.text(style, hd.ellipsize(style, hint, x1 - x0), x0, ty, Hd.MUTED);
+				hd.text(style, hd.ellipsize(style, hint, x1 - x0), x0, ty, 0xFF94846F);
 				return;
 			}
 			// Garde le curseur dans la fenêtre, avec un peu d'air.
@@ -293,11 +293,11 @@ public class HdTextField extends AbstractWidget implements HdKeyed {
 				int b = hd.width(style, text.substring(0, editor.selectionEnd()));
 				hd.fill(tx + a, ty, tx + b, ty + lh, Hd.TEXT_SELECTION);
 			}
-			hd.text(style, text, tx, ty, active ? Hd.LIGHT : Hd.MUTED);
+			hd.text(style, text, tx, ty, active ? Hd.INK : 0xFF94846F);
 			if (isFocused() && ((Util.getMillis() - blinkFrom) / 530) % 2 == 0) {
 				int cx = tx + cursorPx;
 				int cw = Math.max(1, hd.u(0.6));
-				hd.fill(cx, ty + hd.u(1), cx + cw, ty + lh - hd.u(1), Hd.GOLD);
+				hd.fill(cx, ty + hd.u(1), cx + cw, ty + lh - hd.u(1), Hd.WINE);
 			}
 			hd.unclip();
 		}

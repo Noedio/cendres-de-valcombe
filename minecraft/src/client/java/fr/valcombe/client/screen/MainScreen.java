@@ -176,8 +176,7 @@ public class MainScreen extends BookScreen {
 			case "Donner la parole…" -> new String[] {"e_coeur", "Rends sa voix à un mort."};
 			case "Écrire au Conteur" -> new String[] {"e_corbeau", "Lui seul te lira."};
 			case "Historique" -> new String[] {"e_livre", "Tes parties passées."};
-			case "Préférences…" -> new String[] {"e_cle", "Taille du texte, couleurs, son."};
-			case "Touches" -> new String[] {"e_ancre", "Les raccourcis du clavier."};
+			case "Préférences et touches" -> new String[] {"e_cle", "Taille du texte, couleurs, son, clavier."};
 			default -> new String[] {"e_etoile", null};
 		};
 	}
@@ -425,8 +424,7 @@ public class MainScreen extends BookScreen {
 			"Ton message part au Conteur seul : personne d'autre ne le lit.", MainScreen::new).hint("Ton message…")
 			.submit("Envoyer", t -> "vc mp " + t)));
 		out.add(command("Historique", "vc historique", false));
-		out.add(open("Préférences…", PrefsScreen::new));
-		out.add(open("Touches", KeysScreen::new));
+		out.add(open("Préférences et touches", PrefsScreen::new));
 		return out;
 	}
 

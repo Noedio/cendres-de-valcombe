@@ -184,7 +184,7 @@ public class PartiesScreen extends HdScreen {
 			hd.disc(sx, sy, r * 2, 0x30FFF1B0);
 			hd.disc(sx, sy, r, 0xFFFFE89A);
 		} else if (open) {
-			int r = Math.max(3, h / 4);
+			int r = Math.max(2, Math.min(h / 4, y + h - ground - 1)); // caché par le sol, sans dépasser de la vignette
 			hd.disc(x + w * 2 / 3, ground, r, 0xFFFFB45E); // le soleil se couche derrière le village
 		}
 		// Le village : sol, maisons aux toits pointus, clocher au milieu.
@@ -325,7 +325,8 @@ public class PartiesScreen extends HdScreen {
 				hd.textRight(HdStyle.PETIT, badge, x + w - hd.u(4), y + hd.u(5), sel ? Hd.GOLD : Hd.BRONZE);
 			}
 			int sc = sel ? Hd.GOLD : statusColor(ClientState.str(g, "statut"));
-			hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, "● " + statusLine(g), tw), tx, y + hd.u(16), sc);
+			hd.disc(tx + hd.u(2), y + hd.u(16) + hd.lineHeight(HdStyle.PETIT) / 2, hd.u(1.75), sc);
+			hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, statusLine(g), tw - hd.u(7)), tx + hd.u(7), y + hd.u(16), sc);
 			hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, ClientState.str(g, "joueursTexte"), tw), tx, y + hd.u(26),
 				sel ? Hd.MUTED : Hd.INK_SOFT);
 		});
@@ -433,8 +434,9 @@ public class PartiesScreen extends HdScreen {
 		y += hd.lineHeight(HdStyle.SECTION);
 		String kind = ClientState.bool(g, "principale") ? "Partie principale" : "essai".equals(ClientState.str(g, "sorte"))
 			? "Partie d'essai" : "Partie";
-		String statusText = "● " + statusLine(g);
-		hd.text(HdStyle.FORT, statusText, rx, y, statusColor(ClientState.str(g, "statut")));
+		int tint = statusColor(ClientState.str(g, "statut"));
+		hd.disc(rx + hd.u(2), y + hd.lineHeight(HdStyle.FORT) / 2, hd.u(2), tint);
+		hd.text(HdStyle.FORT, statusLine(g), rx + hd.u(8), y, tint);
 		hd.textRight(HdStyle.PETIT, kind, rx + rw, y + hd.u(1), Hd.INK_SOFT);
 		y += hd.lineHeight(HdStyle.FORT);
 		hd.separator(rx, y + hd.u(1), rw);

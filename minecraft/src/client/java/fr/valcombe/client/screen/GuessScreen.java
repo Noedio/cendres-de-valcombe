@@ -3,27 +3,32 @@ package fr.valcombe.client.screen;
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
+import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.Hd;
 import fr.valcombe.client.hd.HdFonts;
-import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdStyle;
 import fr.valcombe.client.hd.HdText;
+import fr.valcombe.client.hd.HdToken;
 import fr.valcombe.rules.Role;
+import fr.valcombe.rules.Team;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.minecraft.network.chat.Component;
+
 /**
- * Prêter un rôle à des joueurs : le Jongleur (cinq hypothèses, la deuxième nuit) et le Bavard (une hypothèse,
- * après le Conseil). On choisit un joueur, puis le rôle qu'on lui prête ; « Valider » envoie le tout.
+ * Prêter un rôle à des joueurs : le Jongleur (cinq hypothèses, la deuxième nuit) et le Bavard (une hypothèse, après le
+ * Conseil). Les joueurs sont à gauche ; on en ouvre un, et la page de droite montre les rôles à lui prêter.
  */
-public class GuessScreen extends HdScreen {
+public class GuessScreen extends BookScreen {
 	/** Hypothèses en cours : joueur → rôle (gardées tant que l'invite est la même). */
 	private static final Map<String, String> picks = new LinkedHashMap<>();
 	private static String pickingFor;
 	private static String forTitle;
+	private Role hovered;
 
 	public GuessScreen() {
 		super("Prêter un rôle");
@@ -41,8 +46,8 @@ public class GuessScreen extends HdScreen {
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return new int[] {420, 250};
+	protected Chapter chapter() {
+		return null;
 	}
 
 	private static List<Role> roles(JsonObject p) {
@@ -58,22 +63,69 @@ public class GuessScreen extends HdScreen {
 	}
 
 	@Override
-	protected void build() {
+	protected void buildPages() {
 		JsonObject p = prompt();
 		if (p == null || !"guess".equals(ClientState.str(p, "type"))) {
-			button(px + pw / 2 - 40, py + ph - 26, 80, "Fermer", this::onClose);
+			link(lx + cw / 2 - 40, bottom - 13, 80, "Fermer", this::onClose);
 			return;
 		}
 		int count = ClientState.num(p, "count", 1);
+		List<String> players = strings(p, "players");
+		// Les joueurs, sous le titre de l'invite : une colonne, ou deux si la table est grande.
+		int from = top + HEADING;
+		int cols = players.size() * 14 > bottom - from ? 2 : 1;
+		int rows = Math.max(1, (players.size() + cols - 1) / cols);
+		int row = Math.min(22, (bottom + 2 - from) / rows);
+		int w = (cw - (cols - 1) * 6) / cols;
+		int scale = Hd.guiScale();
+		for (int i = 0; i < players.size(); i++) {
+			String name = players.get(i);
+			Role r = NotebookScreen.roleOf(picks.get(name));
+			String label = name + " : " + (r == null ? "?" : r.displayName);
+			BookButton b = addRenderableWidget(BookButton.gesture(lx + i / rows * (w + 6), from + i % rows * row, w, row,
+				r == null ? "e_masque" : r.icon, label, null, () -> {
+					pickingFor = name.equals(pickingFor) ? null : name;
+					rebuildSoon();
+				}));
+			b.key("hypothese." + name);
+			b.tooltip(HdFonts.width(HdStyle.BOUTON, scale, label) > (w - row - 10) * scale ? label : null);
+			b.chosen(name.equals(pickingFor));
+			if (r == null && picks.size() >= count && count > 1) {
+				b.disabled(); // déjà assez d'hypothèses : en retirer une d'abord
+			}
+		}
 		if (pickingFor != null) {
-			// Choix du rôle prêté au joueur sélectionné
-			List<Role> roles = roles(p);
-			int cols = 4;
-			int bw = (pw - 28 - (cols - 1) * 4) / cols;
-			int rows = Math.max(1, (ph - 76) / 20);
-			for (int i = 0; i < roles.size() && i < cols * rows; i++) {
-				Role r = roles.get(i);
-				button(px + 14 + (i % cols) * (bw + 4), py + 34 + (i / cols) * 20, bw, r.displayName, () -> {
+			buildRoles(roles(p), count);
+			return;
+		}
+		BookButton ok = gesture(rx, bottom - 26, 28, "e_plume", "Valider (" + picks.size() + "/" + count + ")",
+			picks.size() == count ? "Tes hypothèses partent au Conteur." : "Clique un joueur, puis son rôle.", () -> {
+				StringBuilder cmd = new StringBuilder("vc deviner");
+				picks.forEach((k, v) -> cmd.append(' ').append(k).append('=').append(v));
+				send(cmd.toString());
+			});
+		if (picks.size() == count) {
+			ok.primary();
+		} else {
+			ok.disabled();
+		}
+	}
+
+	/** Les rôles à prêter au joueur ouvert, en jetons, sur la page de droite. */
+	private void buildRoles(List<Role> roles, int count) {
+		int from = top + HEADING;
+		int room = bottom - 36 - from;
+		int step = 30;
+		while (step > 14 && (roles.size() + cw / step - 1) / (cw / step) * step > room) {
+			step--;
+		}
+		int per = cw / step;
+		int pad = (cw - per * step) / 2;
+		String mine = picks.get(pickingFor);
+		for (int i = 0; i < roles.size(); i++) {
+			Role r = roles.get(i);
+			HdToken t = new HdToken(rx + pad + step / 2 + i % per * step, from + step / 2 + i / per * step, step - 3, "", r.name(),
+				Team.of(r).name(), true, r.name().equals(mine), () -> {
 					if (count == 1) {
 						picks.clear();
 					}
@@ -81,59 +133,19 @@ public class GuessScreen extends HdScreen {
 					pickingFor = null;
 					rebuildSoon();
 				});
-			}
-			button(px + 14, py + ph - 26, 120, "Aucun rôle", () -> {
-				picks.remove(pickingFor);
-				pickingFor = null;
-				rebuildSoon();
-			});
-			button(px + pw - 94, py + ph - 26, 80, "Retour", () -> {
-				pickingFor = null;
-				rebuildSoon();
-			});
-			return;
+			t.setMessage(Component.literal(r.displayName));
+			token(t);
 		}
-		List<String> players = strings(p, "players");
-		// Les joueurs commencent sous la consigne (une ou deux lignes), avec un écart : elle ne touche jamais les boutons.
-		int top = py + 20 + textLines(p) * HdText.pas() + 6;
-		int rows = Math.max(1, (py + ph - 32 - top) / 20);
-		// Deux colonnes, trois si la table est trop grande pour deux, quatre en dernier recours (consigne sur deux lignes
-		// et 20 joueurs dans 427 x 240 : trois colonnes n'en montraient que 18) : chaque joueur a son bouton.
-		int cols = Math.min(4, Math.max(2, (players.size() + rows - 1) / rows));
-		int colW = (pw - 28 - (cols - 1) * 8) / cols;
-		int scale = Hd.guiScale();
-		for (int i = 0; i < players.size() && i < rows * cols; i++) {
-			String name = players.get(i);
-			Role r = NotebookScreen.roleOf(picks.get(name));
-			int x = px + 14 + (i / rows) * (colW + 8);
-			int y = top + (i % rows) * 20;
-			String label = name + " : " + (r == null ? "?" : r.displayName);
-			var b = button(x, y, colW, label, () -> {
-				pickingFor = name;
-				rebuildSoon();
-			}).tooltip(HdFonts.width(HdStyle.BOUTON, scale, label) > (colW - 10) * scale ? label : null);
-			if (r == null && picks.size() >= count && count > 1) {
-				b.disabled(); // déjà assez d'hypothèses : en retirer une d'abord
-			}
-		}
-		var ok = button(px + pw / 2 - 70, py + ph - 26, 140, "Valider (" + picks.size() + "/" + count + ")", () -> {
-			StringBuilder cmd = new StringBuilder("vc deviner");
-			picks.forEach((k, v) -> cmd.append(' ').append(k).append('=').append(v));
-			send(cmd.toString());
+		int w = (cw - 6) / 2;
+		link(rx, bottom - 13, w, "Aucun rôle", () -> {
+			picks.remove(pickingFor);
+			pickingFor = null;
+			rebuildSoon();
 		});
-		if (picks.size() != count) {
-			ok.disabled();
-		}
-	}
-
-	/** Lignes de la consigne (deux au plus) à la largeur du panneau. */
-	private int textLines(JsonObject p) {
-		String text = ClientState.str(p, "text");
-		if (text == null || text.isEmpty()) {
-			return 0;
-		}
-		int s = Hd.guiScale();
-		return Math.min(2, HdFonts.wrap(HdText.SERRE, s, text, (pw - 28) * s).size());
+		link(rx + w + 6, bottom - 13, w, "Retour", () -> {
+			pickingFor = null;
+			rebuildSoon();
+		});
 	}
 
 	@Override
@@ -142,14 +154,27 @@ public class GuessScreen extends HdScreen {
 		if (p == null) {
 			return;
 		}
+		heading(hd, ClientState.str(p, "title"), lx);
+		int cx = hd.px(rx) + hd.px(cw) / 2;
 		if (pickingFor != null) {
-			HdText.line(hd, HdText.SERRE, "Quel rôle prêtes-tu à " + pickingFor + " ?", hd.px(px + 14), hd.px(py + 13), hd.px(pw - 28),
-				Hd.INK_SOFT);
+			heading(hd, pickingFor + " serait…", rx);
+			hovered = null;
+			for (var child : children()) {
+				if (child instanceof HdToken t && t.isHoveredOrFocused()) {
+					hovered = roles(p).stream().filter(r -> r.displayName.equals(t.getMessage().getString())).findFirst().orElse(null);
+				}
+			}
+			String what = hovered == null ? "Clique le rôle que tu lui prêtes." : hovered.displayName;
+			hd.textCentered(hovered == null ? HdText.SERRE : HdStyle.FORT.size(12), what, cx, hd.px(bottom - 32), hovered == null ? Hd.INK_SOFT : Hd.WINE);
 			return;
 		}
-		// Titre de l'invite, puis sa consigne (deux lignes au plus : les joueurs commencent dessous).
-		HdText.line(hd, HdStyle.FORT, ClientState.str(p, "title"), hd.px(px + 14), hd.px(py + 7), hd.px(pw - 28), Hd.WINE);
-		HdText.paragraph(hd, HdText.SERRE, ClientState.str(p, "text"), hd.px(px + 14), hd.px(py + 20), hd.px(pw - 28), Hd.INK,
-			hd.u(HdText.pas()), hd.px(24));
+		Role me = NotebookScreen.roleOf(ClientState.str(ClientState.obj(view(), "role"), "id"));
+		int text = HdText.lines(hd, HdStyle.TEXTE, ClientState.str(p, "text"), hd.px(cw)) * (HdText.pas() + 2);
+		int y = top + 4;
+		if (me != null) {
+			y = plate(hd, me, me.displayName, rx, top - 4, Math.max(44, Math.min(124, bottom - 30 - top - 26 - text))) + 6;
+		}
+		HdText.paragraph(hd, HdStyle.TEXTE, ClientState.str(p, "text"), hd.px(rx), hd.px(y), hd.px(cw), Hd.INK, hd.u(HdText.pas() + 2),
+			hd.px(bottom - 30 - y));
 	}
 }

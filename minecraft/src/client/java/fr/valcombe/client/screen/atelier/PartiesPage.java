@@ -224,7 +224,9 @@ public class PartiesPage extends AtelierPage {
 		hd.text(HdStyle.FORT, hd.ellipsize(HdStyle.FORT, str(g, "nom"), tw - bw - hd.u(3)), tx, ty, hovered ? Hd.WINE : Hd.INK);
 		AtelierArt.chip(hd, bs, badge, x + w - pad - bw, ty + hd.u(1), ClientState.bool(g, "principale") ? 0xE08A6A1E : 0xE03F5866);
 		ty += hd.lineHeight(HdStyle.FORT);
-		hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, "● " + statusLine(g), tw), tx, ty, PartiesScreen.statusColor(status(g)));
+		int tint = PartiesScreen.statusColor(status(g));
+		hd.disc(tx + hd.u(2), ty + hd.lineHeight(HdStyle.PETIT) / 2, hd.u(1.75), tint);
+		hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, statusLine(g), tw - hd.u(7)), tx + hd.u(7), ty, tint);
 		ty += hd.lineHeight(HdStyle.PETIT);
 		hd.text(HdStyle.PETIT, hd.ellipsize(HdStyle.PETIT, mapLine(g), tw), tx, ty, Hd.INK_SOFT);
 		ty += hd.lineHeight(HdStyle.PETIT);

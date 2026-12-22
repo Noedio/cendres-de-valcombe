@@ -173,8 +173,16 @@ public class HdToken extends AbstractButton implements HdTooltipped {
 				String icon = r != null ? r.icon : roleId.toLowerCase(Locale.ROOT);
 				hd.image(Theme.tex("roles/" + icon), cx - is / 2, cy - is / 2, is, is, -1);
 			}
+			if (roleId == null && team == null && !name.isEmpty()) {
+				// Un joueur dont on ne voit pas le rôle : son visage, au milieu du jeton.
+				int f = size * 9 / 16;
+				int rim = Math.max(1, hd.u(0.5));
+				hd.fill(cx - f / 2 - rim, cy - f / 2 - rim, cx - f / 2 + f + rim, cy - f / 2 + f + rim, 0xFF4A3220);
+				Faces.draw(hd, name, cx - f / 2, cy - f / 2, f, alive ? -1 : 0xFF6E6A6E);
+			}
 			if (!alive) {
-				hd.image(Theme.tex("token_dead"), x, y, size, size, -1);
+				// Sur un visage, le linceul laisse deviner qui c'était.
+				hd.image(Theme.tex("token_dead"), x, y, size, size, roleId == null && !name.isEmpty() ? 0x9CFFFFFF : -1);
 			}
 			if (team != null && ClientConfig.get().daltonien && getWidth() >= 16) {
 				// Mode daltonien : un triangle pour le mal, un rond pour le bien, en plus de la couleur.

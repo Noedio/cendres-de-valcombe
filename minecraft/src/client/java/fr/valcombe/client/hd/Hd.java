@@ -291,6 +291,9 @@ public final class Hd implements AutoCloseable {
 
 	/** Écrit une ligne gravée : une ombre décalée d'un demi-point sous le texte. */
 	public int textShadow(HdStyle style, String text, int x, int y, int color, int shadow) {
+		if (shadow >>> 24 == 0) {
+			return text(style, text, x, y, color);
+		}
 		int d = Math.max(1, Math.round(scale * 0.5f));
 		text(style, text, x + d, y + d, shadow);
 		return text(style, text, x, y, color);
@@ -362,11 +365,15 @@ public final class Hd implements AutoCloseable {
 		fill(0, 0, screenWidth(), screenHeight(), Theme.SHADE);
 	}
 
-	/** Panneau : parchemin en mosaïque encadré de bois et de bronze. */
+	/** Panneau d'une page : une feuille de parchemin dans la couverture de cuir du livre. */
 	public void panel(int x, int y, int w, int h) {
-		int inset = u(3);
+		for (int i = 4; i >= 1; i--) {
+			fill(x + u(i), y + h - u(2), x + w - u(i), y + h + u(i), 0x28000000);
+		}
+		sprite(HdSprites.LIVRE_COUVERTURE, x, y, w, h);
+		int inset = u(5);
 		tile(HdSprites.PARCHEMIN, x + inset, y + inset, w - 2 * inset, h - 2 * inset);
-		sprite(HdSprites.CADRE, x, y, w, h);
+		sprite(HdSprites.LIVRE_FEUILLE, x + inset, y + inset, w - 2 * inset, h - 2 * inset);
 	}
 
 	/** Creux de parchemin plus sombre (fond de liste, d'encart). */

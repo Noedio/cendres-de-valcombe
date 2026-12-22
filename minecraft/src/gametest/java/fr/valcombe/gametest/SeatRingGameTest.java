@@ -8,6 +8,7 @@ import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.HdButton;
 import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.HdScreen;
+import fr.valcombe.client.hd.HdTabs;
 import fr.valcombe.client.hd.HdToken;
 import fr.valcombe.client.hd.RingLayout;
 import fr.valcombe.client.screen.BaseScreen;
@@ -263,7 +264,7 @@ public class SeatRingGameTest implements FabricClientGameTest {
 		}
 		for (AbstractWidget w : widgets) {
 			// Les signets du livre dépassent exprès du panneau, vers le haut : ils doivent seulement tenir dans la fenêtre.
-			int top = w instanceof BookButton b && b.isRibbon() ? 0 : py + 4;
+			int top = w instanceof HdTabs || w instanceof BookButton b && b.isRibbon() ? 0 : py + 4;
 			if (w.getX() < px + 4 || w.getY() < top || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
 				return "« " + w.getMessage().getString() + " » sort du panneau";
 			}
