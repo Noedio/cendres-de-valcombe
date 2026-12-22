@@ -65,6 +65,17 @@ final class SessionView {
 		return m;
 	}
 
+	/** L'apparence que porte chaque joueur à la révélation : son vrai rôle. Les rôles créés n'en ont pas. */
+	static Map<String, String> costumes(Game g) {
+		Map<String, String> m = new LinkedHashMap<>();
+		for (Game.Seat p : g.players()) {
+			if (!p.role().custom()) {
+				m.put(p.name, p.role().name().toLowerCase(java.util.Locale.ROOT));
+			}
+		}
+		return m;
+	}
+
 	static Map<String, Object> build(Session ses, String me, boolean leader) {
 		Map<String, Object> v = new LinkedHashMap<>();
 		v.put("me", me);
@@ -173,6 +184,9 @@ final class SessionView {
 			if (ses.lastGame != null) {
 				v.put("chronicle", ses.lastGame.log());
 				v.put("lastGame", reveal(ses.lastGame));
+				if (ses.costumes) {
+					v.put("costumes", costumes(ses.lastGame));
+				}
 			}
 		} else {
 			v.put("phase", g.phase().name());

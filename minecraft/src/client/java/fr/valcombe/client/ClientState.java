@@ -48,6 +48,7 @@ public final class ClientState {
 				: new com.google.gson.Gson().fromJson(custom, fr.valcombe.rules.RoleDef[].class);
 			fr.valcombe.rules.Role.defineCustom(java.util.List.of(defs));
 		}
+		Costumes.update(obj(view, "costumes"));
 		version++;
 		JsonObject prompt = obj(view, "prompt");
 		String key = prompt == null ? "" : prompt.toString();
@@ -184,6 +185,7 @@ public final class ClientState {
 		serverProtocol = -1;
 		atelier = null;
 		view = new JsonObject();
+		Costumes.update(null);
 		lastPromptKey = "";
 		version++;
 	}

@@ -82,6 +82,8 @@ public final class Session {
 	Map<String, List<String>> roleGroups = Map.of();
 	Game game;
 	Game lastGame;
+	/** Révélation : les joueurs portent l'apparence de leur rôle, jusqu'à la remise en état de la carte. */
+	boolean costumes;
 
 	// Nuit : étape en attente
 	Step pendingStep;
@@ -2983,6 +2985,12 @@ public final class Session {
 		List<String> reveal = List.copyOf(revealTo);
 		host.schedule(vigilTicks(g.players().size()), () -> host.openScreen(reveal, "revelation"));
 		lastGame = g;
+		costumes = true;
+		host.schedule(restoreDelay(g.players().size()), () -> {
+			if (lastGame == g) {
+				costumes = false;
+			}
+		});
 		game = null;
 		paused = false;
 		standIns.clear();
