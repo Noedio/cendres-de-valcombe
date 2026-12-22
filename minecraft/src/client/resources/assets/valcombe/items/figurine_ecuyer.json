@@ -1,0 +1,26 @@
+{
+ "model": {
+  "type": "minecraft:range_dispatch",
+  "property": "valcombe:distance",
+  "entries": [
+   {
+    "threshold": 0,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine/ecuyer"
+    }
+   },
+   {
+    "threshold": 4.0,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine/ecuyer_loin"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "valcombe:item/figurine/ecuyer_loin"
+  }
+ }
+}

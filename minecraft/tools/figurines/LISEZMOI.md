@@ -1,0 +1,11 @@
+# Statuettes réalistes des 30 rôles
+
+`python3 faire.py <dossier> [rôle…]` sculpte (environ 30 s par rôle), `python3 integrer.py <dossier>` range le résultat dans les ressources du mod.
+Demande : numpy, scipy, scikit-image, xatlas, pymeshlab (et le paquet système `libopengl0`), pillow.
+
+- `lisse.py` : sculpture par champ de distance, maillage, texture où l'ombre est déjà peinte.
+- `corps.py` : corps, vêtements, visages, mains, matières et peinture communs.
+- `roles.py`, `goule.py` : un rôle par fonction.
+
+Dans le jeu, un `item_display` dont l'objet porte `minecraft:item_model` = `valcombe:figurine_<rôle>` (avec `Rotation:[180f,0f]` pour être vu de face depuis le nord).
+`Figurines.java` lit ces maillages et choisit le modèle détaillé (8 000 triangles) à moins de 4 blocs, allégé (2 500) au-delà.
