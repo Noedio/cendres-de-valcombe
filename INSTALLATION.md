@@ -61,13 +61,13 @@ Le plus simple : **depuis le launcher**, page « Héberger une partie ».
 
 1. Cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton à côté ouvre le contrat).
 2. Cliquez sur **Démarrer le serveur**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (environ 250 Mo), puis le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.
-3. Quand la pastille passe au vert, donnez à vos amis l'adresse affichée sous « Inviter vos amis » (même box, même Wi-Fi). Ils l'enregistrent dans leur launcher : Réglages › Serveurs enregistrés.
+3. Quand la pastille passe au vert, cliquez sur **Copier l'invitation** sous « Inviter vos amis » (même box, même Wi-Fi) et envoyez-la. Vos amis la copient, puis cliquent sur « J'ai une invitation » à l'accueil de leur launcher.
 4. Ajoutez le pseudo de chaque ami dans « Invités » : par défaut, le serveur leur est réservé.
 5. **Jouer sur mon serveur** lance le jeu et vous connecte chez vous. Avec votre pseudo, vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties et construire.
 
 Le launcher doit rester ouvert pendant la soirée : le fermer arrête le serveur (les mondes et les parties en cours sont enregistrés, elles reprennent au démarrage suivant). Tout est rangé dans `ValcombeData/serveur`, à côté du launcher. À chaque démarrage, le launcher met le serveur à la dernière version publiée.
 
-Pour que vos amis vous rejoignent **par Internet**, ouvrez sur votre box le port **25565 en TCP** (le jeu) et le port **24454 en UDP** (le vocal) vers ce PC, puis donnez-leur votre adresse publique (bouton « Voir mon adresse publique »). Sans accès à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP). Le port **25570** (tablette du Conteur, Atelier web, API d'administration) n'a pas besoin d'être ouvert.
+Pour que vos amis vous rejoignent **par Internet**, ouvrez sur votre box le port **25565 en TCP** (le jeu) et le port **24454 en UDP** (le vocal) vers ce PC, puis envoyez-leur l'invitation (« Voir mon adresse publique », puis « Copier l'invitation par Internet »). Sans accès à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP). Le port **25570** (tablette du Conteur, Atelier web, API d'administration) n'a pas besoin d'être ouvert.
 
 La page **Serveur** du launcher, avec « Ce PC (le serveur hébergé ici) », pilote ce serveur : état, joueurs, mondes, console, réglages (liste blanche, opérateurs, message d'accueil, prochaine soirée, joueurs au plus, port, mémoire), **parties** (suspendre, reprendre, créer ou supprimer une partie d'essai) et **sauvegardes** (sauvegarder, télécharger, restaurer). Elle pilote de la même façon un serveur loué : voir [HEBERGEMENT.md](HEBERGEMENT.md).
 

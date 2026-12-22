@@ -289,7 +289,7 @@ Laissez cette fenêtre ouverte, tapez `/vc atelier` dans le jeu, puis ouvrez dan
 
 ### Annoncer l'adresse du serveur aux launchers
 
-- Le plus simple : chaque joueur ajoute le serveur dans le launcher (Réglages › Serveurs enregistrés), puis le choisit sur l'accueil.
+- Le plus simple : chaque joueur copie l'adresse du serveur, puis clique sur « J'ai une invitation » à l'accueil du launcher.
 - Pour tout le monde d'un coup : écrivez l'adresse une fois pour toutes dans `minecraft/gradle.properties` (`server_address=adresse-du-vps`). Chaque version publiée l'emporte, et les launchers la proposent d'office (« Serveur de la version publiée »). `--serveur=...` la remplace le temps d'une fabrication.
 - `/vc soiree vendredi 21 h` annonce la prochaine soirée : elle s'affiche dans la liste des serveurs de Minecraft et sur l'accueil du launcher.
 

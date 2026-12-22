@@ -63,12 +63,14 @@ public final class Hub implements WorldManager.Listener {
 
 	/** Les groupes d'entités d'affichage du hub. */
 	private enum Group {
-		/** Accueil, panneaux des dalles et des règles : ne changent qu'avec le plan. */
+		/** Panneaux des dalles et des règles : ne changent qu'avec le plan. */
 		FIXE,
 		/** Noms des mondes au-dessus des portes. */
 		NOMS,
-		/** Le voile tourbillonnant des portes ouvertes. */
+		/** Le voile tourbillonnant des portes ouvertes, et les battants des portes qui ne mènent nulle part. */
 		VOILES,
+		/** La table de la partie principale : le village en miniature, ses lanternes et son enseigne. */
+		TABLE,
 		/** Mur des rôles : panneau de la prochaine partie et statuettes. */
 		MUR,
 		/** Tableau des parties : une fiche par partie, et la zone cliquable de chacune. */
@@ -353,6 +355,9 @@ public final class Hub implements WorldManager.Listener {
 			() -> board(level, cards, shownPage, pages));
 		GameRoom main = Games.main();
 		if (main != null) {
+			GameCard c = main.card();
+			String[] sign = HubTable.sign(c);
+			update(level, Group.TABLE, String.join("|", sign) + "|" + c.players(), () -> table(level, c, sign));
 			Session session = main.session();
 			List<Role> roles = McHost.hallRoles(session);
 			String board = McHost.hallText(session);
@@ -372,25 +377,29 @@ public final class Hub implements WorldManager.Listener {
 		pose.run();
 	}
 
-	/** Accueil au-dessus de la dalle dorée, nom de chaque dalle, règles sur le mur sud. */
+	/** La table de la partie, face à qui arrive, et l'enseigne pendue au-dessus. */
+	private void table(ServerLevel level, GameCard c, String[] sign) {
+		double feet = HubHall.FEET;
+		HubTable.commands(c.players(), feet, tags(Group.TABLE)).forEach(command -> run(level, command));
+		text(level, Group.TABLE, HubTable.X, feet + HubTable.SIGN_Y, HubTable.Z, null, 240, 0.9,
+			comp(shorten(sign[0], 28), "gold", true, "\n" + sign[1], "white", false, "\n" + sign[2], "yellow", false));
+	}
+
+	/** Nom de chaque dalle, règles sur la hotte des cheminées. */
 	private void fixed(ServerLevel level) {
 		double feet = HubHall.FEET;
-		// Étroit et court : l'accueil tient dans l'encadrement de la porte, lu en entier dès l'arrivée.
-		text(level, Group.FIXE, HubHall.JOIN_X + 0.5, feet + 3.2, HubHall.JOIN_Z + 0.5, null, 130, 1.0,
-			comp("Bienvenue à Valcombe", "gold", true,
-				"\nChoisis ta partie au tableau :\nrejoins-la, ou regarde-la.", "white", false,
-				"\nLa dalle dorée : la partie principale.", "gray", false));
-		text(level, Group.FIXE, HubHall.JOIN_X + 0.5, feet + 1.9, HubHall.JOIN_Z + 0.5, null, 120, 0.7,
+		// Au ras de la dalle : ni la table derrière elle, ni les statuettes du mur ne sont cachées.
+		text(level, Group.FIXE, HubHall.JOIN_X + 0.5, feet + 0.25, HubHall.JOIN_Z + 1.5, null, 120, 0.7,
 			comp("S'inscrire", "gold", true));
 		text(level, Group.FIXE, HubHall.LEAVE_X + 0.5, feet + 1.9, 0.5, null, 120, 0.7,
 			comp("Se désinscrire", "red", true));
 		text(level, Group.FIXE, HubHall.STORYTELLER_X + 0.5, feet + 1.9, 0.5, null, 140, 0.7,
 			comp("Devenir Conteur", "light_purple", true, "\nréservé aux opérateurs", "gray", false));
-		double z = HubHall.HALF_Z - 0.08;
-		text(level, Group.FIXE, -6.5, feet + 2.35, z, 180f, 200, 0.9,
+		double z = HubHall.HALF_Z - 1.08;
+		text(level, Group.FIXE, -HubHall.HEARTH_X + 0.5, feet + 3.3, z, 180f, 130, 0.8,
 			comp("Le bien gagne quand le Démon meurt.", "white", false,
 				"\nLe mal gagne quand il ne reste que deux vivants.", "white", false));
-		text(level, Group.FIXE, 7.5, feet + 2.35, z, 180f, 200, 0.9,
+		text(level, Group.FIXE, HubHall.HEARTH_X + 0.5, feet + 3.3, z, 180f, 130, 0.8,
 			comp("La nuit, chacun dort chez soi.", "white", false,
 				"\nLe jour, on débat, on chuchote, puis on vote à l'horloge.", "white", false));
 	}
@@ -427,16 +436,39 @@ public final class Hub implements WorldManager.Listener {
 		for (HubHall.Portal portal : HubHall.PORTALS) {
 			String[] l = labels.get(portal.index());
 			boolean open = door(portal.index()) != null;
+			if (!open) {
+				continue; // une porte close n'annonce rien : seules celles qui servent se lisent
+			}
 			Vec3 at = portal.label();
 			text(level, Group.NOMS, at.x, at.y, at.z, portal.boardYaw(), 160, 0.85,
-				comp(l[0], open ? "gold" : "gray", open, "\n" + l[1], open ? "white" : "dark_gray", false));
+				comp(l[0], "gold", true, "\n" + l[1], "white", false));
 		}
+	}
+
+	/** Une porte qui ne mène nulle part : deux battants de chêne noir et leurs pentures, au nu du mur. */
+	private void shut(ServerLevel level, HubHall.Portal portal) {
+		double x = portal.wallX() + (portal.west() ? 0.55 : 0.25);
+		String form = "summon minecraft:block_display %.3f %.3f %.3f {%s,width:2f,height:4f,block_state:{id:\"%s\"},"
+			+ "transformation:{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[%.2ff,%.2ff,%.2ff]}}";
+		for (int dz = -1; dz <= 1; dz++) {
+			for (int y = 0; y <= 3; y++) {
+				run(level, String.format(Locale.ROOT, form, x, (double) HubHall.FEET + y, (double) portal.z() + dz, tags(Group.VOILES),
+					"minecraft:dark_oak_planks", 0.2, 1.0, 1.0));
+			}
+		}
+		for (double y : new double[] {0.7, 3.0}) {
+			run(level, String.format(Locale.ROOT, form, x - 0.05, HubHall.FEET + y, portal.z() - 1.0, tags(Group.VOILES),
+				"minecraft:iron_block", 0.3, 0.12, 3.0));
+		}
+		run(level, String.format(Locale.ROOT, form, x - 0.02, (double) HubHall.FEET, portal.z() + 0.47, tags(Group.VOILES),
+			"minecraft:black_concrete", 0.24, 4.0, 0.06));
 	}
 
 	/** Le voile violet des portes ouvertes : l'image d'un portail, sans son effet (un simple affichage de bloc). */
 	private void veils(ServerLevel level) {
 		for (HubHall.Portal portal : HubHall.PORTALS) {
 			if (door(portal.index()) == null) {
+				shut(level, portal);
 				continue;
 			}
 			for (int dz = -1; dz <= 1; dz++) {

@@ -91,10 +91,19 @@ public final class HdSprites {
 	public static final Sprite OMBRE_RONDE = image("ombre_ronde", 32, 32);
 	public static final Sprite LOSANGE = image("losange", 8, 8);
 
+	/** Livre ouvert : couverture de cuir, pages de gauche et de droite (centre transparent, sur le parchemin). */
+	public static final Sprite LIVRE_COUVERTURE = nine("livre_couverture", 48, 48, 14);
+	public static final Sprite LIVRE_PAGE_GAUCHE = nine("livre_page_gauche", 48, 48, 16);
+	public static final Sprite LIVRE_PAGE_DROITE = nine("livre_page_droite", 48, 48, 16);
+	/** Signet de tissu et lavis d'encre, en clair : à teinter. */
+	public static final Sprite SIGNET = nine("signet", 32, 20, 6);
+	public static final Sprite LAVIS = nine("lavis", 64, 16, 10, 7);
+
 	/** Toutes les textures, pour les vérifications. */
 	public static final Sprite[] ALL = {PARCHEMIN, CADRE, BOUTON, BOUTON_SURVOL, BOUTON_INACTIF, CHAMP, CHAMP_ACTIF, LISTE,
 		ASCENSEUR_RAIL, ASCENSEUR, ASCENSEUR_SURVOL, ONGLET, ONGLET_SURVOL, ONGLET_ACTIF, INFOBULLE, BANDEAU,
-		INTERRUPTEUR_NON, INTERRUPTEUR_OUI, PASTILLE, ANNEAU_CHOISI, ANNEAU_SURVOL, OMBRE_RONDE, LOSANGE};
+		INTERRUPTEUR_NON, INTERRUPTEUR_OUI, PASTILLE, ANNEAU_CHOISI, ANNEAU_SURVOL, OMBRE_RONDE, LOSANGE,
+		LIVRE_COUVERTURE, LIVRE_PAGE_GAUCHE, LIVRE_PAGE_DROITE, SIGNET, LAVIS};
 
 	private HdSprites() {
 	}

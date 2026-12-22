@@ -353,22 +353,14 @@ def parchment():
     cv = Canvas(n, n)
     for y in range(n):
         for x in range(n):
-            m = fbm(x, y, n, 11, octaves=5, cells=3)          # marbrures larges
+            m = fbm(x, y, n, 11, octaves=5, cells=2)          # marbrures larges
             f = periodic_noise(x * 0.6, y * 6.0, n, 64, 23)    # fibres horizontales fines
             g = hash2(x, y, 5)                                 # grain
             t = (m - 0.5) * 1.6
-            c = mix(PARCH, PARCH_DARK, 0.2 + t * 0.4) if t > 0 else mix(PARCH, PARCH_LIGHT, -t * 0.7)
+            # une seule pente, douce : un seuil net entre deux tons dessinait des taches de camouflage qui se répétaient
+            c = mix(PARCH_LIGHT, PARCH_DARK, 0.20 + t * 0.22)
             k = 1 + (f - 0.5) * 0.035 + (g - 0.5) * 0.03
             cv.over(x, y, tuple(v * k for v in c), 1.0)
-    # quelques taches d'encre et d'humidité, très pâles
-    for i in range(7):
-        cx, cy = hash2(i, 1, 3) * n, hash2(i, 2, 3) * n
-        r = 8 + hash2(i, 3, 3) * 26
-        for ox in (-n, 0, n):
-            for oy in (-n, 0, n):
-                cv.shape(circle(cx + ox, cy + oy, r), PARCH_DARK,
-                         alpha=lambda x, y, cx=cx + ox, cy=cy + oy, r=r: 0.10 * (1 - min(1, math.hypot(x - cx, y - cy) / r)),
-                         box=(cx + ox - r, cy + oy - r, cx + ox + r, cy + oy + r))
     cv.save("parchemin")
 
 
@@ -606,6 +598,122 @@ def ornaments():
     cv.save("losange")
 
 
+def book_cover():
+    """Couverture du livre : 48 x 48 unités, bords de 14 ; cuir grenu, double filet doré, coins de bronze."""
+    u = D
+    n = 48 * u
+    cv = Canvas(n, n)
+    outer = rrect(0, 0, n, n, 3 * u)
+
+    def leather(x, y):
+        edge = min(x, y, n - x, n - y) / u
+        lit = math.sin(min(edge, 3) / 3 * math.pi) * 0.35
+        grain = fbm(x, y, n, 41, octaves=4, cells=24) - 0.5
+        cloud = fbm(x, y, n, 43, octaves=3, cells=3) - 0.5
+        return mix((44, 14, 20), (112, 38, 46), 0.34 + lit + grain * 0.55 + cloud * 0.35)
+    cv.shape(outer, leather)
+    cv.shape(minus(outer, rrect(0.5 * u, 0.5 * u, n - 0.5 * u, n - 0.5 * u, 2.6 * u)), INK)
+    for inset, width, alpha in ((1.9, 0.5, 0.85), (3.0, 0.25, 0.6)):
+        cv.shape(minus(rrect(inset * u, inset * u, n - inset * u, n - inset * u, 1.6 * u),
+                       rrect((inset + width) * u, (inset + width) * u, n - (inset + width) * u, n - (inset + width) * u, 1.3 * u)),
+                 lambda x, y: mix(GOLD_LIGHT, BRONZE_DARK, 0.2 + 0.5 * ((x + y) / (2 * n))), alpha=alpha)
+
+    # coins : une plaque de bronze en quart de disque, bordée d'or, avec son rivet
+    def corner(x, y):
+        lx, ly = min(x, n - x), min(y, n - y)
+        return max(outer(x, y) + 0.3 * u, math.hypot(lx, ly) - 11 * u)
+    cv.glow(corner, 1.0 * u, INK, 0.6, inside=False)
+    cv.shape(corner, lambda x, y: mix(BRONZE_LIGHT, BRONZE_DARK, 0.2 + 0.7 * ((x + y) / (2 * n))))
+    cv.shape(lambda x, y: max(corner(x, y), -(corner(x, y) + 0.7 * u)), GOLD, alpha=0.8)
+    for cx in (3.6 * u, n - 3.6 * u):
+        for cy in (3.6 * u, n - 3.6 * u):
+            box = (cx - 2 * u, cy - 2 * u, cx + 2 * u, cy + 2 * u)
+            cv.shape(circle(cx, cy, 1.5 * u), INK, alpha=0.6, box=box)
+            cv.shape(circle(cx, cy, 1.2 * u), lambda x, y, cx=cx, cy=cy: mix(GOLD_LIGHT, BRONZE_DARK, 0.45 + (x - cx + y - cy) / (3 * u)),
+                     box=box)
+    cv.save("livre_couverture")
+
+
+def book_page(name, right):
+    """Page du livre : 48 x 48 unités, bords de 16 ; tranche du papier dehors et en bas, creux de la reliure dedans.
+
+    Le centre est transparent : le parchemin en mosaïque passe dessous.
+    """
+    u = D
+    n = 48 * u
+    cv = Canvas(n, n)
+    X = (lambda x: n - x) if right else (lambda x: x)        # x compté depuis le bord extérieur
+
+    # tranche : les feuilles du dessous, en fines lignes
+    sheet = rrect(0, 0, n + 6 * u, n, 1.6 * u)
+    top = rrect(2.6 * u, 0, n + 6 * u, n - 2.6 * u, 1.4 * u)
+
+    def edge_color(x, y):
+        d = max(2.6 * u - X(x), y - (n - 2.6 * u)) / u
+        return mix((214, 196, 154), (150, 124, 84), 0.25 + 0.3 * d / 2.6 + (0.4 if (d * 2.4) % 1 < 0.38 else 0.0))
+    cv.shape(lambda x, y: max(sheet(X(x), y), -top(X(x), y)), edge_color)
+    cv.shape(lambda x, y: max(sheet(X(x), y), -(sheet(X(x), y) + 0.35 * u)), INK, alpha=0.55)
+    face = lambda x, y: top(X(x), y)
+    cv.shape(lambda x, y: max(face(x, y), -(face(x, y) + 0.3 * u)), (120, 92, 58), alpha=0.6)
+    # bords brunis par les doigts
+    cv.glow(face, 7 * u, (122, 84, 44), 0.30)
+    # creux de la reliure
+    for y in range(int(n - 2.6 * u)):
+        for x in range(n):
+            d = (n - X(x + 0.5)) / u
+            if 0 <= d < 15:
+                t = 1 - d / 15
+                cv.over(x, y, (52, 28, 18), 0.62 * t ** 3.2 + 0.10 * t)
+    # filets d'encadrement, à l'encre brune, et un point à chaque angle
+    x0, y0, x1, y1 = 7.4 * u, 5.2 * u, n - 6.4 * u, n - 7.8 * u
+    for i, w, a in ((0, 0.45, 0.62), (1.1, 0.22, 0.45)):
+        cv.shape(minus(lambda x, y, i=i: rrect(x0 + i * u, y0 + i * u, x1 - i * u, y1 - i * u, 0.4 * u)(X(x), y),
+                       lambda x, y, i=i, w=w: rrect(x0 + (i + w) * u, y0 + (i + w) * u, x1 - (i + w) * u, y1 - (i + w) * u, 0.3 * u)(X(x), y)),
+                 (122, 62, 48), alpha=a)
+    for cx in (x0 + 0.6 * u, x1 - 0.6 * u):
+        for cy in (y0 + 0.6 * u, y1 - 0.6 * u):
+            cv.shape(lambda x, y, cx=cx, cy=cy: diamond(cx, cy, 2.1 * u)(X(x), y), (122, 40, 44), alpha=0.95)
+            cv.shape(lambda x, y, cx=cx, cy=cy: diamond(cx, cy, 0.9 * u)(X(x), y), GOLD)
+    cv.save(name)
+
+
+def bookmark():
+    """Signet de tissu, en gris clair (le jeu le teinte selon le chapitre) : 32 x 20 unités, bords de 6."""
+    u = D
+    w, h = 32 * u, 20 * u
+    cv = Canvas(w, h)
+    shape = rrect_top(0.4 * u, 0.4 * u, w - 0.4 * u, h, 2.2 * u)
+    cv.shape(shape, (40, 34, 34))
+
+    def cloth(x, y):
+        k = 0.80 + 0.12 * math.cos((x / w - 0.35) * math.pi) - 0.20 * (y / h)
+        k += 0.05 * (hash2(int(x // 3), int(y // 3), 9) - 0.5) + (0.02 if (int(x) // 2 + int(y) // 2) % 2 else -0.02)
+        return tuple(255 * max(0, min(1, k)) for _ in range(3))
+    cv.shape(rrect_top(1.0 * u, 1.0 * u, w - 1.0 * u, h, 1.7 * u), cloth)
+    # couture
+    line = rrect_top(2.3 * u, 2.3 * u, w - 2.3 * u, h + 4 * u, 1.1 * u)
+    cv.shape(lambda x, y: max(line(x, y), -(line(x, y) + 0.35 * u)), (255, 246, 220),
+             alpha=lambda x, y: 0.75 if (x + y) % (1.8 * u) < 1.1 * u else 0.0)
+    cv.save("signet")
+
+
+def ink_wash():
+    """Lavis d'encre aux bords irréguliers, en blanc (teinté par le jeu) : 64 x 16 unités, bords de 10 et 7."""
+    u = D
+    w, h = 64 * u, 16 * u
+    cv = Canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            r = (fbm(x, y, w, 61, octaves=4, cells=12) - 0.5) * 2.6 * u
+            d = rrect(1.6 * u, 1.4 * u, w - 1.6 * u, h - 1.4 * u, 2.4 * u)(x, y) + r
+            a = min(1.0, max(0.0, 0.5 - d / 2.0))
+            if a > 0:
+                ring = 1 - 0.14 * min(1.0, max(0.0, -d / (1.6 * u)))      # l'encre se dépose au bord
+                cloud = 0.94 + 0.12 * (fbm(x, y, w, 67, octaves=3, cells=6) - 0.5)
+                cv.over(x, y, (255, 255, 255), min(1.0, a * ring * cloud))
+    cv.save("lavis")
+
+
 def main():
     if "--polices" in sys.argv:
         print("Polices (google/fonts @ " + GOOGLE_FONTS_COMMIT[:10] + ")")
@@ -629,6 +737,11 @@ def main():
     switch()
     token_rings()
     ornaments()
+    book_cover()
+    book_page("livre_page_gauche", False)
+    book_page("livre_page_droite", True)
+    bookmark()
+    ink_wash()
 
 
 if __name__ == "__main__":

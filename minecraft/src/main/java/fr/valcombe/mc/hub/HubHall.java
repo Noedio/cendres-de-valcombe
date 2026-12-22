@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
  * <pre>
  *   +--------- mur des rôles ---------+
  *   |                                 |
- *  [P]                               [P]     P : porte vers un monde (trois de chaque côté)
+ *  [P]            (table)            [P]     P : porte vers un monde (trois de chaque côté)
  *   |     R        [ O ]        C     |      O : dalle dorée (s'inscrire), R : rouge (se désinscrire),
  *  [P]          coupole vitrée       [P]         C : obsidienne (devenir Conteur)
  *   |                                 |
@@ -41,8 +41,9 @@ import net.minecraft.world.phys.Vec3;
  * d'affichage posées par {@link Hub} : ici, seulement les blocs.
  */
 public final class HubHall {
-	/** Version du plan : la monter quand la salle change, elle sera rebâtie au prochain démarrage. 2 : le tableau des parties. */
-	public static final int LAYOUT = 2;
+	/** Version du plan : la monter quand la salle change, elle sera rebâtie au prochain démarrage. 2 : le tableau des parties. 3 : la taverne et
+	 * la table de la partie. */
+	public static final int LAYOUT = 3;
 
 	/** Le sol (dernier bloc d'herbe des mondes plats) : on marche sur {@code FLOOR + 1}. */
 	public static final int FLOOR = WorldManager.SURFACE_Y;
@@ -64,6 +65,10 @@ public final class HubHall {
 	public static final int JOIN_Z = 0;
 	public static final int LEAVE_X = -5;
 	public static final int STORYTELLER_X = 5;
+	/** La table de la partie (voir {@link HubTable}), juste derrière la dalle dorée, face à qui arrive. */
+	public static final int TABLE_Z = -3;
+	/** Les deux cheminées du mur sud, en x = ±HEARTH_X. */
+	public static final int HEARTH_X = 8;
 
 	/** La face intérieure du mur nord, où s'accrochent les étagères des statuettes. */
 	public static final double ROLE_WALL_FACE = -HALF_Z + 1;
@@ -248,7 +253,7 @@ public final class HubHall {
 		}
 	}
 
-	/** Dallage : andésite polie, bordure et allée centrale d'ardoise polie, rosace de pierre lisse et les trois dalles. */
+	/** Plancher d'épicéa, bordure d'ardoise polie, tapis rouge dans l'allée, rosace de pierre lisse et les trois dalles. */
 	private void floor() {
 		for (int x = -HALF_X; x <= HALF_X; x++) {
 			for (int z = -HALF_Z; z <= HALF_Z; z++) {
@@ -257,10 +262,11 @@ public final class HubHall {
 				boolean aisle = Math.abs(x) <= 1 && z >= 3;
 				double r = Math.hypot(x, z);
 				Block b = wall ? Blocks.STONE_BRICKS
+					: aisle && !border ? Blocks.WOOL.red()
 					: border || aisle ? Blocks.POLISHED_DEEPSLATE
 					: r <= 3.6 ? Blocks.SMOOTH_STONE
 					: r <= 4.6 ? Blocks.POLISHED_DEEPSLATE
-					: Blocks.POLISHED_ANDESITE;
+					: Blocks.SPRUCE_PLANKS;
 				set(x, FLOOR, z, b);
 			}
 		}
@@ -300,8 +306,9 @@ public final class HubHall {
 						&& ((sideWall && Math.abs(z) == 10) || (z == HALF_Z && (Math.abs(x) == 3 || Math.abs(x) == 12))
 							|| (z == -HALF_Z && Math.abs(x) == 12));
 					BlockState s = post ? log(Blocks.STRIPPED_DARK_OAK_LOG, Direction.Axis.Y)
-						: h == 1 ? Blocks.POLISHED_ANDESITE.defaultBlockState()
+						: h == 1 ? Blocks.DARK_OAK_PLANKS.defaultBlockState()
 						: window ? Blocks.GLASS_PANE.defaultBlockState()
+						: h >= 6 ? Blocks.SPRUCE_PLANKS.defaultBlockState()
 						: Blocks.STONE_BRICKS.defaultBlockState();
 					set(x, y, z, s);
 				}
@@ -408,7 +415,7 @@ public final class HubHall {
 		// Lumière douce et invisible dans les coins : la salle n'est jamais sombre.
 		for (int x : new int[] {-10, 10}) {
 			for (int z : new int[] {-9, 0, 9}) {
-				set(x, WALL_TOP - 1, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12));
+				set(x, WALL_TOP - 1, z, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 14));
 			}
 		}
 		// Coupole : tambour vitré sur quatre poteaux, toit d'ardoise en gradins, lanterne au sommet.
@@ -444,13 +451,54 @@ public final class HubHall {
 		set(0, CEILING - 1, 0, hanging());
 	}
 
-	/** Bancs, plantes et pupitre : la salle se lit d'un coup d'œil, on peut s'y asseoir. */
-	private void furniture() {
-		// Bancs le long du mur sud, de part et d'autre de l'entrée, dos au mur.
-		for (int x = 5; x <= 9; x++) {
-			set(x, FEET, HALF_Z - 1, stairs(Blocks.SPRUCE_STAIRS, Direction.SOUTH, false));
-			set(-x, FEET, HALF_Z - 1, stairs(Blocks.SPRUCE_STAIRS, Direction.SOUTH, false));
+	/** Une cheminée du mur sud : le feu dans l'épaisseur du mur, derrière sa grille, sous une hotte de briques. */
+	private void hearth(int x) {
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int y = FLOOR; y <= FEET + 2; y++) {
+				set(x + dx, y, HALF_Z + 1, Blocks.BRICKS); // le fond, en saillie dehors
+			}
+			for (int y = FEET; y <= WALL_TOP; y++) {
+				set(x + dx, y, HALF_Z, Blocks.BRICKS);
+				if (dx != 0 || y >= FEET + 2) {
+					set(x + dx, y, HALF_Z - 1, Blocks.BRICKS);
+				}
+			}
+			set(x + dx, FEET + 2, HALF_Z - 2, Blocks.DARK_OAK_SLAB.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
 		}
+		set(x, FLOOR, HALF_Z, Blocks.BRICKS);
+		set(x, FEET, HALF_Z, Blocks.CAMPFIRE);
+		set(x, FEET + 1, HALF_Z, Blocks.AIR);
+		set(x, FEET, HALF_Z - 1, Blocks.IRON_BARS);
+	}
+
+	/** Une table de taverne : un tonneau, une bougie, et un tabouret de chaque côté (le long de l'axe x). */
+	private void barrelTable(int x, int z) {
+		set(x, FEET, z, Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP));
+		set(x, FEET + 1, z, Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.LIT, true)
+			.setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 3));
+		set(x - 1, FEET, z, stairs(Blocks.SPRUCE_STAIRS, Direction.WEST, false));
+		set(x + 1, FEET, z, stairs(Blocks.SPRUCE_STAIRS, Direction.EAST, false));
+	}
+
+	/** Cheminées, tables, tonneaux, plantes et pupitre : on arrive dans une taverne, pas dans un hall. */
+	private void furniture() {
+		for (int side : new int[] {-1, 1}) {
+			hearth(side * HEARTH_X);
+			barrelTable(side * 4, HALF_Z - 2);
+			barrelTable(side * 11, HALF_Z - 3);
+			barrelTable(side * 10, -HALF_Z + 3);
+			// Des tonneaux empilés contre le mur nord.
+			for (int x = 10; x <= 12; x++) {
+				set(side * x, FEET, -HALF_Z + 1, Blocks.BARREL.defaultBlockState()
+					.setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.SOUTH));
+			}
+			set(side * 11, FEET + 1, -HALF_Z + 1, Blocks.BARREL.defaultBlockState()
+				.setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.SOUTH));
+			set(side * 12, FEET + 1, -HALF_Z + 1, Blocks.LANTERN);
+		}
+		// La table de la partie est un affichage (HubTable) : ce bloc invisible empêche de la traverser.
+		set(JOIN_X, FEET, TABLE_Z, Blocks.BARRIER);
 		// Azalées en pot dans les coins.
 		for (int x : new int[] {-HALF_X + 1, HALF_X - 1}) {
 			for (int z : new int[] {-HALF_Z + 1, HALF_Z - 1}) {

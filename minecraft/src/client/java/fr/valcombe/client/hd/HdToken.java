@@ -21,10 +21,11 @@ import net.minecraft.network.chat.Component;
  */
 public class HdToken extends AbstractButton implements HdTooltipped {
 	/**
-	 * Nom d'un mort sur sa plaque d'encre : une cendre claire. La cendre des textes sur parchemin (Hd.ASH) ne se
-	 * lisait pas sur la plaque sombre (contraste de 1,7 sur parchemin) ; celle-ci atteint 4,5 tout en restant éteinte.
+	 * Le nom est écrit à l'encre sur une étiquette de papier clair, bordée de bronze ; celui d'un mort est grisé et barré.
 	 */
-	static final int DEAD_LABEL = 0xFFB8AEB0;
+	static final int DEAD_LABEL = 0xFF6B5D58;
+	private static final int LABEL_PAPER = 0xF0F8F0DA;
+	private static final int LABEL_RIM = 0xA08A6A3C;
 	/** Décalage (degrés) de chaque marqueur le long du bord, depuis le haut à droite. */
 	private static final int[] MARKER_STEPS = {0, 32, -32, 64, -64, 96};
 
@@ -230,14 +231,26 @@ public class HdToken extends AbstractButton implements HdTooltipped {
 			case 2, 3 -> cy - lh / 2;
 			default -> y + size + hd.u(1);
 		};
-		hd.fill(lx - tw / 2 - padX, ly, lx + tw / 2 + padX, ly + lh, 0xC01B1214);
-		hd.text(st, label, lx - tw / 2, ly, alive ? Hd.PARCH : DEAD_LABEL);
+		drawName(hd, st, label, lx - tw / 2 - padX, ly, tw + 2 * padX, lh, false);
 		if (caption != null) {
-			hd.textCentered(st, caption, cx, y + size + lh + hd.u(2), Hd.GOLD);
+			hd.textCentered(st, caption, cx, y + size + lh + hd.u(2), Hd.BRONZE_INK);
 		}
 	}
 
-	/** La plaque posée par le cercle : fond d'encre, nom centré, liseré doré quand le jeton est survolé. */
+	/** Une étiquette de papier et son nom, centré ; barré d'un trait pour un mort. */
+	private void drawName(Hd hd, HdStyle st, String label, int x, int y, int w, int h, boolean hover) {
+		int line = Math.max(1, hd.u(0.5));
+		hd.fill(x, y, x + w, y + h, hover ? 0xFFFFF8E2 : LABEL_PAPER);
+		hd.frame(x, y, w, h, line, hover ? Hd.WINE : LABEL_RIM);
+		int tw = hd.width(st, label);
+		int tx = x + (w - tw) / 2;
+		hd.text(st, label, tx, y + (h - hd.lineHeight(st)) / 2, alive ? Hd.INK : DEAD_LABEL);
+		if (!alive) {
+			hd.fill(tx - hd.u(1), y + h / 2, tx + tw + hd.u(1), y + h / 2 + line, DEAD_LABEL);
+		}
+	}
+
+	/** L'étiquette posée par le cercle : cernée de lie-de-vin quand le jeton est survolé. */
 	private void drawPlate(Hd hd) {
 		if (plate == null || plateText.isEmpty()) {
 			return;
@@ -247,13 +260,7 @@ public class HdToken extends AbstractButton implements HdTooltipped {
 		int y0 = hd.u(plate.y());
 		int x1 = hd.u(plate.right());
 		int y1 = hd.u(plate.bottom());
-		boolean hover = isHovered();
-		hd.fill(x0, y0, x1, y1, hover ? 0xE02A1A1E : 0xC01B1214);
-		if (hover) {
-			hd.frame(x0, y0, x1 - x0, y1 - y0, Math.max(1, hd.u(0.5)), Hd.GOLD);
-		}
-		int tw = hd.width(st, plateText);
-		hd.text(st, plateText, (x0 + x1) / 2 - tw / 2, y0 + (y1 - y0 - hd.lineHeight(st)) / 2, alive ? Hd.PARCH : DEAD_LABEL);
+		drawName(hd, st, plateText, x0, y0, x1 - x0, y1 - y0, isHovered());
 	}
 
 	@Override

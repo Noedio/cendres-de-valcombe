@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * La révélation de fin de partie, chez tous : le camp gagnant et pourquoi, puis le cercle des joueurs, chaque jeton
  * retourné sur son vrai rôle (barré s'il est mort, et ce qu'il croyait être s'il se trompait). Elle s'ouvre après la
- * veillée sur la place ; la chronique est à un clic.
+ * veillée sur la place ; la partie se rejoue sur le cercle en un clic (VigilScreen).
  */
 public class RevealScreen extends HdScreen {
 	private static final int HEAD = 54;
@@ -60,8 +60,14 @@ public class RevealScreen extends HdScreen {
 			}
 		}
 		int by = py + ph - 26;
-		button(px + pw / 2 - 124, by, 120, "Chronique", () -> minecraft.gui.setScreen(new ChronicleScreen())).primary();
-		button(px + pw / 2 + 4, by, 120, "Fermer", this::onClose);
+		int left = px + pw / 2 - 186;
+		if (VigilScreen.available(view())) {
+			button(left, by, 120, "Revivre la partie", () -> minecraft.gui.setScreen(new VigilScreen())).primary();
+		} else {
+			left -= 62; // deux boutons seulement : ils restent au milieu
+		}
+		button(left + 124, by, 120, "Chronique", () -> minecraft.gui.setScreen(new ChronicleScreen()));
+		button(left + 248, by, 120, "Fermer", this::onClose);
 	}
 
 	@Override

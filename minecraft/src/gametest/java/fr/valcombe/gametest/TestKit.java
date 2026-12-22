@@ -3,6 +3,7 @@ package fr.valcombe.gametest;
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
+import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.HdButton;
 import fr.valcombe.client.hd.HdGrid;
 import fr.valcombe.client.hd.HdList;
@@ -468,7 +469,9 @@ final class TestKit {
 			}
 		}
 		for (AbstractWidget w : ws) {
-			if (w.getX() < px + 4 || w.getY() < py + 4 || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
+			// Les signets du livre dépassent exprès du panneau, vers le haut : ils doivent seulement tenir dans la fenêtre.
+			int top = w instanceof BookButton b && b.isRibbon() ? 0 : py + 4;
+			if (w.getX() < px + 4 || w.getY() < top || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
 				return "« " + w.getMessage().getString() + " » sort du panneau" + (detailed ? " (" + w.getX() + ", " + w.getY() + ", "
 					+ w.getWidth() + " x " + w.getHeight() + ")" : "");
 			}

@@ -1,0 +1,26 @@
+{
+ "model": {
+  "type": "minecraft:range_dispatch",
+  "property": "valcombe:distance",
+  "entries": [
+   {
+    "threshold": 0,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/objet_main_levee"
+    }
+   },
+   {
+    "threshold": 9,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/objet_main_levee_petit"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "valcombe:item/objet_main_levee"
+  }
+ }
+}

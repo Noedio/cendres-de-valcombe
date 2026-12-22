@@ -1,5 +1,6 @@
 package fr.valcombe.client;
 
+import fr.valcombe.client.screen.PlayerScreen;
 import fr.valcombe.net.ValcombeNet;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -7,8 +8,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Items;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -49,7 +55,6 @@ public final class ValcombeClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		Figurines.init();
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.ViewPayload.TYPE,
 			(payload, context) -> context.client().execute(() -> ClientState.receive(payload.json())));
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.AtelierPayload.TYPE,
@@ -73,7 +78,10 @@ public final class ValcombeClient implements ClientModInitializer {
 			(payload, context) -> context.client().execute(() -> Vignettes.received(payload)));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Vignettes::forget));
 
+		Figurines.init();
 		Hud.register();
+		NightTable.register();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> ScreenRouter.tick());
 		Ghost.register();
 		BuildSelection.register();
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("valcombe", "main"));
@@ -82,6 +90,17 @@ public final class ValcombeClient implements ClientModInitializer {
 		signKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.sign", InputConstants.KEY_G, category));
 		roleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.role", InputConstants.KEY_K, category));
 		voiceKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.voice", InputConstants.KEY_B, category));
+		// Clic droit sur un joueur, de jour : ce qu'on peut faire avec lui. La plume et le bâton gardent leur propre geste.
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (!level.isClientSide() || hand != InteractionHand.MAIN_HAND || Minecraft.getInstance().gui.screen() != null
+					|| !(entity instanceof net.minecraft.world.entity.player.Player other)
+					|| player.getMainHandItem().is(Items.FEATHER) || player.getMainHandItem().is(Items.BREEZE_ROD)
+					|| !PlayerScreen.offeredFor(other.getScoreboardName())) {
+				return InteractionResult.PASS;
+			}
+			Minecraft.getInstance().gui.setScreen(new PlayerScreen(other.getScoreboardName()));
+			return InteractionResult.FAIL; // rien à envoyer au serveur : le geste est entièrement traité ici
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (handKey.consumeClick()) {
 				// Lever ou baisser la main pendant le vote à l'horloge

@@ -828,6 +828,18 @@ public final class ValcombeMod implements ModInitializer {
 				}
 				return InteractionResult.SUCCESS;
 			}
+			if (entity.entityTags().contains("vc_cloche")) {
+				// La cloche de la place : le Conteur la sonne pour rappeler tout le monde au cercle.
+				if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+					GameRoom room = Games.of(entity.level());
+					if (room == null || !room.isLeader(sp)) {
+						sp.sendSystemMessage(Gui.plain("Seul le Conteur sonne la cloche.", net.minecraft.ChatFormatting.GRAY));
+					} else {
+						sp.level().getServer().getCommands().performPrefixedCommand(sp.createCommandSourceStack(), "vc rassembler");
+					}
+				}
+				return InteractionResult.SUCCESS;
+			}
 			if (!entity.entityTags().contains("vc_lutrin")) {
 				return InteractionResult.PASS;
 			}

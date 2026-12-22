@@ -62,13 +62,37 @@ public final class ScreenRouter {
 		return p != null && "guess".equals(ClientState.str(p, "type")) ? new GuessScreen() : new PromptScreen();
 	}
 
+	/** Le temps de se réveiller devant sa table avant que l'écran du pouvoir ne s'ouvre, en ticks. */
+	private static final int WAKE_TICKS = 36;
+	private static int openIn;
+
+	static void tick() {
+		if (openIn > 0 && --openIn == 0 && Minecraft.getInstance().gui.screen() == null
+				&& ClientState.obj(ClientState.view(), "prompt") != null) {
+			Minecraft.getInstance().gui.setScreen(promptScreen());
+		}
+	}
+
 	/** Nouvelle invite : on l'affiche (sauf si le joueur est déjà dans un autre écran du mod). */
 	static void onPromptChanged(JsonObject prompt, boolean sameType) {
 		Minecraft mc = Minecraft.getInstance();
 		boolean guess = prompt != null && "guess".equals(ClientState.str(prompt, "type"));
 		if (prompt == null) {
+			openIn = 0;
 			if (mc.gui.screen() instanceof PromptScreen || mc.gui.screen() instanceof GuessScreen) {
 				mc.gui.setScreen(null);
+			}
+			return;
+		}
+		if ("vote".equals(ClientState.str(prompt, "type"))) {
+			// Un vote se joue sur la place, sans écran devant : la touche de la main (ou la plume) suffit, l'affichage en jeu
+			// dit tout. Le menu J ouvre toujours l'écran du vote pour qui le préfère ; s'il est ouvert, il suit le vote.
+			if (mc.gui.screen() instanceof PromptScreen ps) {
+				if (sameType) {
+					ps.rebuild();
+				} else {
+					mc.gui.setScreen(null);
+				}
 			}
 			return;
 		}
@@ -77,6 +101,10 @@ public final class ScreenRouter {
 		}
 		if (mc.gui.screen() instanceof PromptScreen ps && !guess) {
 			ps.rebuild();
+			return;
+		}
+		if (mc.gui.screen() == null && !sameType && NightTable.shown()) {
+			openIn = WAKE_TICKS; // le réveil d'abord : sa chambre, la bougie, l'objet de son pouvoir
 			return;
 		}
 		if (mc.gui.screen() == null || mc.gui.screen() instanceof MainScreen || mc.gui.screen() instanceof PromptScreen

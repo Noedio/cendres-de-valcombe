@@ -23,6 +23,15 @@ public partial class App : Application
             : trial >= 0 && trial + 1 < args.Length ? args[trial + 1] : null;
         if (report == null)
         {
+            // Ouvert par un lien d'invitation alors qu'un launcher tourne déjà : il la reçoit, celui-ci se retire.
+            if (args.Length > 1 && args[0] == "--inviter" && AlreadyRunning())
+            {
+                Invitation.Leave(args[1]);
+                Navigating += (_, nav) => nav.Cancel = true;
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Dispatcher.InvokeAsync(Shutdown);
+                return;
+            }
             // Premier lancement depuis Téléchargements : proposer de s'installer ; si le launcher installé s'ouvre à
             // la place, celui-ci se ferme sans montrer sa fenêtre.
             if (args.Length == 0 && Installer.OfferIfNeeded())
@@ -59,6 +68,30 @@ public partial class App : Application
                 Shutdown();
             }
         });
+    }
+
+    /// <summary>Un autre launcher, le même exe, est-il déjà ouvert ?</summary>
+    private static bool AlreadyRunning()
+    {
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName(me.ProcessName))
+        {
+            using (p)
+            {
+                try
+                {
+                    if (p.Id != me.Id && string.Equals(p.MainModule?.FileName, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+                catch (Exception)
+                {
+                    // processus d'un autre compte, ou en train de se fermer
+                }
+            }
+        }
+        return false;
     }
 
     private bool _errorShown;
