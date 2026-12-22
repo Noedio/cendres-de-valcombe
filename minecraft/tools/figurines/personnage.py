@@ -138,6 +138,11 @@ class Photo:
         if not t.any(): return np.full((*X.shape, 3), .2)
         j = nd.distance_transform_edt(~t, return_distances=False, return_indices=True); return v.peindre(v, v.pose_sur(np.stack([X[tuple(j)], Y[tuple(j)], Z[tuple(j)]], -1).reshape(-1, 3))).reshape(*X.shape, 3)
 
+def dessus_jambe(avant, arriere):
+    """Le dessus de la cuisse se voit quand le personnage marche : on y prolonge le tissu de devant et de derrière."""
+    n = avant.shape[1]; t = ((np.arange(n)+.5)/n)[:, None, None]
+    return (arriere[:FIN//2].mean(0)[None, ::-1]*(1-t)+avant[:FIN//2].mean(0)[None]*t)*.8
+
 def skin(role, vc, vb, vt):
     k = Skin({}, FIN); im = np.zeros((64*FIN, 64*FIN, 4), np.float32)
     def met(partie, face, c):
@@ -153,7 +158,7 @@ def skin(role, vc, vb, vt):
         a, r = P.vue(2, -1, y, 1-m(4), c), P.vue(2, 1, y, m(4), c); met(nom, 'avant', a); met(nom, 'arriere', r)
         dehors = P.vue(0, c, y, 1-m(4) if c > 0 else m(4)); bord = lambda q, g: q[:, :FIN//2].mean(1, keepdims=True) if g else q[:, -FIN//2:].mean(1, keepdims=True)
         t = (m(4) if c > 0 else 1-m(4))[None, :, None]; dedans = (bord(a, c < 0)*(1-t)+bord(r, c > 0)*t)*(.62-.25*np.sin(t*np.pi))
-        met(nom, 'droite' if c > 0 else 'gauche', dehors); met(nom, 'gauche' if c > 0 else 'droite', dedans); met(nom, 'haut', np.full((4*FIN, 4*FIN, 3), .1)); met(nom, 'bas', np.broadcast_to(a[-3:].mean((0, 1))*.5, (4*FIN, 4*FIN, 3)))
+        met(nom, 'droite' if c > 0 else 'gauche', dehors); met(nom, 'gauche' if c > 0 else 'droite', dedans); met(nom, 'haut', dessus_jambe(a, r)); met(nom, 'bas', np.broadcast_to(a[-3:].mean((0, 1))*.5, (4*FIN, 4*FIN, 3)))
     ca = getattr(vb, 'carrure', 1.); b = np.flatnonzero((vb.d < 0).any((0, 2))); bas = b.min()*vb.pas+vb.o[1]
     for nom, c in (('bras_droit', 1), ('bras_gauche', -1)):
         X = 3.3*ca*c; P = Photo(vb, sorted((X-1.75*c, X+2.3*c))); y = haut(bas+.1, 21.0, 12)
