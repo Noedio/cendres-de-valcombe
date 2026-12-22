@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  *                    |  allée et lanternes
  * </pre>
  * Les dalles sont les mêmes que dans la salle d'attente du village ({@link Village.Pad}) : mêmes blocs, mêmes
- * effets. Les textes flottants, les jetons du mur, les fiches du tableau et l'effet des portes sont des entités
+ * effets. Les textes flottants, les statuettes du mur, les fiches du tableau et l'effet des portes sont des entités
  * d'affichage posées par {@link Hub} : ici, seulement les blocs.
  */
 public final class HubHall {
@@ -65,7 +65,9 @@ public final class HubHall {
 	public static final int LEAVE_X = -5;
 	public static final int STORYTELLER_X = 5;
 
-	/** Le mur des rôles : la face intérieure du mur nord. */
+	/** La face intérieure du mur nord, où s'accrochent les étagères des statuettes. */
+	public static final double ROLE_WALL_FACE = -HALF_Z + 1;
+	/** Le panneau du mur des rôles, un peu devant ce mur. */
 	public static final double ROLE_WALL_Z = -HALF_Z + 1.15;
 
 	/**

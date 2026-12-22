@@ -72,7 +72,9 @@ class Lisse:
             d = nd.gaussian_filter(np.pad(s.d, 1, constant_values=9).clip(-1, 1), 0.55)
             V, F, _, _ = marching_cubes(d, 0, spacing=(s.pas,)*3); s.fin = s.dilate(V+s.o-s.pas).astype(np.float32), F.astype(np.int32)
         V, F = s.fin
-        ms = pymeshlab.MeshSet(verbose=False); ms.add_mesh(pymeshlab.Mesh(V, F)); ms.meshing_decimation_quadric_edge_collapse(targetfacenum=triangles, qualitythr=.4, preservenormal=True, preservetopology=False, optimalplacement=True, planarquadric=True, planarweight=.002, autoclean=True)
+        ms = pymeshlab.MeshSet(verbose=False); ms.add_mesh(pymeshlab.Mesh(V, F))
+        for cible in [c for c in (8000, 2500) if triangles < c < len(F)]+[triangles]:      # par paliers : d'un seul coup, la figurine s'effondre
+            ms.meshing_decimation_quadric_edge_collapse(targetfacenum=cible, qualitythr=.4, preservenormal=True, preservetopology=False, optimalplacement=True, planarquadric=True, planarweight=.002, autoclean=True)
         o = ms.current_mesh(); V, F = o.vertex_matrix().astype(np.float32), o.face_matrix().astype(np.int32)
         s.fin = V, F
         V = s.dilate(V, True)

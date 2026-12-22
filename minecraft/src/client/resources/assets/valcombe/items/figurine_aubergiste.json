@@ -16,11 +16,18 @@
      "type": "minecraft:model",
      "model": "valcombe:item/figurine_aubergiste_loin"
     }
+   },
+   {
+    "threshold": 14,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine_aubergiste_petit"
+    }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine_aubergiste_loin"
+   "model": "valcombe:item/figurine_aubergiste_petit"
   }
  }
 }

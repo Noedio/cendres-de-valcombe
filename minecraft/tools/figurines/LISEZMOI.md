@@ -8,4 +8,4 @@ Demande : numpy, scipy, scikit-image, xatlas, pymeshlab (et le paquet système `
 - `roles.py`, `goule.py` : un rôle par fonction.
 
 Dans le jeu, un `item_display` dont l'objet porte `minecraft:item_model` = `valcombe:figurine_<rôle>` (avec `Rotation:[180f,0f]` pour être vu de face depuis le nord).
-`Figurines.java` lit ces maillages et choisit le modèle détaillé (8 000 triangles) à moins de 5,5 blocs, allégé (2 500, et 5 000 pour la Goule) au-delà.
+`Figurines.java` lit ces maillages et choisit le modèle détaillé (8 000 triangles) à moins de 5,5 blocs, allégé (2 500, et 5 000 pour la Goule) au-delà, et minuscule (800, 1 600 pour la Goule) à partir de 14 blocs. `Statuettes.java` les pose : étagères du hub et de la salle d’attente, révélation finale. Avec les effets réduits, les jetons restent.

@@ -1,6 +1,7 @@
 package fr.valcombe.mc.hub;
 
 import fr.valcombe.mc.McHost;
+import fr.valcombe.mc.Statuettes;
 import fr.valcombe.mc.Village;
 import fr.valcombe.mc.games.GameCard;
 import fr.valcombe.mc.games.GameRoom;
@@ -40,7 +41,7 @@ import org.slf4j.LoggerFactory;
  * ({@link HubHall#LAYOUT}) ou si ses fichiers ont disparu (une marque {@code valcombe-accueil.txt} est posée dans le
  * dossier du monde).</li>
  * <li>Dalles d'inscription : les mêmes que dans la salle d'attente du village (branchées sur {@link McHost}).</li>
- * <li>Mur des rôles : le script de la prochaine partie, ses rôles en jetons, les inscrits et le Conteur.</li>
+ * <li>Mur des rôles : le script de la prochaine partie, ses rôles en statuettes, les inscrits et le Conteur.</li>
  * <li>Tableau des parties : deux panneaux de part et d'autre de l'allée, une fiche par partie (nom, état, jour ou nuit,
  * joueurs et places, Conteur, spectateurs), mise à jour en direct. Un clic sur une fiche ouvre l'écran « Parties » sur
  * elle (sans le mod client : la fiche au chat, avec ses liens [Rejoindre] [Regarder]). Six fiches par page : au-delà,
@@ -68,7 +69,7 @@ public final class Hub implements WorldManager.Listener {
 		NOMS,
 		/** Le voile tourbillonnant des portes ouvertes. */
 		VOILES,
-		/** Mur des rôles : panneau de la prochaine partie et jetons. */
+		/** Mur des rôles : panneau de la prochaine partie et statuettes. */
 		MUR,
 		/** Tableau des parties : une fiche par partie, et la zone cliquable de chacune. */
 		TABLEAU;
@@ -355,7 +356,9 @@ public final class Hub implements WorldManager.Listener {
 			Session session = main.session();
 			List<Role> roles = McHost.hallRoles(session);
 			String board = McHost.hallText(session);
-			update(level, Group.MUR, board + "|" + roles + "|" + Role.customDefs().size(), () -> roleWall(level, board, roles));
+			boolean statues = session.settings().fullEffects;
+			update(level, Group.MUR, board + "|" + roles + "|" + Role.customDefs().size() + "|" + statues,
+				() -> roleWall(level, board, roles, statues));
 		}
 	}
 
@@ -440,7 +443,7 @@ public final class Hub implements WorldManager.Listener {
 				for (int y = HubHall.FEET; y <= HubHall.FEET + 3; y++) {
 					run(level, String.format(Locale.ROOT,
 						"summon minecraft:block_display %d %d %d {%s,brightness:{sky:15,block:15},"
-							+ "block_state:{Name:\"minecraft:nether_portal\",Properties:{axis:\"z\"}}}",
+							+ "block_state:{id:\"minecraft:nether_portal\",properties:{axis:\"z\"}}}",
 						portal.wallX(), y, portal.z() + dz, tags(Group.VOILES)));
 				}
 			}
@@ -633,14 +636,14 @@ public final class Hub implements WorldManager.Listener {
 		double at = front ? HubHall.BOARD_FRONT + 0.005 : HubHall.BOARD_BACK - 0.005 - depth;
 		double w = HubHall.CARD_WIDTH - 0.2;
 		run(level, String.format(Locale.ROOT,
-			"summon minecraft:block_display %.3f %.3f %.3f {%s,brightness:{sky:15,block:13},block_state:{Name:\"%s\"},"
+			"summon minecraft:block_display %.3f %.3f %.3f {%s,brightness:{sky:15,block:13},block_state:{id:\"%s\"},"
 				+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],"
 				+ "scale:[%.2ff,2.8f,%.3ff]}}",
 			cx - w / 2, HubHall.FEET + 1.1, at, tags(Group.TABLEAU), backdrop(c.status()), w, depth));
 		if (c.main()) {
 			// La partie principale porte un liseré d'or en haut de sa fiche.
 			run(level, String.format(Locale.ROOT,
-				"summon minecraft:block_display %.3f %.3f %.3f {%s,brightness:{sky:15,block:15},block_state:{Name:\"minecraft:gold_block\"},"
+				"summon minecraft:block_display %.3f %.3f %.3f {%s,brightness:{sky:15,block:15},block_state:{id:\"minecraft:gold_block\"},"
 					+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],"
 					+ "scale:[%.2ff,0.07f,%.3ff]}}",
 				cx - w / 2, HubHall.FEET + 3.83, front ? at + 0.002 : at - 0.002, tags(Group.TABLEAU), w, depth));
@@ -681,24 +684,12 @@ public final class Hub implements WorldManager.Listener {
 		text(level, Group.TABLEAU, cx, feet + 1.25, z, 180f, 220, 0.5, comp("Clic : la fiche de la partie", "#CFC3AE", false), 0);
 	}
 
-	/** Le mur des rôles : le panneau de la prochaine partie, puis les jetons des rôles du script en rangées. */
-	private void roleWall(ServerLevel level, String board, List<Role> roles) {
+	/** Le mur des rôles : le panneau de la prochaine partie, puis les statuettes des rôles du script sur leurs étagères. */
+	private void roleWall(ServerLevel level, String board, List<Role> roles, boolean statues) {
 		double z = HubHall.ROLE_WALL_Z;
 		double feet = HubHall.FEET;
 		text(level, Group.MUR, 0.5, feet + 4.25, z, 0f, 300, 0.75, comp(board, "gold", false));
-		int perRow = 13;
-		for (int i = 0; i < roles.size(); i++) {
-			Role r = roles.get(i);
-			int row = i / perRow;
-			int inRow = Math.min(perRow, roles.size() - row * perRow);
-			double x = 0.5 + (i % perRow - (inRow - 1) / 2.0) * 1.2;
-			double y = feet + 3.55 - row * 0.8;
-			run(level, String.format(Locale.ROOT,
-				"summon minecraft:item_display %.2f %.2f %.2f {%s,billboard:\"vertical\","
-					+ "brightness:{sky:15,block:15},item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":"
-					+ "\"valcombe:jeton_%s\",\"minecraft:custom_name\":\"%s\"}},transformation:{translation:[0f,0f,0f],"
-					+ "left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.7f,0.7f,0.7f]}}",
-				x, y, z + 0.1, tags(Group.MUR), r.modelSuffix(), esc(r.displayName)));
-		}
+		Statuettes.wall(roles, new Statuettes.Wall(0.5, feet + 1.35, HubHall.ROLE_WALL_FACE, 17, 2.8), tags(Group.MUR), statues)
+			.forEach(c -> run(level, c));
 	}
 }

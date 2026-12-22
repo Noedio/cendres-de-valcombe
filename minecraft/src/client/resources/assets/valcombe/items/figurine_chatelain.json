@@ -16,11 +16,18 @@
      "type": "minecraft:model",
      "model": "valcombe:item/figurine_chatelain_loin"
     }
+   },
+   {
+    "threshold": 14,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine_chatelain_petit"
+    }
    }
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "valcombe:item/figurine_chatelain_loin"
+   "model": "valcombe:item/figurine_chatelain_petit"
   }
  }
 }
