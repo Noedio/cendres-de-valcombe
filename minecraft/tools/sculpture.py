@@ -47,7 +47,7 @@ def fbm(p, graine=0, n=3):
 class Volume:
     """Champ de distance sur une grille, et matière de chaque point."""
 
-    def __init__(self, pas=0.5, demi=12.0, haut=32.0):
+    def __init__(self, pas=0.8, demi=12.0, haut=32.0):
         n = int(round(2 * demi / pas))
         m = int(round(haut / pas))
         self.pas, self.demi, self.haut = pas, demi, haut
@@ -106,6 +106,25 @@ class Volume:
             self.m = np.where((d < bord) & (self.d < 0), self._id(matiere), self.m)
         self.d = np.maximum(self.d, -d)
 
+    def visage(self, carte, haut, legende):
+        """Peint un visage pixel par pixel sur les cubes les plus en avant. carte : lignes de haut en bas ;
+        legende : lettre -> (matière, creusé d'un cube ou non). Les autres lettres ne changent rien."""
+        n = self.d.shape[0]
+        for j, ligne in enumerate(carte):
+            y = int(round(haut / self.pas)) - 1 - j
+            for i, l in enumerate(ligne):
+                x = n // 2 + len(ligne) // 2 - 1 - i     # la gauche de l'image est du côté des x positifs
+                pleins = np.where(self.d[x, y] < 0)[0]
+                if l not in legende or not len(pleins):
+                    continue
+                matiere, creux = legende[l]
+                z = pleins[0]
+                if creux:
+                    self.d[x, y, z] = 1.0
+                    z += 1
+                self.d[x, y, z] = -1.0
+                self.m[x, y, z] = self._id(matiere)
+
     def peint(self, masque, matiere):
         self.m = np.where(masque, self._id(matiere), self.m)
 
@@ -120,6 +139,9 @@ def rotation(tour):
 # ---------------------------------------------------------------------------
 # Peinture
 # ---------------------------------------------------------------------------
+TONS = 4
+
+
 def _flou(a, r):
     """Moyenne glissante de rayon r (en cubes) sur les trois axes."""
     for ax in range(3):
@@ -146,9 +168,10 @@ def couleurs(v, plein, matieres):
             continue
         t = np.clip(0.5 + 1.5 * (fbm(v.p[s] * grain, k * 7) - 0.5) + 0.3 * fin[s], 0, 1)
         # Arêtes : peu de voisins pleins. Creux : beaucoup.
-        t = np.clip(t + 1.5 * (0.6 - pres[s]), 0, 1)
+        t = np.clip(t + 1.1 * (0.6 - pres[s]), 0, 1)
+        t = np.round(t * TONS) / TONS          # peu de tons par matière, comme une texture du jeu
         c = np.array(bas) + (np.array(clair) - np.array(bas)) * t[:, None]
-        sortie[s] = c * np.clip(1.42 - 0.95 * loin[s], 0.42, 1.12)[:, None]
+        sortie[s] = c * (np.round(np.clip(1.42 - 0.95 * loin[s], 0.45, 1.1) * 8) / 8)[:, None]
     return np.clip(sortie, 0, 255)
 
 
@@ -204,7 +227,7 @@ def _range(tailles, cote):
 
 def modele(v, matieres, texture):
     """Rend (modèle JSON, image RGB numpy)."""
-    plein = v.d < 0.05
+    plein = v.d < 0.12 * v.pas
     rgb = couleurs(v, plein, matieres)
     lueurs = [k for n, k in v.noms.items() if n.startswith("lueur")]
     brille = plein & np.isin(v.m, lueurs)
@@ -258,3 +281,58 @@ def modele(v, matieres, texture):
             e["light_emission"] = 15
         el.append(e)
     return {"textures": {"t": texture, "particle": texture}, "elements": el}, img.round().astype(np.uint8)
+
+
+# ---------------------------------------------------------------------------
+# Skin de joueur (64 x 64)
+# ---------------------------------------------------------------------------
+class Skin:
+    """Skin au format de Minecraft, peint par parties. Chaque partie a une seconde couche (nom suivi de 2).
+    Les coordonnées d'une face vont de gauche à droite et de haut en bas, vues de l'extérieur."""
+
+    PARTIES = {  # nom : (u, v, largeur, hauteur, profondeur)
+        "tete": (0, 0, 8, 8, 8), "tete2": (32, 0, 8, 8, 8),
+        "corps": (16, 16, 8, 12, 4), "corps2": (16, 32, 8, 12, 4),
+        "bras_droit": (40, 16, 4, 12, 4), "bras_droit2": (40, 32, 4, 12, 4),
+        "bras_gauche": (32, 48, 4, 12, 4), "bras_gauche2": (48, 48, 4, 12, 4),
+        "jambe_droite": (0, 16, 4, 12, 4), "jambe_droite2": (0, 32, 4, 12, 4),
+        "jambe_gauche": (16, 48, 4, 12, 4), "jambe_gauche2": (0, 48, 4, 12, 4),
+    }
+    FACES = ("haut", "bas", "droite", "avant", "gauche", "arriere")
+
+    def __init__(self, matieres):
+        self.matieres = matieres
+        self.image = np.zeros((64, 64, 4), np.uint8)
+
+    def _face(self, partie, face):
+        u, v, l, h, p = self.PARTIES[partie]
+        return {"haut": (u + p, v, l, p), "bas": (u + p + l, v, l, p), "droite": (u, v + p, p, h), "avant": (u + p, v + p, l, h),
+                "gauche": (u + p + l, v + p, p, h), "arriere": (u + 2 * p + l, v + p, l, h)}[face]
+
+    def zone(self, partie, face, matiere, ou):
+        """Peint les pixels où ou(x, y, largeur, hauteur) est vrai. face None : les quatre côtés."""
+        for f in (face,) if face else self.FACES[2:]:
+            u, v, l, h = self._face(partie, f)
+            y, x = np.mgrid[0:h, 0:l]
+            m = np.broadcast_to(ou(x, y, l, h), (h, l))
+            bas, clair, grain = self.matieres[matiere][:3]
+            if matiere.startswith("lueur"):
+                t = np.ones((h, l))
+            else:
+                # Tons par plaques, plus sombre vers le bas et sur les bords
+                p = np.stack([(x + u) * 0.8, (y + v) * 0.8, np.full((h, l), 3.0)], -1)
+                t = 0.5 + 1.1 * (fbm(p * max(grain, 0.6), len(matiere) * 7) - 0.5) + 0.25 * (bruit(p * 3.7, 5) - 0.5)
+                t = t + (0.2 - 0.35 * y / max(h - 1, 1)) * (f not in ("haut", "bas")) - 0.3 * (f == "bas")
+                t = np.round(np.clip(t, 0, 1) * TONS) / TONS
+            c = np.array(bas) + (np.array(clair) - np.array(bas)) * t[..., None]
+            cible = self.image[v:v + h, u:u + l]
+            cible[m] = np.concatenate([c, np.full((h, l, 1), 255.0)], -1)[m].round().astype(np.uint8)
+
+    def piece(self, partie, matiere, faces=FACES):
+        for f in faces:
+            self.zone(partie, f, matiere, lambda x, y, l, h: x >= 0)
+
+    def dessin(self, partie, face, lignes, legende):
+        a = np.array([list(q) for q in lignes])
+        for lettre, matiere in legende.items():
+            self.zone(partie, face, matiere, lambda x, y, l, h: a == lettre)
