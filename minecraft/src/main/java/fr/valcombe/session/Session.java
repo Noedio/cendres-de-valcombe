@@ -2173,6 +2173,55 @@ public final class Session {
 		desk.dayBreaks();
 		clearNight();
 		host.nightEffects(realNames(), false, settings);
+		if (g.winner() != null) {
+			revealDawn(g, deaths);
+			finish();
+			return;
+		}
+		boolean talkFirst = settings.discussionMinutes > 0;
+		// Avec une discussion minutée, le Conseil (les accusations) ne s'ouvre qu'à la fin de la discussion.
+		nominationsOpen = mode == Mode.AUTO && !talkFirst;
+		councilVoting = false;
+		save();
+		// Les jetons des morts ne se retournent qu'avec l'annonce de leur nom, à la fin de la scène de l'aube.
+		dawnHold = true;
+		deaths.forEach(s -> dawnDeaths.add(g.player(s).name));
+		List<String> living = g.players().stream().filter(p -> p.alive()).map(p -> p.name).toList();
+		host.dawn(living, deaths.stream().map(s -> g.player(s).name).toList(), () -> {
+			if (game != g) {
+				dawnHold = false; // partie arrêtée pendant la scène
+				dawnDeaths.clear();
+			} else if (dawnHold) {
+				revealDawn(g, deaths);
+				announce("Jour " + g.day() + " : discutez, chuchotez, puis le Conteur ouvre "
+					+ (settings.nominationsFirst ? "le Conseil." : "les nominations."));
+				tip("jour", "Le jour se lève", "Le jour, on discute. Chuchoter (bouton du menu) est privé, mais tout le monde "
+					+ "voit qui chuchote. Avec la plume d'accusation, vise un joueur et fais un clic droit pour l'accuser.");
+			}
+		});
+		if (talkFirst) {
+			discussion(settings.discussionMinutes);
+		} else if (nominationsOpen) {
+			councilTimer();
+		}
+		votersOf.clear();
+		dawnFigures(g);
+		brain.dawn();
+	}
+
+	/** La scène de l'aube se joue : les morts de la nuit ne sont pas encore annoncés. */
+	private boolean dawnHold;
+	/** Les morts de la nuit pas encore annoncés : la vue des joueurs les dit encore vivants. */
+	private final java.util.Set<String> dawnDeaths = new java.util.HashSet<>();
+
+	boolean seenAlive(Game.Seat p) {
+		return p.alive() || dawnDeaths.contains(p.name);
+	}
+
+	/** Les noms des morts de la nuit, dits et montrés à tous. */
+	private void revealDawn(Game g, List<Integer> deaths) {
+		dawnHold = false;
+		dawnDeaths.clear();
 		if (deaths.isEmpty()) {
 			host.title(realNames(), "Jour " + g.day(), "Personne n'est mort cette nuit");
 		} else {
@@ -2188,28 +2237,6 @@ public final class Session {
 				+ String.join(", ", deaths.stream().map(s -> g.player(s).name).toList()) + ".");
 			deaths.forEach(s -> revealDeath(g, s));
 		}
-		if (g.winner() != null) {
-			finish();
-			return;
-		}
-		boolean talkFirst = settings.discussionMinutes > 0;
-		// Avec une discussion minutée, le Conseil (les accusations) ne s'ouvre qu'à la fin de la discussion.
-		nominationsOpen = mode == Mode.AUTO && !talkFirst;
-		councilVoting = false;
-		save();
-		updateBoards();
-		announce("Jour " + g.day() + " : discutez, chuchotez, puis le Conteur ouvre "
-			+ (settings.nominationsFirst ? "le Conseil." : "les nominations."));
-		tip("jour", "Le jour se lève", "Le jour, on discute. Chuchoter (bouton du menu) est privé, mais tout le monde "
-			+ "voit qui chuchote. Avec la plume d'accusation, vise un joueur et fais un clic droit pour l'accuser.");
-		if (talkFirst) {
-			discussion(settings.discussionMinutes);
-		} else if (nominationsOpen) {
-			councilTimer();
-		}
-		votersOf.clear();
-		dawnFigures(g);
-		brain.dawn();
 	}
 
 	// ------------------------------------------------------------------
@@ -3806,7 +3833,7 @@ public final class Session {
 	// ------------------------------------------------------------------
 	void updateBoards() {
 		Game g = game;
-		if (g == null) {
+		if (g == null || dawnHold) {
 			return;
 		}
 		refreshNameTags();

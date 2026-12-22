@@ -15,7 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * La scène 3D de la place : trônes, jetons en relief, étiquettes, horloge de vote géante,
- * mains levées, gibet et lutrin du Conteur. Tout est fait d'entités d'affichage marquées
+ * mains levées, gibet et sellette de l'accusé, cloche et lutrin du Conteur. Les objets sont sculptés
+ * (tools/figurines/objets.py, modèles « objet_… »). Tout est fait d'entités d'affichage marquées
  * « vc_scene » : le serveur les déplace, le client les anime (interpolation).
  *
  * La scène vit dans le monde de la partie qui la monte, et seulement là : ses commandes partent de ce monde et ses
@@ -41,7 +42,14 @@ final class Stage {
 	private static final double LABEL_Y = 3.7;
 	/** Le socle d'une statuette révélée : juste au-dessus de la tête du joueur assis. */
 	private static final double STATUE_Y = 2.3;
-	private static final double FLAME_Y = 2.05;
+	/** Une main levée se dresse à droite du trône, du bras du fauteuil au-dessus de la tête. */
+	private static final double HAND_Y = 0.9;
+	private static final double HAND_SIDE = 1.05;
+	private static final double HAND_SCALE = 1.5;
+	private static final double GIBET_SCALE = 2;
+	/** Hauteur où s'assoit l'accusé, sur la sellette de l'estrade. */
+	private static final double STOOL_Y = 0.72;
+	private static final double BELL_SCALE = 0.9;
 
 	private final BiConsumer<Integer, Runnable> scheduler;
 	/** Le monde où la scène est montée, ou null. */
@@ -50,7 +58,10 @@ final class Stage {
 	private final Map<String, Spot> spots = new HashMap<>();
 	private final Map<String, String> labels = new HashMap<>();
 	private final Map<String, String> models = new HashMap<>();
-	private final Map<String, String> flames = new HashMap<>();
+	private final Map<String, String> hands = new HashMap<>();
+	/** Joueurs dont le trône porte le voile de deuil. */
+	private final java.util.Set<String> veiled = new java.util.HashSet<>();
+	private int bellToken;
 	private Vec3 center;
 	private double handY;
 	private double handLength;
@@ -103,22 +114,58 @@ final class Stage {
 		}
 		// Aiguille de l'horloge, au repos vers le nord
 		handAngle = Math.PI;
-		run("summon minecraft:block_display " + xyz(center.x, handY, center.z) + " {Tags:[\"" + TAGS
-			+ "\",\"vc_hand\"],block_state:\"minecraft:gold_block\",brightness:{sky:15,block:15},view_range:3f,"
-			+ "transformation:" + handTransform(handAngle) + "}");
-		run("summon minecraft:block_display " + xyz(center.x, handY - 0.12, center.z) + " {Tags:[\"" + TAGS
-			+ "\"],block_state:\"minecraft:polished_blackstone\",brightness:{sky:15,block:15},"
-			+ "transformation:" + transform("[-0.35f,0f,-0.35f]", quatY(0), "[0.7f,0.12f,0.7f]") + "}");
+		run("summon minecraft:item_display " + xyz(center.x, handY, center.z) + " {Tags:[\"" + TAGS
+			+ "\",\"vc_hand\"]," + item("objet_aiguille") + ",brightness:{sky:15,block:15},view_range:3f," + size(2 * handLength, 1)
+			+ ",transformation:" + handTransform(handAngle) + "}");
+		run("summon minecraft:item_display " + xyz(center.x, handY - 0.42, center.z) + " {Tags:[\"" + TAGS
+			+ "\"]," + item("objet_horloge") + ",brightness:{sky:15,block:15},view_range:2f," + size(3, 1.5) + ",transformation:"
+			+ transform("[0f,0f,0f]", quatY(0), "[1.7f,1.7f,1.7f]") + "}");
 		if (lectern) {
 			Vec3 l = new Vec3(center.x, center.y, center.z + 3.6);
 			run("summon minecraft:item_display " + xyz(l.x, l.y + 0.5, l.z) + " {Tags:[\"" + TAGS + "\"],Rotation:[0f,0f],"
 				+ item("lutrin") + "}");
 			run("summon minecraft:interaction " + xyz(l.x, l.y, l.z) + " {Tags:[\"" + TAGS
 				+ "\",\"vc_lutrin\"],width:1.2f,height:1.6f,response:1b}");
+			// La cloche du Conseil, à côté du lutrin : son portique, elle-même (elle se balance), et de quoi la sonner.
+			Vec3 b = bellFoot();
+			run("summon minecraft:item_display " + xyz(b.x, b.y, b.z) + " {Tags:[\"" + TAGS + "\"]," + item("objet_beffroi") + ","
+				+ size(2, 2.8) + ",transformation:" + Statuettes.standing(1.25, 0) + "}");
+			run("summon minecraft:item_display " + xyz(b.x, b.y + 1.95, b.z) + " {Tags:[\"" + TAGS + "\",\"vc_cloche_3d\"],"
+				+ item("objet_cloche") + "," + size(2, 2) + ",transformation:" + bellTransform(0) + "}");
+			run("summon minecraft:interaction " + xyz(b.x, b.y, b.z) + " {Tags:[\"" + TAGS
+				+ "\",\"vc_cloche\"],width:1.4f,height:2.5f,response:1b}");
 		}
 	}
 
 	private boolean thrones;
+
+	private Vec3 bellFoot() {
+		return new Vec3(center.x + 2.6, center.y, center.z + 4);
+	}
+
+	/** La cloche tourne autour de son anneau, en haut du modèle : c'est lui qui reste à la position de l'entité. */
+	private static String bellTransform(double angle) {
+		double h = BELL_SCALE / 2;
+		return transform(vec(0, -h * Math.cos(angle), -h * Math.sin(angle)),
+			"[" + f(Math.sin(angle / 2)) + "f,0f,0f," + f(Math.cos(angle / 2)) + "f]", vec(BELL_SCALE, BELL_SCALE, BELL_SCALE));
+	}
+
+	/** La cloche se balance, de moins en moins fort (rien si la scène n'en a pas). */
+	void ring() {
+		if (!active()) {
+			return;
+		}
+		int token = ++bellToken;
+		for (int k = 0; k <= 7; k++) {
+			double angle = k == 7 ? 0 : (k % 2 == 0 ? 1 : -1) * 0.55 * Math.pow(0.78, k);
+			scheduler.accept(1 + k * 9, () -> {
+				if (token == bellToken) {
+					run("data merge entity @e[distance=0..,type=minecraft:item_display,tag=vc_cloche_3d,limit=1] {start_interpolation:0,"
+						+ "interpolation_duration:9,transformation:" + bellTransform(angle) + "}");
+				}
+			});
+		}
+	}
 
 	/** Un siège de la scène : trône (s'il le faut), point d'assise, jeton et étiquette. */
 	private void summonSeat(int i, String name, Spot s) {
@@ -126,7 +173,7 @@ final class Stage {
 		// Trône (dossier du côté opposé au centre) et point d'assise invisible
 		if (thrones) {
 			run("summon minecraft:item_display " + xyz(p.x, p.y + 0.5, p.z) + " {Tags:[\"" + TAGS + "\"],Rotation:["
-				+ f(s.yaw()) + "f,0f]," + item("trone") + ",view_range:1.5f}");
+				+ f(s.yaw()) + "f,0f]," + item("trone") + ",view_range:1.5f," + size(1.4, 2.4) + "}");
 		}
 		run("summon minecraft:item_display " + xyz(p.x, p.y + 0.45, p.z) + " {Tags:[\"" + TAGS + "\",\"vc_seat_" + i
 			+ "\"],Rotation:[" + f(s.yaw()) + "f,0f]}");
@@ -168,7 +215,9 @@ final class Stage {
 		spots.clear();
 		labels.clear();
 		models.clear();
-		flames.clear();
+		hands.clear();
+		veiled.clear();
+		bellToken++;
 		center = null;
 		countText = "";
 		gibetFor = null;
@@ -204,6 +253,7 @@ final class Stage {
 				continue;
 			}
 			models.put(e.getKey(), e.getValue());
+			veil(i, e.getKey(), !flip && (e.getValue().equals("jeton_mort") || e.getValue().equals("jeton_fantome")));
 			String target = "@e[distance=0..,type=minecraft:item_display,tag=vc_tok_" + i + ",limit=1]";
 			if (!flip) {
 				run("data merge entity " + target + " {" + item(e.getValue()) + "}");
@@ -221,6 +271,26 @@ final class Stage {
 				+ " {start_interpolation:0,interpolation_duration:24,transformation:"
 				+ transform("[0f,0f,0f]", quatY(0), "[1.3f,1.3f,1.3f]") + "}"));
 		}
+	}
+
+	/** Le voile de deuil, jeté sur le dossier du trône d'un mort. */
+	private void veil(int i, String name, boolean dead) {
+		if (!dead) {
+			unmourn(name);
+			if (veiled.remove(name)) {
+				run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_voile_" + i + "]");
+			}
+			return;
+		}
+		if (!full || !veiled.add(name)) {
+			return;
+		}
+		Spot s = spots.get(name);
+		// Le trône d'un village généré est un peu plus grand que celui de la scène (voir Village.throneDisplay).
+		String scale = thrones ? "[1.02f,1.02f,1.02f]" : "[1.17f,1.17f,1.17f]";
+		run("summon minecraft:item_display " + xyz(s.pos().x, s.pos().y + 0.5, s.pos().z) + " {Tags:[\"" + TAGS + "\",\"vc_voile_" + i
+			+ "\"],Rotation:[" + f(s.yaw()) + "f,0f]," + item("objet_trone_voile") + "," + size(1.6, 2.8) + ",transformation:"
+			+ transform("[0f,0f,0f]", quatY(0), scale) + "}");
 	}
 
 	/** Révélation : la statuette du rôle sort de rien à la place du jeton, en faisant un demi-tour, face au centre du cercle. */
@@ -249,7 +319,7 @@ final class Stage {
 		if (v == null) {
 			pointHand(Math.PI, 30);
 			setCount("");
-			setFlames(Map.of());
+			setHands(Map.of());
 			lowerGibet();
 			return;
 		}
@@ -267,15 +337,46 @@ final class Stage {
 		Map<String, String> wanted = new LinkedHashMap<>();
 		if (full) {
 			for (String n : v.raised()) {
-				wanted.put(n, "minecraft:soul_fire");
+				wanted.put(n, "objet_main_levee");
 			}
 		}
 		for (String n : v.locked()) {
-			wanted.put(n, "minecraft:fire");
+			wanted.put(n, "objet_main_comptee");
 		}
-		setFlames(wanted);
+		setHands(wanted);
 		if (full) {
 			raiseGibet(v.nominee());
+		}
+	}
+
+	/**
+	 * La maison d'un mort de la nuit : deux planches en croix et une couronne sur sa porte, son cercueil devant.
+	 *
+	 * @param door le bas de la porte, au milieu du bloc
+	 * @param out  le lacet qui regarde dehors
+	 */
+	void mourn(String name, Vec3 door, float out) {
+		int i = order.indexOf(name);
+		if (!active() || i < 0) {
+			return;
+		}
+		double a = Math.toRadians(out);
+		double ox = -Math.sin(a);
+		double oz = Math.cos(a);
+		run("summon minecraft:item_display " + xyz(door.x + ox * 0.62, door.y, door.z + oz * 0.62) + " {Tags:[\"" + TAGS + "\",\"vc_deuil_"
+			+ i + "\"],Rotation:[" + f(out) + "f,0f]," + item("objet_porte_barree") + ",view_range:2f," + size(2, 2) + ",transformation:"
+			+ Statuettes.standing(1.15, 0) + "}");
+		run("summon minecraft:item_display " + xyz(door.x + ox * 2.7, door.y, door.z + oz * 2.7) + " {Tags:[\"" + TAGS + "\",\"vc_deuil_"
+			+ i + "\"],Rotation:[" + f(out + 90) + "f,0f]," + item("objet_cercueil") + ",view_range:2f," + size(2.6, 1.2) + ",transformation:"
+			+ Statuettes.standing(1.35, 0) + "}");
+		run("playsound valcombe:craquement master @a[distance=0..] " + xyz(door.x, door.y + 1, door.z) + " 3 0.7");
+	}
+
+	/** Ce joueur est rendu à la vie : sa maison quitte le deuil. */
+	void unmourn(String name) {
+		int i = order.indexOf(name);
+		if (active() && i >= 0) {
+			run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_deuil_" + i + "]");
 		}
 	}
 
@@ -297,15 +398,13 @@ final class Stage {
 		// Toujours dans le sens des aiguilles d'une montre, par le plus court chemin sinon.
 		double delta = Math.atan2(Math.sin(angle - handAngle), Math.cos(angle - handAngle));
 		handAngle += delta;
-		run("data merge entity @e[distance=0..,type=minecraft:block_display,tag=vc_hand,limit=1] {start_interpolation:0,"
+		run("data merge entity @e[distance=0..,type=minecraft:item_display,tag=vc_hand,limit=1] {start_interpolation:0,"
 			+ "interpolation_duration:" + ticks + ",transformation:" + handTransform(handAngle) + "}");
 	}
 
 	private String handTransform(double phi) {
-		double w = 0.16;
-		// La barre part du centre : on recentre sa largeur en tenant compte de la rotation.
-		String t = vec(-w / 2 * Math.cos(phi), 0, w / 2 * Math.sin(phi));
-		return transform(t, quatY(phi), vec(w, 0.1, handLength));
+		// L'aiguille part du centre du modèle et mesure 0,775 bloc : seule sa longueur suit la taille du cercle.
+		return transform("[0f,0f,0f]", quatY(phi), vec(1.8, 1.8, handLength / 0.775));
 	}
 
 	private void setCount(String text) {
@@ -329,47 +428,50 @@ final class Stage {
 		}
 	}
 
-	private void setFlames(Map<String, String> wanted) {
-		for (String n : new ArrayList<>(flames.keySet())) {
+	/** Les mains levées, sculptées, au trône de chaque votant : bleues tant que l'aiguille n'est pas passée, dorées une fois comptées. */
+	private void setHands(Map<String, String> wanted) {
+		for (String n : new ArrayList<>(hands.keySet())) {
 			if (!wanted.containsKey(n)) {
-				flames.remove(n);
-				run("kill @e[distance=0..,type=minecraft:block_display,tag=vc_flame_" + order.indexOf(n) + "]");
+				hands.remove(n);
+				run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_main_" + order.indexOf(n) + "]");
 			}
 		}
 		for (var e : wanted.entrySet()) {
 			int i = order.indexOf(e.getKey());
-			String before = flames.get(e.getKey());
+			String before = hands.get(e.getKey());
 			if (i < 0 || e.getValue().equals(before)) {
 				continue;
 			}
-			flames.put(e.getKey(), e.getValue());
+			hands.put(e.getKey(), e.getValue());
+			String target = "@e[distance=0..,type=minecraft:item_display,tag=vc_main_" + i + ",limit=1]";
 			if (before != null) {
-				run("data merge entity @e[distance=0..,type=minecraft:block_display,tag=vc_flame_" + i + ",limit=1] {block_state:\""
-					+ e.getValue() + "\"}");
+				run("data merge entity " + target + " {" + item(e.getValue()) + ",start_interpolation:0,interpolation_duration:4,transformation:"
+					+ Statuettes.standing(HAND_SCALE * 1.15, 0) + "}");
 				continue;
 			}
-			Vec3 p = spots.get(e.getKey()).pos();
-			run("summon minecraft:block_display " + xyz(p.x, p.y + FLAME_Y, p.z) + " {Tags:[\"" + TAGS + "\",\"vc_flame_" + i
-				+ "\"],block_state:\"" + e.getValue() + "\",brightness:{sky:15,block:15},"
-				+ "transformation:" + transform("[-0.225f,0f,-0.225f]", quatY(0), "[0.45f,0.45f,0.45f]") + "}");
+			Spot s = spots.get(e.getKey());
+			double yaw = Math.toRadians(s.yaw());
+			// La droite du joueur assis, qui regarde le centre.
+			run("summon minecraft:item_display " + xyz(s.pos().x - Math.cos(yaw) * HAND_SIDE, s.pos().y + HAND_Y,
+				s.pos().z - Math.sin(yaw) * HAND_SIDE) + " {Tags:[\"" + TAGS + "\",\"vc_main_" + i + "\"],Rotation:[" + f(s.yaw()) + "f,0f],"
+				+ item(e.getValue()) + ",brightness:{sky:15,block:15},view_range:2f," + size(1.4, 2.6) + ",transformation:"
+				+ Statuettes.standing(0.05, 0) + "}");
+			scheduler.accept(2, () -> run("data merge entity " + target + " {start_interpolation:0,interpolation_duration:6,transformation:"
+				+ Statuettes.standing(HAND_SCALE, 0) + "}"));
 		}
 	}
 
-	/** Pièces du gibet, dans son repère : X le long de la poutre, Y vers le haut. */
-	private static final String[][] GIBET = {
-		{"minecraft:dark_oak_log", "[-1.4f,0f,-0.18f]", "[0.36f,3.6f,0.36f]"},
-		{"minecraft:dark_oak_log", "[1.04f,0f,-0.18f]", "[0.36f,3.6f,0.36f]"},
-		{"minecraft:stripped_dark_oak_log", "[-1.6f,3.6f,-0.2f]", "[3.2f,0.4f,0.4f]"},
-		{"minecraft:iron_chain", "[-0.15f,2.35f,-0.15f]", "[0.3f,1.25f,0.3f]"},
-		{"minecraft:dark_oak_slab", "[-1.7f,0f,-0.9f]", "[3.4f,0.5f,1.8f]"},
-	};
+	/** Le gibet, dressé (0) ou enfoncé sous le pavé (profondeur en blocs). */
+	private static String gibetTransform(double depth) {
+		return transform(vec(0, GIBET_SCALE / 2 - depth, 0), quatY(0), vec(GIBET_SCALE, GIBET_SCALE, GIBET_SCALE));
+	}
 
 	private void raiseGibet(String name) {
 		if (name.equals(gibetFor)) {
 			return;
 		}
 		// Un autre gibet est dressé ou en train de descendre : on le retire tout de suite.
-		run("kill @e[distance=0..,type=minecraft:block_display,tag=vc_gibet]");
+		run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_gibet]");
 		Spot s = spots.get(name);
 		if (s == null) {
 			return;
@@ -382,25 +484,23 @@ final class Stage {
 		double d = Math.max(0.1, Math.hypot(dx, dz));
 		double gx = center.x + dx / d * gibetDistance;
 		double gz = center.z + dz / d * gibetDistance;
-		// Lacet : l'axe Z local suit le rayon, la poutre (axe X) lui est perpendiculaire.
-		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-		for (int k = 0; k < GIBET.length; k++) {
-			String[] part = GIBET[k];
-			run("summon minecraft:block_display " + xyz(gx, center.y, gz) + " {Tags:[\"" + TAGS + "\",\"vc_gibet\",\"vc_gibet_"
-				+ k + "\"],Rotation:[" + f(yaw) + "f,0f],block_state:\"" + part[0] + "\",transformation:"
-				+ transform(lowered(part[1]), quatY(0), part[2]) + "}");
-		}
+		// L'estrade regarde le centre du cercle.
+		float yaw = (float) Math.toDegrees(Math.atan2(dx, -dz));
+		run("summon minecraft:item_display " + xyz(gx, center.y, gz) + " {Tags:[\"" + TAGS + "\",\"vc_gibet\",\"vc_gibet_0\"],Rotation:["
+			+ f(yaw) + "f,0f]," + item("objet_gibet") + ",view_range:2f," + size(4, 4.5) + ",transformation:" + gibetTransform(4.6) + "}");
+		run("summon minecraft:item_display " + xyz(gx - dx / d * 0.2, center.y + STOOL_Y, gz - dz / d * 0.2) + " {Tags:[\"" + TAGS
+			+ "\",\"vc_gibet\",\"vc_sellette\"],Rotation:[" + f(yaw) + "f,0f]}");
 		scheduler.accept(3, () -> {
-			if (token != gibetToken) {
-				return;
-			}
-			for (int k = 0; k < GIBET.length; k++) {
-				String[] part = GIBET[k];
-				run("data merge entity @e[distance=0..,type=minecraft:block_display,tag=vc_gibet_" + k
-					+ ",limit=1] {start_interpolation:0,interpolation_duration:30,transformation:"
-					+ transform(part[1], quatY(0), part[2]) + "}");
+			if (token == gibetToken) {
+				run("data merge entity @e[distance=0..,type=minecraft:item_display,tag=vc_gibet_0,limit=1] {start_interpolation:0,"
+					+ "interpolation_duration:30,transformation:" + gibetTransform(0) + "}");
 			}
 		});
+	}
+
+	/** L'accusé dont l'estrade est dressée, ou null : sa sellette porte la marque « vc_sellette ». */
+	String accused() {
+		return gibetFor;
 	}
 
 	private void lowerGibet() {
@@ -409,24 +509,13 @@ final class Stage {
 		}
 		gibetFor = null;
 		int token = ++gibetToken;
-		for (int k = 0; k < GIBET.length; k++) {
-			String[] part = GIBET[k];
-			run("data merge entity @e[distance=0..,type=minecraft:block_display,tag=vc_gibet_" + k
-				+ ",limit=1] {start_interpolation:0,interpolation_duration:25,transformation:"
-				+ transform(lowered(part[1]), quatY(0), part[2]) + "}");
-		}
+		run("data merge entity @e[distance=0..,type=minecraft:item_display,tag=vc_gibet_0,limit=1] {start_interpolation:0,"
+			+ "interpolation_duration:25,transformation:" + gibetTransform(4.6) + "}");
 		scheduler.accept(28, () -> {
 			if (token == gibetToken) {
-				run("kill @e[distance=0..,type=minecraft:block_display,tag=vc_gibet]");
+				run("kill @e[distance=0..,type=minecraft:item_display,tag=vc_gibet]");
 			}
 		});
-	}
-
-	/** La même pièce, enfoncée sous le pavé. */
-	private static String lowered(String translation) {
-		String[] v = translation.substring(1, translation.length() - 1).split(",");
-		double y = Double.parseDouble(v[1].replace("f", "")) - 4.6;
-		return "[" + v[0] + "," + f(y) + "f," + v[2] + "]";
 	}
 
 	// ------------------------------------------------------------------
@@ -436,6 +525,11 @@ final class Stage {
 		if (level != null) {
 			WorldSetup.run(level, cmd);
 		}
+	}
+
+	/** La taille d'une entité d'affichage : sans elle, le jeu la dessine même hors du champ de vision. */
+	private static String size(double width, double height) {
+		return "width:" + f(width) + "f,height:" + f(height) + "f";
 	}
 
 	private static String item(String model) {

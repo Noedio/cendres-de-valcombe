@@ -217,6 +217,7 @@ public class MainScreen extends HdScreen {
 		// La nuit, ou sans place au village : relire ses notes et les rôles.
 		out.add(open("Mon carnet", NotebookScreen::new));
 		out.add(open("Fiches des rôles", SheetsScreen::new));
+		out.add(open("Relire le jour", DayScreen::new));
 		if (seated && !ClientState.phase().equals("DAY")) {
 			out.add(open("Annoncer un rôle", ClaimScreen::new));
 		}

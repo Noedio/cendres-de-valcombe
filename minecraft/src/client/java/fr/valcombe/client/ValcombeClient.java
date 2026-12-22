@@ -80,6 +80,8 @@ public final class ValcombeClient implements ClientModInitializer {
 
 		Figurines.init();
 		Hud.register();
+		NightTable.register();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> ScreenRouter.tick());
 		Ghost.register();
 		BuildSelection.register();
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("valcombe", "main"));
