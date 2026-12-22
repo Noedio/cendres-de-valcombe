@@ -1,73 +1,86 @@
 package fr.valcombe.client.screen;
 
-import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdStyle;
-import fr.valcombe.client.hd.HdToken;
 import fr.valcombe.rules.Role;
-import fr.valcombe.rules.Team;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Annoncer publiquement un rôle (le sien, ou un bluff) : il s'affiche sous le nom du joueur,
- * au-dessus de son trône, pour que tout le cercle s'en souvienne.
+ * Annoncer publiquement un rôle (le sien, ou un bluff) : il s'affiche sous le nom du joueur, au-dessus de son trône, pour
+ * que tout le cercle s'en souvienne. On choisit d'abord, on relit le pouvoir que l'on prétend avoir, puis on annonce.
  */
-public class ClaimScreen extends HdScreen {
+public class ClaimScreen extends RolePages {
+	private Role chosen;
+
 	public ClaimScreen() {
 		super("Annoncer un rôle");
+		chosen = NotebookScreen.roleOf(ClientState.str(ClientState.obj(view(), "role"), "id"));
+		shown = chosen;
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return new int[] {390, 250};
+	protected Chapter chapter() {
+		return Chapter.PARTIE;
 	}
 
-	private List<Role> roles() {
+	@Override
+	protected List<Role> roles() {
 		List<Role> out = new ArrayList<>();
-		var sc = ClientState.obj(view(), "script");
-		if (sc != null && sc.has("roles")) {
-			for (JsonElement e : sc.getAsJsonArray("roles")) {
-				try {
-					Role r = Role.valueOf(e.getAsString());
-					if (r.active) {
-						out.add(r);
-					}
-				} catch (IllegalArgumentException ignored) {
-					// rôle inconnu de cette version du mod
-				}
+		JsonObject script = ClientState.obj(view(), "script");
+		for (String id : strings(script, "roles")) {
+			Role r = NotebookScreen.roleOf(id);
+			if (r != null && r.active) {
+				out.add(r);
 			}
 		}
 		return out;
 	}
 
 	@Override
-	protected void build() {
-		List<Role> roles = roles();
-		// Les jetons du script, douze par rangée ; le nom et le type du rôle en infobulle.
-		for (int i = 0; i < roles.size(); i++) {
-			Role r = roles.get(i);
-			int x = px + 24 + (i % 12) * 30;
-			int y = py + 30 + (i / 12) * 30;
-			token(new HdToken(x, y, 28, "", r.name(), Team.of(r).name(), true, false, () -> {
-				send("vc annoncer " + r.name().toLowerCase());
-				onClose();
-			}).tooltip(r.displayName + ", " + r.type.displayName));
+	protected Role chosen() {
+		return chosen;
+	}
+
+	@Override
+	protected int reserved() {
+		return 58;
+	}
+
+	@Override
+	protected void buildPages() {
+		super.buildPages();
+		if (chosen != null) {
+			String id = chosen.name().toLowerCase();
+			gesture(rx, bottom - 46, 28, "e_masque", "Je suis " + chosen.displayName, "Tout le monde le verra. Bluffer est permis.",
+				() -> claim(id)).primary();
 		}
-		button(px + 12, py + ph - 26, 130, "Ne rien annoncer", () -> {
-			send("vc annoncer aucun");
-			onClose();
-		});
-		button(px + pw - 92, py + ph - 26, 80, "Retour", () -> minecraft.gui.setScreen(new MainScreen()));
+		int w = (cw - 6) / 2;
+		link(rx, bottom - 13, w, "Ne rien annoncer", () -> claim("aucun"));
+		link(rx + w + 6, bottom - 13, w, "Retour", go(MainScreen::new));
+	}
+
+	private void claim(String id) {
+		send("vc annoncer " + id);
+		onClose();
+	}
+
+	@Override
+	protected void pick(Role role) {
+		chosen = role;
+		shown = role;
+		rebuildSoon();
 	}
 
 	@Override
 	protected void drawHd(Hd hd) {
-		hd.text(HdStyle.TEXTE.size(10), "Tout le monde le verra sous ton nom. Bluffer est permis.", hd.px(px + 14),
-			hd.px(py + ph - 45), Hd.INK_SOFT);
+		super.drawHd(hd);
+		if (chosen == null) {
+			hd.textCentered(HdStyle.PETIT, "Clique le rôle que tu veux annoncer.", hd.px(rx) + hd.px(cw) / 2, hd.px(bottom - 30), Hd.INK_SOFT);
+		}
 	}
 }

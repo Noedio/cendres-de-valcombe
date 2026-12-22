@@ -109,7 +109,7 @@ final class StorytellerKit {
 			int th = hd.u(5);
 			int cx = x + w / 2;
 			int ty = y + (faceH - th) / 2;
-			int color = active ? Hd.LIGHT : Hd.MUTED;
+			int color = faceInk();
 			int d = Math.max(1, hd.u(0.5));
 			if (up) {
 				hd.triangle(cx + d, ty + d, tw, th, 0x90000000);

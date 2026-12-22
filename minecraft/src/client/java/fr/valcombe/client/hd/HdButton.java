@@ -5,7 +5,8 @@ import fr.valcombe.client.ui.WaxButton;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Bouton à la cire haute résolution : même comportement que WaxButton (action, press(), état inactif, focus au
+ * Bouton du livre en haute résolution : une étiquette de papier écrite à l'encre, qui se couvre de cire lie-de-vin sous
+ * la souris ; l'action principale est toujours en cire. Même comportement que WaxButton (action, press(), état inactif, focus au
  * clavier, narration), dessin net à la résolution de l'écran. Il hérite de WaxButton pour que tout ce qui cherche
  * les boutons d'un écran (le test en jeu, notamment) les trouve sans changement.
  */
@@ -88,8 +89,9 @@ public class HdButton extends WaxButton implements HdTooltipped, HdKeyed {
 			if (primary && active) {
 				halo(hd, x, y, w, h);
 			}
-			HdSprites.Sprite sp = !active ? HdSprites.BOUTON_INACTIF
-				: isHoveredOrFocused() ? HdSprites.BOUTON_SURVOL : HdSprites.BOUTON;
+			boolean over = isHoveredOrFocused();
+			HdSprites.Sprite sp = !active ? HdSprites.BOUTON_INACTIF : primary ? over ? HdSprites.BOUTON_SURVOL : HdSprites.BOUTON_FORT
+				: over ? HdSprites.BOUTON_FORT : HdSprites.BOUTON;
 			hd.sprite(sp, x, y, w, h);
 			if (primary && active) {
 				hd.frame(x + hd.u(1), y + hd.u(1), w - 2 * hd.u(1), h - hd.u(LIP) - 2 * hd.u(1), Math.max(1, hd.u(0.5)), 0xA0F2C14E);
@@ -114,7 +116,21 @@ public class HdButton extends WaxButton implements HdTooltipped, HdKeyed {
 	protected void drawFace(Hd hd, int x, int y, int w, int faceH) {
 		String label = hd.ellipsize(style, getMessage().getString(), w - hd.u(10));
 		int lw = hd.width(style, label);
-		hd.textShadow(style, label, x + (w - lw) / 2, y + (faceH - hd.lineHeight(style)) / 2,
-			active ? Hd.LIGHT : Hd.MUTED, 0x90000000);
+		hd.textShadow(style, label, x + (w - lw) / 2, y + (faceH - hd.lineHeight(style)) / 2, faceInk(), faceShadow());
+	}
+
+	/** Le bouton est-il couvert de cire (action principale, ou survol) ? Son libellé est alors clair. */
+	private boolean waxed() {
+		return active && (primary || isHoveredOrFocused());
+	}
+
+	/** Couleur du libellé sur la face du bouton. */
+	protected int faceInk() {
+		return waxed() ? Hd.LIGHT : active ? 0xFF4A1822 : 0xFF94846F;
+	}
+
+	/** Ombre du libellé : sous un texte clair seulement. */
+	protected int faceShadow() {
+		return waxed() ? 0x90000000 : 0;
 	}
 }

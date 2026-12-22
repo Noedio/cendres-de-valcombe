@@ -5,22 +5,21 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdScreen;
+import fr.valcombe.client.hd.BookButton;
 import fr.valcombe.client.hd.HdStyle;
 import fr.valcombe.client.hd.HdToken;
 import fr.valcombe.client.hd.RingLayout;
-import fr.valcombe.client.hd.SeatRing;
+import fr.valcombe.rules.Role;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * La veillée : la partie finie se rejoue sur le cercle, temps par temps. Celui qui agit porte un anneau doré, un trait
- * va vers ceux qu'il vise, les morts tombent quand ils sont tombés. Les moments clés sont à un clic.
+ * va vers ceux qu'il vise, les morts tombent quand ils sont tombés. Page de gauche, le récit, les moments clés à un clic
+ * et les commandes ; page de droite, le cercle.
  */
-public class VigilScreen extends HdScreen {
-	private static final int HEAD = 46;
-	private static final int FOOT = 50;
+public class VigilScreen extends BookScreen {
 	/** Le temps laissé pour lire une ligne : un socle, plus un peu par lettre. */
 	private static final int READ_BASE = 26;
 	private static final double READ_LETTER = 0.75;
@@ -71,7 +70,7 @@ public class VigilScreen extends HdScreen {
 	}
 
 	/** La nuit ou le jour où l'on en est : « Nuit 2 », « Jour 3 ». */
-	private String chapter() {
+	private static String chapter(int beat) {
 		List<JsonObject> all = beats();
 		for (int i = Math.min(beat, all.size() - 1); i >= 0; i--) {
 			String l = line(all.get(i));
@@ -84,12 +83,15 @@ public class VigilScreen extends HdScreen {
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return new int[] {460, 320};
+	protected Chapter chapter() {
+		return null;
 	}
 
+	/** Haut des moments clés, en unités : le récit s'arrête au-dessus. */
+	private int keysTop;
+
 	@Override
-	protected void build() {
+	protected void buildPages() {
 		if (left <= 0) {
 			left = reading();
 		}
@@ -102,7 +104,7 @@ public class VigilScreen extends HdScreen {
 		List<String> names = players.stream().map(p -> String.valueOf(ClientState.str(p, "name"))).toList();
 		ring = null;
 		if (!names.isEmpty()) {
-			ring = SeatRing.layout(names, SeatRing.spec(px + 8, py + HEAD, pw - 16, ph - HEAD - FOOT).tokens(30, 16));
+			ring = ring(names, top, bottom - 8);
 			for (int i = 0; i < players.size(); i++) {
 				JsonObject p = players.get(i);
 				String claimed = lies == null ? null : ClientState.str(lies, names.get(i));
@@ -115,25 +117,34 @@ public class VigilScreen extends HdScreen {
 						+ (claimed != null ? ". A menti : se disait " + claimed : "")));
 			}
 		}
-		int by = py + ph - 26;
-		int mid = px + pw / 2;
-		button(mid - 62, by, 24, "◀", () -> go(beat - 1, false));
-		button(mid - 34, by, 68, playing ? "Pause" : beat >= beats().size() - 1 ? "Revoir" : "Lecture", this::toggle).primary();
-		button(mid + 38, by, 24, "▶", () -> go(beat + 1, false));
-		button(px + 14, by, 70, "Nuit d'avant", () -> go(nightFrom(-1), playing));
-		button(px + 88, by, 70, "Nuit d'après", () -> go(nightFrom(1), playing));
-		button(px + pw - 158, by, 70, "Chronique", () -> minecraft.gui.setScreen(new ChronicleScreen()));
-		button(px + pw - 84, by, 70, "Fermer", this::onClose);
+		// Les commandes, au bas du récit : d'une nuit à l'autre, d'un temps à l'autre, et la lecture au milieu.
+		int by = bottom - 32;
+		int mid = lx + cw / 2;
+		link(lx, by, 24, "«", () -> go(nightFrom(-1), playing)).style(HdStyle.FORT.size(14)).tooltip("Nuit d'avant");
+		link(lx + 28, by, 24, "‹", () -> go(beat - 1, false)).style(HdStyle.FORT.size(16)).tooltip("Un temps en arrière");
+		button(mid - (cw - 112) / 2, by - 2, cw - 112, playing ? "Pause" : beat >= beats().size() - 1 ? "Revoir" : "Lecture", this::toggle).primary();
+		link(lx + cw - 52, by, 24, "›", () -> go(beat + 1, false)).style(HdStyle.FORT.size(16)).tooltip("Un temps en avant");
+		link(lx + cw - 24, by, 24, "»", () -> go(nightFrom(1), playing)).style(HdStyle.FORT.size(14)).tooltip("Nuit d'après");
+		int half = (cw - 6) / 2;
+		link(lx, bottom - 13, half, "Chronique", go(ChronicleScreen::new));
+		link(lx + half + 6, bottom - 13, half, "Fermer", this::onClose);
 		// Les moments clés, au-dessus des commandes : chacun mène droit à son temps.
 		List<JsonObject> keys = objects(ClientState.obj(view(), "veillee"), "cles");
-		int n = Math.min(4, keys.size());
-		int kw = 104;
-		int kx = mid - (n * (kw + 4) - 4) / 2;
+		int n = Math.min(Math.min(4, keys.size()), Math.max(0, (by - top - 90) / 18));
+		keysTop = by - 8 - n * 18;
 		for (int i = 0; i < n; i++) {
 			JsonObject k = keys.get(i);
-			int target = beatOf((int) ClientState.num(k, "l", -1));
-			button(kx + i * (kw + 4), by - 22, kw, ClientState.str(k, "pourquoi"), () -> go(target, false));
+			int target = beatOf(ClientState.num(k, "l", -1));
+			BookButton b = gesture(lx, keysTop + i * 18, 18, "e_etoile", ClientState.str(k, "pourquoi"), null, () -> go(target, false));
+			b.chosen(target == beat);
 		}
+	}
+
+	/** Le rôle de celui qui agit à ce temps, ou null. */
+	private static Role acting(JsonObject beat) {
+		int actor = ClientState.num(beat, "a", -1);
+		List<JsonObject> players = objects(ClientState.obj(view(), "lastGame"), "players");
+		return actor < 0 || actor >= players.size() ? null : NotebookScreen.roleOf(ClientState.str(players.get(actor), "role"));
 	}
 
 	private static int beatOf(int line) {
@@ -190,21 +201,38 @@ public class VigilScreen extends HdScreen {
 	@Override
 	protected void drawHd(Hd hd) {
 		JsonObject now = current();
-		int mid = hd.px(px + pw / 2);
+		int mid = hd.px(lx) + hd.px(cw) / 2;
 		if (now == null) {
-			hd.textCentered(HdStyle.TEXTE, "Aucune partie à rejouer pour l'instant.", mid, hd.px(py + 20), Hd.INK);
+			hd.textCentered(HdStyle.TEXTE, "Aucune partie à rejouer.", mid, hd.px(top + 6), Hd.INK);
 			return;
 		}
-		hd.textCentered(HdStyle.GRAND_TITRE, chapter(), mid, hd.px(py + 6), Hd.WINE);
-		int y = hd.px(py + 6) + hd.lineHeight(HdStyle.GRAND_TITRE) + hd.u(1);
+		int y = heading(hd, chapter(beat), lx) + 2;
 		String text = line(now);
 		if (!heading(text)) {
 			// « Nuit 2, La Goule : Léa → Hugo » : la nuit est déjà en titre.
 			text = text.replaceFirst("^Nuit \\d+, ", "");
-			for (String l : hd.wrap(HdStyle.TEXTE, text, hd.px(pw - 40)).stream().limit(2).toList()) {
-				hd.textCentered(HdStyle.TEXTE, l, mid, y, Hd.INK);
-				y += hd.lineHeight(HdStyle.TEXTE);
+			HdStyle st = HdStyle.TEXTE.size(13);
+			List<String> lines = hd.wrap(st, text, hd.px(cw));
+			int pitch = hd.u(fr.valcombe.client.hd.HdText.pas() + 4);
+			int textH = Math.min(lines.size(), 5) * pitch;
+			Role role = acting(now);
+			int h = Math.min(110, (hd.px(keysTop - y - 6) - textH) / hd.scale());
+			if (role != null && h >= 34) {
+				portrait(hd, role, mid - hd.px(h) * 2 / 5, hd.px(y), hd.px(h) * 4 / 5, hd.px(h));
+				y += h + 3;
 			}
+			int ty = hd.px(y);
+			for (String l : lines) {
+				if (ty + pitch > hd.px(keysTop)) {
+					break;
+				}
+				hd.textCentered(st, l, mid, ty, Hd.INK);
+				ty += pitch;
+			}
+		} else {
+			// Une nuit tombe ou un jour se lève : l'astre, en grand.
+			int d = hd.px(Math.min(90, keysTop - y - 10));
+			hd.image(fr.valcombe.client.ui.Theme.tex(text.startsWith("La nuit") ? "moon" : "sun"), mid - d / 2, hd.px(y) + (hd.px(keysTop - y) - d) / 2, d, d, -1);
 		}
 		int actor = (int) ClientState.num(now, "a", -1);
 		if (ring != null) {
@@ -215,9 +243,9 @@ public class VigilScreen extends HdScreen {
 			}
 		}
 		// Où l'on en est dans la partie.
-		int x0 = hd.px(px + 14);
-		int x1 = hd.px(px + pw - 14);
-		int by = hd.px(py + ph - 4);
+		int x0 = hd.px(rx);
+		int x1 = hd.px(rx + cw);
+		int by = hd.px(bottom + 1);
 		hd.fill(x0, by - hd.u(1.5), x1, by, 0x406E4F22);
 		hd.fill(x0, by - hd.u(1.5), x0 + (int) ((x1 - x0) * (beat + 1L) / Math.max(1, beats().size())), by, Hd.WINE);
 	}

@@ -156,7 +156,7 @@ public class NotebookScreen extends BookScreen {
 		return out;
 	}
 
-	private static String claimOf(String name) {
+	static String claimOf(String name) {
 		for (JsonObject s : objects(view(), "seats")) {
 			if (name.equals(ClientState.str(s, "name"))) {
 				Role r = roleOf(ClientState.str(s, "claim"));
@@ -184,7 +184,7 @@ public class NotebookScreen extends BookScreen {
 			&& ClientState.num(v, "mySeat", -1) >= 0;
 	}
 
-	private static JsonObject seat(String name) {
+	static JsonObject seat(String name) {
 		for (JsonObject s : objects(view(), "seats")) {
 			if (name.equals(ClientState.str(s, "name"))) {
 				return s;
@@ -295,7 +295,7 @@ public class NotebookScreen extends BookScreen {
 	}
 
 	/** La pastille de confiance : un cachet de couleur et son signe (le signe se lit aussi sans les couleurs). */
-	private static void sign(Hd hd, int trust, int x, int y, int d, boolean full) {
+	static void sign(Hd hd, int trust, int x, int y, int d, boolean full) {
 		int c = TRUST_COLORS[trust];
 		hd.disc(x + d / 2, y + d / 2, d / 2, full ? c : 0x50000000 | c & 0xFFFFFF);
 		HdStyle st = HdStyle.FORT.size(9f * d / hd.u(10));

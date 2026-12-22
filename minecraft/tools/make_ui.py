@@ -6,7 +6,7 @@ Lancer depuis le dossier minecraft :
                                        empreintes SHA-256 vérifiées), puis fait comme ci-dessus
 
 Les textures sont dessinées ici, à 8 pixels par unité d'interface (une unité = un pixel de l'interface
-à l'échelle 1) : cadres, boutons, champs, listes, onglets, infobulles, interrupteurs, anneaux de jeton.
+à l'échelle 1) : cadres, boutons, champs, listes, infobulles, interrupteurs, anneaux de jeton.
 Le jeu les réduit lui-même (chaîne de mipmaps, filtrage lisse) à l'échelle d'interface du joueur :
 elles restent nettes de l'échelle 1 à l'échelle 8 et au-delà.
 
@@ -434,8 +434,27 @@ def button(name, top, bottom, rim_light, rim_dark, gloss):
     cv.save(name)
 
 
+def paper_button(name, alpha):
+    """Bouton du livre : une étiquette de papier clair cernée de bronze, 32 x 20 unités, bords de 5 (mêmes que la cire)."""
+    u = D
+    w, h = 32 * u, 20 * u
+    cv = Canvas(w, h)
+    cv.shape(rrect(0, 0.75 * u, w, h, 2.2 * u), (70, 44, 26), alpha=0.42 * alpha)
+    cv.shape(rrect(0, 0, w, h - 0.75 * u, 2.2 * u), (112, 78, 40), alpha=alpha)
+    face = rrect(0.6 * u, 0.6 * u, w - 0.6 * u, h - 1.35 * u, 1.8 * u)
+
+    def paper(x, y):
+        k = fbm(x, y, w, 83, octaves=3, cells=8) - 0.5
+        return mix((255, 249, 230), (232, 214, 174), 0.12 + 0.62 * y / h + 0.25 * k)
+    cv.shape(face, paper, alpha=alpha)
+    cv.glow(face, 1.6 * u, (150, 108, 58), 0.30 * alpha)
+    line = rrect(1.7 * u, 1.7 * u, w - 1.7 * u, h - 2.45 * u, 1.1 * u)
+    cv.shape(lambda x, y: max(line(x, y), -(line(x, y) + 0.28 * u)), (122, 62, 48), alpha=0.5 * alpha)
+    cv.save(name)
+
+
 def text_field(name, rim, rim_alpha, glow):
-    """Champ de saisie : 32 x 16 unités, bords de 4 unités ; encre presque opaque, cadre de bronze."""
+    """Champ de saisie : 32 x 16 unités, bords de 4 unités ; papier clair, cadre de bronze."""
     u = D
     w, h = 32 * u, 16 * u
     cv = Canvas(w, h)
@@ -444,8 +463,8 @@ def text_field(name, rim, rim_alpha, glow):
         cv.glow(outer, 1.0 * u, GOLD, 0.35, inside=True)
     cv.shape(outer, rim, alpha=rim_alpha)
     inner = rrect(0.85 * u, 0.85 * u, w - 0.85 * u, h - 0.85 * u, 1.5 * u)
-    cv.shape(inner, vgrad(0, h, (22, 14, 16), (40, 27, 28)), alpha=0.94)
-    cv.glow(inner, 1.6 * u, (0, 0, 0), 0.45, inside=True)
+    cv.shape(inner, vgrad(0, h, (244, 232, 202), (253, 247, 230)))
+    cv.glow(inner, 1.8 * u, (120, 82, 44), 0.38, inside=True)
     cv.save(name)
 
 
@@ -475,26 +494,6 @@ def scrollbar():
         cv.shape(body, INK, alpha=0.8)
         cv.shape(rrect(1.5 * u, 0.5 * u, w - 1.5 * u, h - 0.5 * u, 2.5 * u),
                  lambda x, y, l=light, d=dark: mix(l, d, 0.15 + 0.85 * (x / w)))
-        cv.save(name)
-
-
-def tabs():
-    """Onglets : 32 x 16 unités, bords de 5 unités (haut arrondi, bas ouvert sur le contenu)."""
-    u = D
-    w, h = 32 * u, 16 * u
-    styles = {
-        "onglet": ((96, 34, 46), (64, 20, 30), BRONZE_DARK, 0.12),
-        "onglet_survol": ((136, 44, 54), (92, 26, 34), BRONZE, 0.18),
-        "onglet_actif": (PARCH_LIGHT, (226, 210, 172), BRONZE, 0.35),
-    }
-    for name, (top, bottom, rim, gloss) in styles.items():
-        cv = Canvas(w, h)
-        shape = rrect_top(0, 0, w, h, 3 * u)
-        cv.shape(shape, INK, alpha=0.9)
-        cv.shape(rrect_top(0.6 * u, 0.6 * u, w - 0.6 * u, h, 2.5 * u), rim)
-        cv.shape(rrect_top(1.4 * u, 1.4 * u, w - 1.4 * u, h, 1.8 * u), vgrad(1.4 * u, h, top, bottom))
-        cv.shape(rrect_top(2 * u, 1.8 * u, w - 2 * u, 4.5 * u, 1.3 * u), (255, 245, 225),
-                 alpha=lambda x, y, g=gloss: g * (1 - (y - 1.8 * u) / (2.7 * u)))
         cv.save(name)
 
 
@@ -677,6 +676,35 @@ def book_page(name, right):
     cv.save(name)
 
 
+def book_sheet():
+    """Feuille seule dans la couverture (panneaux d'une page) : 48 x 48 unités, bords de 14, centre transparent."""
+    u = D
+    n = 48 * u
+    cv = Canvas(n, n)
+    face = rrect(0, 0, n, n, 1.4 * u)
+    cv.glow(face, 7 * u, (122, 84, 44), 0.30)
+    cv.shape(minus(face, rrect(0.45 * u, 0.45 * u, n - 0.45 * u, n - 0.45 * u, 1.1 * u)), (74, 46, 28), alpha=0.8)
+    cv.shape(minus(rrect(2.2 * u, 2.2 * u, n - 2.2 * u, n - 2.2 * u, 0.5 * u),
+                   rrect(2.55 * u, 2.55 * u, n - 2.55 * u, n - 2.55 * u, 0.4 * u)), (122, 62, 48), alpha=0.5)
+    for cx in (2.4 * u, n - 2.4 * u):
+        for cy in (2.4 * u, n - 2.4 * u):
+            cv.shape(diamond(cx, cy, 1.7 * u), (122, 40, 44))
+            cv.shape(diamond(cx, cy, 0.7 * u), GOLD)
+    cv.save("livre_feuille")
+
+
+def candle_glow():
+    """Lueur de bougie, en blanc (teintée par le jeu) : 32 x 32 unités, pleine au milieu, nulle au bord."""
+    n = 32 * D
+    cv = Canvas(n, n)
+    for y in range(n):
+        for x in range(n):
+            d = math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2)
+            if d < 1:
+                cv.over(x, y, (255, 255, 255), (1 - d) ** 2 * (1 + 2 * d))
+    cv.save("lueur")
+
+
 def bookmark():
     """Signet de tissu, en gris clair (le jeu le teinte selon le chapitre) : 32 x 20 unités, bords de 6."""
     u = D
@@ -724,20 +752,22 @@ def main():
     print("Textures d'interface")
     parchment()
     frame()
-    button("bouton", WINE_LIGHT, WINE_DARK, BRONZE_LIGHT, BRONZE_DARK, 0.20)
+    paper_button("bouton", 1.0)
+    button("bouton_fort", WINE_LIGHT, WINE_DARK, BRONZE_LIGHT, BRONZE_DARK, 0.20)
     button("bouton_survol", (176, 48, 46), BLOOD_DARK, GOLD_LIGHT, BRONZE, 0.24)
-    button("bouton_inactif", (98, 84, 84), (64, 54, 56), ASH, ASH_DARK, 0.08)
+    paper_button("bouton_inactif", 0.45)
     text_field("champ", BRONZE_DARK, 1.0, False)
     text_field("champ_actif", GOLD, 1.0, True)
     list_well()
     scrollbar()
-    tabs()
     tooltip()
     banner()
     switch()
     token_rings()
     ornaments()
     book_cover()
+    book_sheet()
+    candle_glow()
     book_page("livre_page_gauche", False)
     book_page("livre_page_droite", True)
     bookmark()

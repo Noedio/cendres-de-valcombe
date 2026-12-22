@@ -38,7 +38,7 @@ public class HdToggle extends HdButton {
 		int sy = y + (faceH - th) / 2;
 		HdStyle st = labelStyle();
 		String text = hd.ellipsize(st, label, sx - x - pad - hd.u(4));
-		hd.textShadow(st, text, x + pad, y + (faceH - hd.lineHeight(st)) / 2, active ? Hd.LIGHT : Hd.MUTED, 0x90000000);
+		hd.textShadow(st, text, x + pad, y + (faceH - hd.lineHeight(st)) / 2, faceInk(), faceShadow());
 		hd.sprite(on ? HdSprites.INTERRUPTEUR_OUI : HdSprites.INTERRUPTEUR_NON, sx, sy, tw, th, active ? -1 : 0xFFA09890);
 		int knob = th;
 		hd.image(HdSprites.PASTILLE, on ? sx + tw - knob : sx, sy, knob, knob, active ? -1 : 0xFFA09890);

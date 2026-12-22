@@ -470,7 +470,7 @@ final class TestKit {
 		}
 		for (AbstractWidget w : ws) {
 			// Les signets du livre dépassent exprès du panneau, vers le haut : ils doivent seulement tenir dans la fenêtre.
-			int top = w instanceof BookButton b && b.isRibbon() ? 0 : py + 4;
+			int top = w instanceof fr.valcombe.client.hd.HdTabs || w instanceof BookButton b && b.isRibbon() ? 0 : py + 4;
 			if (w.getX() < px + 4 || w.getY() < top || w.getRight() > px + pw - 4 || w.getBottom() > py + ph - 4) {
 				return "« " + w.getMessage().getString() + " » sort du panneau" + (detailed ? " (" + w.getX() + ", " + w.getY() + ", "
 					+ w.getWidth() + " x " + w.getHeight() + ")" : "");

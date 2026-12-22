@@ -69,6 +69,8 @@ public final class HdSprites {
 	/** Cadre de panneau (bois lie-de-vin, filet de bronze, écoinçons) ; centre transparent. */
 	public static final Sprite CADRE = nine("cadre", 32, 32, 10);
 	public static final Sprite BOUTON = nine("bouton", 32, 20, 5);
+	/** Action principale, et bouton de papier survolé : la cire lie-de-vin. */
+	public static final Sprite BOUTON_FORT = nine("bouton_fort", 32, 20, 5);
 	public static final Sprite BOUTON_SURVOL = nine("bouton_survol", 32, 20, 5);
 	public static final Sprite BOUTON_INACTIF = nine("bouton_inactif", 32, 20, 5);
 	public static final Sprite CHAMP = nine("champ", 32, 16, 4);
@@ -77,9 +79,6 @@ public final class HdSprites {
 	public static final Sprite ASCENSEUR_RAIL = nine("ascenseur_rail", 8, 16, 4);
 	public static final Sprite ASCENSEUR = nine("ascenseur", 8, 16, 4);
 	public static final Sprite ASCENSEUR_SURVOL = nine("ascenseur_survol", 8, 16, 4);
-	public static final Sprite ONGLET = nine("onglet", 32, 16, 5);
-	public static final Sprite ONGLET_SURVOL = nine("onglet_survol", 32, 16, 5);
-	public static final Sprite ONGLET_ACTIF = nine("onglet_actif", 32, 16, 5);
 	public static final Sprite INFOBULLE = nine("infobulle", 16, 16, 5);
 	/** Bandeau de titre en queue d'aronde, dessiné à sa hauteur de 16 unités. */
 	public static final Sprite BANDEAU = nine("bandeau", 64, 16, 12, 8);
@@ -95,15 +94,19 @@ public final class HdSprites {
 	public static final Sprite LIVRE_COUVERTURE = nine("livre_couverture", 48, 48, 14);
 	public static final Sprite LIVRE_PAGE_GAUCHE = nine("livre_page_gauche", 48, 48, 16);
 	public static final Sprite LIVRE_PAGE_DROITE = nine("livre_page_droite", 48, 48, 16);
+	/** Feuille seule dans la couverture : les panneaux d'une page. */
+	public static final Sprite LIVRE_FEUILLE = nine("livre_feuille", 48, 48, 14);
+	/** Lueur ronde, blanche, à teinter (bougie, halo). */
+	public static final Sprite LUEUR = image("lueur", 32, 32);
 	/** Signet de tissu et lavis d'encre, en clair : à teinter. */
 	public static final Sprite SIGNET = nine("signet", 32, 20, 6);
 	public static final Sprite LAVIS = nine("lavis", 64, 16, 10, 7);
 
 	/** Toutes les textures, pour les vérifications. */
-	public static final Sprite[] ALL = {PARCHEMIN, CADRE, BOUTON, BOUTON_SURVOL, BOUTON_INACTIF, CHAMP, CHAMP_ACTIF, LISTE,
-		ASCENSEUR_RAIL, ASCENSEUR, ASCENSEUR_SURVOL, ONGLET, ONGLET_SURVOL, ONGLET_ACTIF, INFOBULLE, BANDEAU,
+	public static final Sprite[] ALL = {PARCHEMIN, CADRE, BOUTON, BOUTON_FORT, BOUTON_SURVOL, BOUTON_INACTIF, CHAMP, CHAMP_ACTIF, LISTE,
+		ASCENSEUR_RAIL, ASCENSEUR, ASCENSEUR_SURVOL, INFOBULLE, BANDEAU,
 		INTERRUPTEUR_NON, INTERRUPTEUR_OUI, PASTILLE, ANNEAU_CHOISI, ANNEAU_SURVOL, OMBRE_RONDE, LOSANGE,
-		LIVRE_COUVERTURE, LIVRE_PAGE_GAUCHE, LIVRE_PAGE_DROITE, SIGNET, LAVIS};
+		LIVRE_COUVERTURE, LIVRE_PAGE_GAUCHE, LIVRE_PAGE_DROITE, LIVRE_FEUILLE, LUEUR, SIGNET, LAVIS};
 
 	private HdSprites() {
 	}
