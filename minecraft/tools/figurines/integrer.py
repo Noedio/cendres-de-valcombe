@@ -3,7 +3,7 @@ import sys, os, json, glob
 import numpy as np
 from PIL import Image
 ICI = os.path.dirname(os.path.abspath(__file__))
-COTES = {'': 512, '_loin': 256, '_petit': 128}      # textures : 30 statuettes tiennent dans un atlas de 4096
+COTES = {'': 448, '_loin': 256, '_petit': 128}      # textures : statuettes, objets, personnages et jetons tiennent dans un atlas de 4096
 SEUILS = {'': 0, '_loin': 5.5, '_petit': 14}        # blocs à partir desquels chaque modèle sert
 def integre(d, R):
     for f in sorted(glob.glob(d+'/*.json')):

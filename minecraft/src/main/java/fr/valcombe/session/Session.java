@@ -82,6 +82,8 @@ public final class Session {
 	Map<String, List<String>> roleGroups = Map.of();
 	Game game;
 	Game lastGame;
+	/** Révélation : les joueurs portent l'apparence de leur rôle, jusqu'à la remise en état de la carte. */
+	boolean costumes;
 	/** La dernière partie, prête à être rejouée sur le cercle (voir {@link Veillee}). */
 	java.util.Map<String, Object> vigil;
 
@@ -3013,6 +3015,12 @@ public final class Session {
 		List<String> reveal = List.copyOf(revealTo);
 		host.schedule(vigilTicks(g.players().size()), () -> host.openScreen(reveal, "revelation"));
 		lastGame = g;
+		costumes = true;
+		host.schedule(restoreDelay(g.players().size()), () -> {
+			if (lastGame == g) {
+				costumes = false;
+			}
+		});
 		vigil = Veillee.of(g, social.claims);
 		game = null;
 		paused = false;
