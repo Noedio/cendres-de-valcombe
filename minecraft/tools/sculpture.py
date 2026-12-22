@@ -139,7 +139,7 @@ def rotation(tour):
 # ---------------------------------------------------------------------------
 # Peinture
 # ---------------------------------------------------------------------------
-TONS = 4
+TONS = 7
 
 
 def _flou(a, r):
@@ -284,7 +284,7 @@ def modele(v, matieres, texture):
 
 
 # ---------------------------------------------------------------------------
-# Skin de joueur (64 x 64)
+# Skin de joueur (disposition 64 x 64, en 128 px)
 # ---------------------------------------------------------------------------
 class Skin:
     """Skin au format de Minecraft, peint par parties. Chaque partie a une seconde couche (nom suivi de 2).
@@ -300,12 +300,12 @@ class Skin:
     }
     FACES = ("haut", "bas", "droite", "avant", "gauche", "arriere")
 
-    def __init__(self, matieres):
-        self.matieres = matieres
-        self.image = np.zeros((64, 64, 4), np.uint8)
+    def __init__(self, matieres, finesse=2):
+        self.matieres, self.finesse = matieres, finesse
+        self.image = np.zeros((64 * finesse, 64 * finesse, 4), np.uint8)
 
     def _face(self, partie, face):
-        u, v, l, h, p = self.PARTIES[partie]
+        u, v, l, h, p = (q * self.finesse for q in self.PARTIES[partie])
         return {"haut": (u + p, v, l, p), "bas": (u + p + l, v, l, p), "droite": (u, v + p, p, h), "avant": (u + p, v + p, l, h),
                 "gauche": (u + p + l, v + p, p, h), "arriere": (u + 2 * p + l, v + p, l, h)}[face]
 
@@ -320,7 +320,7 @@ class Skin:
                 t = np.ones((h, l))
             else:
                 # Tons par plaques, plus sombre vers le bas et sur les bords
-                p = np.stack([(x + u) * 0.8, (y + v) * 0.8, np.full((h, l), 3.0)], -1)
+                p = np.stack([(x + u) * 0.5, (y + v) * 0.5, np.full((h, l), 3.0)], -1)
                 t = 0.5 + 1.1 * (fbm(p * max(grain, 0.6), len(matiere) * 7) - 0.5) + 0.25 * (bruit(p * 3.7, 5) - 0.5)
                 t = t + (0.2 - 0.35 * y / max(h - 1, 1)) * (f not in ("haut", "bas")) - 0.3 * (f == "bas")
                 t = np.round(np.clip(t, 0, 1) * TONS) / TONS
