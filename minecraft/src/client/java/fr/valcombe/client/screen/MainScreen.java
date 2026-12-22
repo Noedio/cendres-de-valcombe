@@ -240,6 +240,9 @@ public class MainScreen extends HdScreen {
 		if (!inLobby) {
 			out.add(new Action(spectator ? "Quitter les gradins" : "Regarder", () -> send("vc spectateur"), false));
 		}
+		if (VigilScreen.available(v)) {
+			out.add(open("Veillée", VigilScreen::new));
+		}
 		if (v.has("chronicle")) {
 			out.add(open("Chronique", ChronicleScreen::new));
 		}

@@ -21,8 +21,8 @@ final class HubTable {
 	private static final double SINK = 0.36;
 	/** Le cercle des maisons et la hauteur des lanternes, en pixels du modèle. */
 	private static final double RING = 8.1;
-	private static final double LIGHT_Y = 17.2;
-	private static final double LIGHT = 0.4;
+	private static final double LIGHT_Y = 15.9;
+	private static final double LIGHT = 0.32;
 	static final int HOUSES = 12;
 	/** Assez haut pour ne cacher ni les statuettes du mur, ni leur panneau, à qui arrive. */
 	static final double SIGN_Y = 4.0;

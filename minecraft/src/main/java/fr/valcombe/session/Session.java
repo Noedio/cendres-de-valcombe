@@ -82,6 +82,8 @@ public final class Session {
 	Map<String, List<String>> roleGroups = Map.of();
 	Game game;
 	Game lastGame;
+	/** La dernière partie, prête à être rejouée sur le cercle (voir {@link Veillee}). */
+	java.util.Map<String, Object> vigil;
 
 	// Nuit : étape en attente
 	Step pendingStep;
@@ -3011,6 +3013,7 @@ public final class Session {
 		List<String> reveal = List.copyOf(revealTo);
 		host.schedule(vigilTicks(g.players().size()), () -> host.openScreen(reveal, "revelation"));
 		lastGame = g;
+		vigil = Veillee.of(g, social.claims);
 		game = null;
 		paused = false;
 		standIns.clear();
@@ -3927,7 +3930,7 @@ public final class Session {
 		}
 		host.schedule(vigilTicks(seats.size()), () -> {
 			if (token == vigilToken && game == null) {
-				announce("Fin de la veillée. La chronique de la partie se relit dans le menu (touche J → Chronique).");
+				announce("Fin de la veillée. La partie se rejoue sur le cercle depuis le menu (touche J → Veillée).");
 			}
 		});
 	}

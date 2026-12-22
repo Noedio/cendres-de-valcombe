@@ -173,6 +173,7 @@ final class SessionView {
 			if (ses.lastGame != null) {
 				v.put("chronicle", ses.lastGame.log());
 				v.put("lastGame", reveal(ses.lastGame));
+				v.put("veillee", ses.vigil);
 			}
 		} else {
 			v.put("phase", g.phase().name());
