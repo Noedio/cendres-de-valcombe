@@ -61,6 +61,10 @@ public partial class MainWindow : Window
                 _hostDirty = false;
                 RefreshHost();
             }
+            if (_captureDir == null && IsLoaded && Invitation.Take() is { } left)
+            {
+                AcceptInvitation(left);
+            }
         };
         hostTimer.Start();
         RefreshHost();
@@ -83,6 +87,7 @@ public partial class MainWindow : Window
             if (!args.Any(a => a is "--verifier-moteur" or "--verifier-serveur" or "--essai-serveur" or "--verifier-admin"))
             {
                 Shortcuts.Ensure(_config);
+                Invitation.Register();
             }
             // Vérification du client de l'API d'administration contre un serveur fictif (page Serveur) :
             // ValcombeLauncher.exe --verifier-admin rapport.txt
@@ -112,6 +117,18 @@ public partial class MainWindow : Window
             {
                 await CheckEngineAsync(args[check + 1]);
                 return;
+            }
+            int invited = Array.IndexOf(args, "--inviter");
+            if (invited >= 0 && invited + 1 < args.Length)
+            {
+                if (Invitation.Parse(args[invited + 1]) is { } invitation)
+                {
+                    AcceptInvitation(invitation);
+                }
+                else
+                {
+                    SetStatus("Ce lien d'invitation est illisible : demandez-en un autre à votre hôte.", 0);
+                }
             }
             await RefreshReleaseAsync();
         };
@@ -151,12 +168,52 @@ public partial class MainWindow : Window
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Les quatre entrées du menu, leurs onglets et leurs pages, la première étant celle qui s'ouvre d'abord.</summary>
+    private (RadioButton Entry, Panel? Tabs, string[] Pages)[] Sections => new (RadioButton, Panel?, string[])[]
+    {
+        (NavHome, null, new[] { "Home" }),
+        (NavMe, TabsMe, new[] { "Carnet", "Guide" }),
+        (NavLead, TabsLead, new[] { "Host", "Server", "Atelier" }),
+        (NavSetup, TabsSetup, new[] { "Settings", "Game", "Look", "Account" }),
+    };
+
+    /// <summary>La dernière page vue sous chaque entrée : on y revient en recliquant l'entrée.</summary>
+    private readonly Dictionary<string, string> _lastPage = new();
+    private bool _navigating;
+
     private void Navigate(object sender, RoutedEventArgs e)
     {
-        if (sender is RadioButton rb && rb.Tag is string page)
+        if (PageHome == null || _navigating || sender is not RadioButton rb || rb.Tag is not string page)
         {
-            ShowPage(page);
+            return;
         }
+        bool entry = Sections.Any(s => ReferenceEquals(s.Entry, rb));
+        ShowPage(entry ? _lastPage.GetValueOrDefault(page, page) : page);
+    }
+
+    /// <summary>Accorde le menu et les onglets avec la page montrée, d'où qu'on l'ait ouverte.</summary>
+    private void SyncNavigation(string page)
+    {
+        _navigating = true;
+        foreach (var (entry, tabs, pages) in Sections)
+        {
+            bool here = pages.Contains(page);
+            if (tabs != null)
+            {
+                tabs.Visibility = here ? Visibility.Visible : Visibility.Collapsed;
+            }
+            if (!here)
+            {
+                continue;
+            }
+            entry.IsChecked = true;
+            _lastPage[pages[0]] = page;
+            foreach (var tab in tabs?.Children.OfType<RadioButton>() ?? Enumerable.Empty<RadioButton>())
+            {
+                tab.IsChecked = (string)tab.Tag == page;
+            }
+        }
+        _navigating = false;
     }
 
     private void ShowPage(string page)
@@ -165,6 +222,7 @@ public partial class MainWindow : Window
         {
             return;
         }
+        SyncNavigation(page);
         var pages = new (string Name, FrameworkElement View)[]
         {
             ("Home", PageHome), ("Host", PageHost), ("Server", PageServer), ("Atelier", PageAtelier), ("Guide", PageGuide), ("Carnet", PageCarnet),
@@ -202,9 +260,103 @@ public partial class MainWindow : Window
         }
     }
 
-    private void GoHost(object sender, RoutedEventArgs e) => NavHost.IsChecked = true;
+    // ------------------------------------------------------------------
+    // Le bouton du bas : la prochaine chose à faire
+    // ------------------------------------------------------------------
+    private bool NeedsAccount => Integrated && !MicrosoftAuth.HasSavedAccount;
 
-    private void GoAtelier(object sender, RoutedEventArgs e) => NavAtelier.IsChecked = true;
+    /// <summary>Se connecter, installer, mettre à jour ou rejoindre : le bouton dit toujours l'étape suivante.</summary>
+    private void RefreshPlayButton()
+    {
+        string? installed = Integrated ? Instance.EngineVersion : Instance.InstalledVersion;
+        PlayButton.Content = _captureDir != null ? "REJOINDRE"
+            : NeedsAccount ? "SE CONNECTER"
+            : string.IsNullOrWhiteSpace(installed) ? "INSTALLER"
+            : _release != null && installed != _release.Tag ? "METTRE À JOUR"
+            : string.IsNullOrWhiteSpace(ServerAddress) ? "JOUER" : "REJOINDRE";
+        PlayButton.ToolTip = NeedsAccount ? "Une seule fois : votre compte Microsoft, sur la page de Microsoft."
+            : string.IsNullOrWhiteSpace(ServerAddress) ? "Lance le jeu." : $"Lance le jeu et vous connecte à {ServerAddress}.";
+    }
+
+    private void PlayNext(object sender, RoutedEventArgs e)
+    {
+        if (NeedsAccount)
+        {
+            ShowPage("Account"); // le code à saisir s'y affiche
+            ManageAccount(sender, e);
+            return;
+        }
+        Play(sender, e);
+    }
+
+    // ------------------------------------------------------------------
+    // Invitations
+    // ------------------------------------------------------------------
+    private void PasteInvitation(object sender, RoutedEventArgs e)
+    {
+        string text = "";
+        try
+        {
+            text = Clipboard.GetText();
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // presse-papiers tenu par un autre programme : même message que s'il est vide
+        }
+        if (Invitation.Parse(text) is { } invitation)
+        {
+            AcceptInvitation(invitation);
+            return;
+        }
+        SetStatus("Aucune invitation copiée : copiez le message de votre ami en entier (ou l'adresse de son serveur), puis recliquez.", 0);
+    }
+
+    /// <summary>Ajoute et choisit le serveur d'une invitation, après l'accord du joueur : un lien peut venir de n'importe qui.</summary>
+    private void AcceptInvitation(Invitation invitation)
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+        Activate();
+        string who = invitation.Name == invitation.Address ? invitation.Address : $"{invitation.Name} ({invitation.Address})";
+        if (MessageBox.Show(this, $"Rejoindre le serveur de {who} ?\n\nIl sera enregistré et choisi pour vos prochaines parties. "
+                + "N'acceptez que l'invitation de quelqu'un que vous connaissez.", "Invitation à Valcombe",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+        if (_config.Servers.All(x => x.Address != invitation.Address) && invitation.Address != _release?.Manifest.Server)
+        {
+            _config.Servers.Add(new SavedServer { Name = invitation.Name, Address = invitation.Address });
+        }
+        _config.Server = invitation.Address;
+        ServerBox.Text = _config.Server;
+        _config.Save();
+        RefreshServerPicker();
+        UpdateServerText();
+        ShowPage("Home");
+        SetStatus($"C'est noté : le bouton doré vous emmène chez {invitation.Name}.", 0);
+    }
+
+    /// <summary>Copie l'invitation à ce serveur-ci, au nom de l'hôte.</summary>
+    private void CopyInvitation(string address)
+    {
+        string host = string.IsNullOrWhiteSpace(_config.HostName) ? "Un ami" : _config.HostName.Trim();
+        Clipboard.SetText(new Invitation(host, address).Message);
+        SetStatus("Invitation copiée : collez-la dans votre groupe.", 0);
+    }
+
+    /// <summary>Adresse publique trouvée (« Voir mon adresse publique »), avec son port s'il n'est pas celui d'usage.</summary>
+    private string? _publicAddress;
+
+    private void CopyPublicInvitation(object sender, RoutedEventArgs e)
+    {
+        if (_publicAddress != null)
+        {
+            CopyInvitation(_publicAddress);
+        }
+    }
 
     private void SetStatus(string text, double progress)
     {
@@ -510,7 +662,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    SetStatus($"Mise à jour du jeu reportée au prochain JOUER : {Errors.Plain(ex)}", 0);
+                    SetStatus($"Mise à jour du jeu reportée au prochain lancement : {Errors.Plain(ex)}", 0);
                     PlayButton.IsEnabled = true;
                     UpdateServerText();
                     return;
@@ -526,6 +678,7 @@ public partial class MainWindow : Window
             SetStatus("Impossible de joindre GitHub : " + Errors.Plain(ex), 0);
         }
         UpdateServerText();
+        RefreshPlayButton();
     }
 
     private string ServerAddress =>
@@ -660,7 +813,8 @@ public partial class MainWindow : Window
         {
             RefreshServerPicker();
         }
-        ServerText.Text = string.IsNullOrWhiteSpace(ServerAddress) ? "Non renseigné (Réglages)." : ServerAddress;
+        ServerText.Text = string.IsNullOrWhiteSpace(ServerAddress) ? "Aucun serveur : collez l'invitation d'un ami." : ServerAddress;
+        RefreshPlayButton();
         _ = RefreshServerStatusAsync();
     }
 
@@ -689,9 +843,18 @@ public partial class MainWindow : Window
     private void ShowMotd(string motd)
     {
         var lines = (motd ?? "").Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        bool evening = lines.Length > 0 && lines[0].StartsWith("Prochaine soirée", StringComparison.Ordinal);
-        SoireeBox.Visibility = evening || lines.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
-        SoireeText.Text = string.Join(Environment.NewLine, evening ? lines : lines.Skip(1));
+        const string announce = "Prochaine soirée";
+        bool evening = lines.Length > 0 && lines[0].StartsWith(announce, StringComparison.Ordinal);
+        string rest = string.Join(Environment.NewLine, lines.Skip(1));
+        string when = evening ? lines[0][announce.Length..].TrimStart(' ', ':', '\u00A0').Trim() : "";
+        if (when.Length > 0)
+        {
+            when = char.ToUpperInvariant(when[0]) + when[1..];
+        }
+        EveningKicker.Text = evening ? "PROCHAINE SOIRÉE" : rest.Length > 0 ? "EN CE MOMENT À VALCOMBE" : "UN JEU DE DÉDUCTION À CONTEUR, DANS MINECRAFT";
+        EveningTitle.Text = when.Length > 0 ? when : "Un bourg maudit. Un Démon parmi vous.";
+        EveningDetail.Text = rest.Length > 0 ? rest
+            : "Le jour, on débat, on accuse et on vote à l'horloge. La nuit, chacun se terre chez soi, et les pouvoirs s'éveillent.";
     }
 
     /// <summary>Le carnet du joueur : écrit par le mod à chaque passage au salon, lu ici.</summary>
@@ -801,6 +964,7 @@ public partial class MainWindow : Window
     private void RefreshAccount()
     {
         SignOutButton.Visibility = Integrated && MicrosoftAuth.HasSavedAccount ? Visibility.Visible : Visibility.Collapsed;
+        RefreshPlayButton();
         if (Integrated)
         {
             string t = MicrosoftAuth.HasSavedAccount ? "Compte Microsoft enregistré (connexion intégrée)." : "Aucun compte : connectez-vous.";
@@ -810,7 +974,7 @@ public partial class MainWindow : Window
         }
         string? name = Prism.IsInstalled && Prism.HasAccount() ? Prism.AccountName() : null;
         string text = !Prism.IsInstalled
-            ? "Pas encore connecté : la connexion vous sera proposée au premier clic sur JOUER."
+            ? "Pas encore connecté : la connexion vous sera proposée au premier clic sur le bouton doré."
             : name != null ? $"Connecté : {name}." : "Aucun compte enregistré.";
         AccountText.Text = text;
         AccountShort.Text = text;
@@ -855,6 +1019,10 @@ public partial class MainWindow : Window
             {
                 var a = await SignInAsync();
                 SetStatus($"Connecté : {a.Name}.", 0);
+                if (ReferenceEquals(sender, PlayButton))
+                {
+                    ShowPage("Home"); // venu du bouton du bas : retour à l'accueil, le bouton dit la suite
+                }
             }
             catch (Exception ex)
             {
@@ -1245,12 +1413,15 @@ public partial class MainWindow : Window
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             row.Children.Add(new TextBox { Text = address, IsReadOnly = true, Width = 220, FontFamily = new FontFamily("Consolas"), FontSize = 14 });
-            var copy = new Button { Content = "Copier", Style = (Style)FindResource("Ghost"), Margin = new Thickness(10, 0, 0, 0) };
+            var copy = new Button { Content = "Copier l'adresse", Style = (Style)FindResource("Ghost"), Margin = new Thickness(10, 0, 0, 0) };
             copy.Click += (_, _) =>
             {
                 Clipboard.SetText(address);
                 SetStatus($"Adresse {address} copiée : envoyez-la à vos amis.", 0);
             };
+            var invite = new Button { Content = "Copier l'invitation", Style = (Style)FindResource("Wax"), Margin = new Thickness(10, 0, 0, 0) };
+            invite.Click += (_, _) => CopyInvitation(address);
+            row.Children.Add(invite);
             row.Children.Add(copy);
             HostAddresses.Children.Add(row);
         }
@@ -1340,7 +1511,7 @@ public partial class MainWindow : Window
         }
         if (!_config.HostEulaAccepted)
         {
-            NavHost.IsChecked = true;
+            ShowPage("Host");
             SetStatus("Avant d'héberger, lisez et acceptez le contrat de Minecraft (case sous le bouton Démarrer).", 0);
             return false;
         }
@@ -1499,7 +1670,9 @@ public partial class MainWindow : Window
             {
                 throw new InvalidOperationException("réponse illisible");
             }
-            Clipboard.SetText(_config.HostPort == 25565 ? ip : $"{ip}:{_config.HostPort}");
+            _publicAddress = _config.HostPort == 25565 ? ip : $"{ip}:{_config.HostPort}";
+            HostPublicInvite.Visibility = Visibility.Visible;
+            Clipboard.SetText(_publicAddress);
             HostPublicText.Text = $"Votre adresse publique : {ip}" + (_config.HostPort == 25565 ? "" : $":{_config.HostPort}")
                 + " (copiée). Elle ne mène à ce PC qu'une fois les ports ouverts sur la box, et peut changer d'un jour à l'autre.";
         }
@@ -1605,22 +1778,6 @@ public partial class MainWindow : Window
         _server.StopNow();
     }
 
-    private static IEnumerable<RadioButton> FindNav(DependencyObject parent)
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is RadioButton rb && rb.Tag is string)
-            {
-                yield return rb;
-            }
-            foreach (var r in FindNav(child))
-            {
-                yield return r;
-            }
-        }
-    }
-
     // ------------------------------------------------------------------
     // Captures d'écran (vérification sans réseau) : ValcombeLauncher.exe --capture <dossier>
     // ------------------------------------------------------------------
@@ -1665,13 +1822,6 @@ public partial class MainWindow : Window
         };
         foreach (string page in new[] { "Home", "Host", "Server", "Atelier", "Guide", "Carnet", "Game", "Look", "Settings", "Account" })
         {
-            foreach (var rb in FindNav(this))
-            {
-                if ((string)rb.Tag == page)
-                {
-                    rb.IsChecked = true;
-                }
-            }
             ShowPage(page);
             await Task.Delay(450);
             if (page == "Server")

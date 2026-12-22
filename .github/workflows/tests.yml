@@ -1,7 +1,7 @@
 name: Tests
 
 # Lance les tests du moteur de règles et de la table de jeu à chaque envoi,
-# et vérifie que le launcher compile.
+# et vérifie que le launcher compile et ouvre chacune de ses pages.
 on:
   push:
   pull_request:
@@ -37,3 +37,20 @@ jobs:
           dotnet-version: "9.0.x"
       - name: Compilation du launcher
         run: dotnet build launcher/ValcombeLauncher.csproj -c Release
+      # Chaque page s'ouvre pour de vrai, sans réseau ni compte : une page qui ne se charge pas fait échouer le test.
+      - name: Ouverture de chaque page du launcher
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $exe = (Get-ChildItem launcher/bin/Release -Recurse -Filter ValcombeLauncher.exe | Select-Object -First 1).FullName
+          $p = Start-Process $exe -ArgumentList '--capture', "$pwd\captures" -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "Le launcher ne s'est pas fermé." }
+          $n = (Get-ChildItem captures -Filter *.png -ErrorAction SilentlyContinue).Count
+          Write-Host "$n captures"
+          if ($n -lt 10) { throw "Il manque des pages." }
+      - name: Captures du launcher
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-launcher
+          path: captures
