@@ -118,7 +118,7 @@ public interface Host {
 
 	/**
 	 * Jetons 3D au-dessus des sièges : nom du joueur → modèle (jeton_vivant, jeton_mort,
-	 * jeton_fantome, jeton_<rôle>). flip : les jetons se retournent (révélation).
+	 * jeton_fantome, jeton_<rôle>, figurine_<rôle>). flip : les jetons se retournent ou deviennent des statuettes (révélation).
 	 */
 	default void seatTokens(Map<String, String> models, boolean flip) {
 	}

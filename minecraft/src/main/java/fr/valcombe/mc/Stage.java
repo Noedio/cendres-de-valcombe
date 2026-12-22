@@ -39,6 +39,8 @@ final class Stage {
 	private static final String TAGS = SCENE + "\",\"" + GEN_TAG;
 	private static final double TOKEN_Y = 2.9;
 	private static final double LABEL_Y = 3.7;
+	/** Le socle d'une statuette révélée : juste au-dessus de la tête du joueur assis. */
+	private static final double STATUE_Y = 2.3;
 	private static final double FLAME_Y = 2.05;
 
 	private final BiConsumer<Integer, Runnable> scheduler;
@@ -207,6 +209,10 @@ final class Stage {
 				run("data merge entity " + target + " {" + item(e.getValue()) + "}");
 				continue;
 			}
+			if (e.getValue().startsWith("figurine_")) {
+				revealStatue(i, target, spots.get(e.getKey()), e.getValue());
+				continue;
+			}
 			// Révélation : le jeton montre son dos, puis se retourne lentement.
 			run("data merge entity " + target + " {" + item(e.getValue()) + ",interpolation_duration:0,transformation:"
 				+ transform("[0f,0f,0f]", quatY(Math.PI), "[1.1f,1.1f,1.1f]") + "}");
@@ -215,6 +221,22 @@ final class Stage {
 				+ " {start_interpolation:0,interpolation_duration:24,transformation:"
 				+ transform("[0f,0f,0f]", quatY(0), "[1.3f,1.3f,1.3f]") + "}"));
 		}
+	}
+
+	/** Révélation : la statuette du rôle sort de rien à la place du jeton, en faisant un demi-tour, face au centre du cercle. */
+	private void revealStatue(int i, String target, Spot s, String model) {
+		Vec3 p = s.pos();
+		run("tp " + target + " " + xyz(p.x, p.y + STATUE_Y, p.z) + " " + f(s.yaw()) + " 0");
+		run("data merge entity " + target + " {" + item(model) + ",billboard:\"fixed\",width:2f,height:2.5f,interpolation_duration:0,"
+			+ "transformation:" + Statuettes.standing(0.02, Math.PI) + "}");
+		scheduler.accept(6 + 4 * i, () -> {
+			run("data merge entity " + target + " {start_interpolation:0,interpolation_duration:24,transformation:"
+				+ Statuettes.standing(1, 0) + "}");
+			// Le nom monte au-dessus de la statuette.
+			run("data merge entity @e[distance=0..,type=minecraft:text_display,tag=vc_lab_" + i + ",limit=1] {start_interpolation:0,"
+				+ "interpolation_duration:24,transformation:" + transform("[0f," + f(STATUE_Y + Statuettes.HEIGHT + 0.1 - LABEL_Y) + "f,0f]",
+					quatY(0), "[1.8f,1.8f,1.8f]") + "}");
+		});
 	}
 
 	// ------------------------------------------------------------------
@@ -417,7 +439,7 @@ final class Stage {
 	}
 
 	private static String item(String model) {
-		return "item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"valcombe:" + model + "\"}}";
+		return Statuettes.item(model);
 	}
 
 	private static String f(double d) {

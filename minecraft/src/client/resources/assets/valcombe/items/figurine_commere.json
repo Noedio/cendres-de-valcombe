@@ -1,0 +1,33 @@
+{
+ "model": {
+  "type": "minecraft:range_dispatch",
+  "property": "valcombe:distance",
+  "entries": [
+   {
+    "threshold": 0,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine_commere"
+    }
+   },
+   {
+    "threshold": 5.5,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine_commere_loin"
+    }
+   },
+   {
+    "threshold": 14,
+    "model": {
+     "type": "minecraft:model",
+     "model": "valcombe:item/figurine_commere_petit"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "valcombe:item/figurine_commere_petit"
+  }
+ }
+}

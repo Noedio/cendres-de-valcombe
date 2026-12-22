@@ -49,6 +49,7 @@ public final class ValcombeClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		Figurines.init();
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.ViewPayload.TYPE,
 			(payload, context) -> context.client().execute(() -> ClientState.receive(payload.json())));
 		ClientPlayNetworking.registerGlobalReceiver(ValcombeNet.AtelierPayload.TYPE,
