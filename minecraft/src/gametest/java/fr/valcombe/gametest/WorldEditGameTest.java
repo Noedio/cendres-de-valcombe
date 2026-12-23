@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import com.sk89q.worldedit.IncompleteRegionException;
 import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -23,7 +25,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -44,16 +45,6 @@ public class WorldEditGameTest implements FabricClientGameTest {
 		if (!ok) {
 			throw new AssertionError("Échec : " + what);
 		}
-	}
-
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
 	}
 
 	/** Combien de blocs de cette sorte dans le pavé (coins compris), dans ce monde. */

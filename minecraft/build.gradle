@@ -147,6 +147,16 @@ fabricApi {
 	}
 }
 
+// Réglages d'un lancement des tests en jeu :
+//   -Ptests=Recette,Hub   seulement ces tests (classes *GameTest) ; -Ptests=echecs : ceux qui ont échoué la fois d'avant
+//   -Pvitesse=1           la vitesse d'une vraie partie (par défaut, le jeu n'attend presque pas entre deux ticks)
+// Durées et échecs : build/tests-en-jeu/.
+loom.runs.named('clientGameTest') {
+	property 'valcombe.tests', (findProperty('tests') ?: '').toString()
+	property 'valcombe.tests.vitesse', (findProperty('vitesse') ?: '6').toString()
+	property 'valcombe.tests.rapports', file('build/tests-en-jeu').absolutePath
+}
+
 // Vocal des lancements de développement (runClient, runServer, runClientGameTest) : jamais le port par défaut de
 // Simple Voice Chat (24454), ni 25565 ou 25570 (ces trois ports sont pris par le serveur personnel), ni « -1 » (le
 // port du serveur Minecraft). Avant chaque lancement, le réglage « port » du vocal de son dossier passe à 24499 s'il

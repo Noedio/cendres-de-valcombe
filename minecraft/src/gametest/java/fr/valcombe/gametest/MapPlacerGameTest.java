@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.ClientState;
 import fr.valcombe.mc.MapMarks;
 import fr.valcombe.mc.MapPlacer;
@@ -14,14 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -50,17 +50,6 @@ public class MapPlacerGameTest implements FabricClientGameTest {
 	private static void send(ClientGameTestContext ctx, String cmd) {
 		ctx.runOnClient(mc -> ClientState.send(cmd));
 		ctx.waitTicks(10);
-	}
-
-	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le serveur ; renvoie si elle l'est devenue. */
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 5) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(5);
-		}
-		return world.getServer().computeOnServer(cond::test);
 	}
 
 	private static WorldManager worlds() {

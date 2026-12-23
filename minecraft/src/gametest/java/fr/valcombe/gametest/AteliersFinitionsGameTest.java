@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.BuildSelection;
 import fr.valcombe.client.ClientState;
 import fr.valcombe.mc.ValcombeMod;
@@ -7,7 +9,6 @@ import fr.valcombe.mc.worlds.WorldKind;
 
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -56,16 +57,6 @@ public class AteliersFinitionsGameTest implements FabricClientGameTest {
 		return s.getPlayerList().getPlayerByName(name);
 	}
 
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
-	}
-
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext world = ctx.worldBuilder().adjustSettings(w -> w.setAllowCommands(true)).create()) {
@@ -109,16 +100,11 @@ public class AteliersFinitionsGameTest implements FabricClientGameTest {
 			String lang = ctx.computeOnClient(mc -> mc.options.languageCode);
 			type(ctx, String.format(Locale.ROOT, "/pos1 %d,%d,%d", 3, 65, 3));
 			type(ctx, String.format(Locale.ROOT, "/pos2 %d,%d,%d", 10, 70, 14));
-			for (int i = 0; i < 40 && RECEIVED.stream().noneMatch(m -> m.contains("position")); i += 5) {
-				ctx.waitTicks(5);
-			}
+			Cadence.await(40, 5, ctx::waitTicks, () -> RECEIVED.stream().anyMatch(m -> m.contains("position")));
 			check(RECEIVED.stream().anyMatch(m -> m.startsWith("Première position définie"))
 				&& RECEIVED.stream().noneMatch(m -> m.startsWith("First position") || m.startsWith("Second position")),
 				"WorldEdit répond en français (client en « " + lang + " ») : " + RECEIVED);
-			for (int i = 0; i < 100 && !ctx.computeOnClient(mc -> BuildSelection.shown()); i += 5) {
-				ctx.waitTicks(5);
-			}
-			check(ctx.computeOnClient(mc -> BuildSelection.shown()), "sélection reçue par le client");
+			check(TestKit.waitClient(ctx, 100, mc -> BuildSelection.shown()), "sélection reçue par le client");
 			server.runOnServer(s -> {
 				ServerPlayer p = player(s, me);
 				p.getAbilities().flying = true;

@@ -35,11 +35,16 @@ Il faut Java 25.
 | --- | --- |
 | `./gradlew build` | Compile et lance les tests JUnit ; le mod est dans `build/libs/` |
 | `./gradlew runClientGameTest` | Joue une partie en jeu et enregistre des captures dans `build/run/clientGameTest/screenshots/` |
+| `./gradlew runClientGameTest -Ptests=Recette,Hub` | Seulement ces tests en jeu (noms des classes `*GameTest`, liste dans `SuiteGameTest`) |
+| `./gradlew runClientGameTest -Ptests=echecs` | Seulement ceux qui ont échoué au lancement précédent |
+| `./gradlew runClientGameTest -Pvitesse=1` | À la vitesse d'une vraie partie ; par défaut, l'horloge du jeu avance 6 fois plus vite (`Cadence`) |
 | `./gradlew runServer`, `./gradlew runClient` | Serveur et client de développement (Simple Voice Chat inclus) ; le vocal de ces lancements et des tests en jeu prend le port 24499, jamais 24454, 25565 ni 25570 (réglé par `build.gradle` avant chaque lancement) |
 | `python tools/make_assets.py`, puis `make_models.py` et `make_tools.py` | Régénèrent les textures en 128 px (moteur de dessin `tools/dessin.py`, sans dépendance) ; `make_assets.py --cadres` redessine aussi le parchemin, le cadre et les boutons |
 | `python tools/make_ui.py` | Régénère les textures d'interface haute résolution et les polices déclarées (`--polices` : retélécharge les polices libres) |
 | `python tools/make_modpack.py` | Fabrique `dist/Valcombe-<version>.mrpack` et `dist/serveur-valcombe/` |
 | `python ../tools/publier.py X.Y.Z` | Publie une version en une commande (voir `launcher/README.md`) |
+
+Un test en jeu qui échoue n'arrête pas les suivants. La durée de chacun et la liste des échecs sont dans `build/tests-en-jeu/`. Pour attendre quelque chose dans un test, passer par `TestKit.waitFor`, `TestKit.waitClient` ou `Cadence.await`, jamais par une boucle de `waitTicks` : ces attentes laissent aussi passer le vrai temps qu'il faut au disque et au réseau quand l'horloge du jeu est accélérée.
 
 ## Commandes `/vc`
 

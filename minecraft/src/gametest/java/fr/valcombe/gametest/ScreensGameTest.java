@@ -1,5 +1,8 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitClient;
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
@@ -51,24 +54,9 @@ public class ScreensGameTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 	}
 
-	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le client ; renvoie si elle l'est devenue. */
-	private static boolean waitClient(ClientGameTestContext ctx, int ticks,
-			java.util.function.Predicate<net.minecraft.client.Minecraft> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (ctx.computeOnClient(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return ctx.computeOnClient(cond::test);
-	}
-
 	/** Attend la fin d'un chantier de carte : les blocs sont posés par petits lots, sur plusieurs ticks. */
 	private static void waitBuild(ClientGameTestContext ctx, TestSingleplayerContext world) {
-		for (int i = 0; i < 240 && world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()); i++) {
-			ctx.waitTicks(10);
-		}
-		check(!world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()), "chantier terminé");
+		check(waitFor(ctx, world, 2400, server -> !fr.valcombe.mc.games.Games.main().host().busy()), "chantier terminé");
 		ctx.waitTicks(20);
 	}
 
@@ -90,10 +78,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 			java.util.function.BiFunction<fr.valcombe.mc.MapEditor, net.minecraft.server.level.ServerPlayer, String> op) {
 		String msg = world.getServer().computeOnServer(server -> op.apply(fr.valcombe.mc.ValcombeMod.editor(),
 			server.getPlayerList().getPlayerByName(me)));
-		for (int i = 0; i < 600 && world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()); i++) {
-			ctx.waitTicks(2);
-		}
-		check(!world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()), "opération de l'éditeur terminée : " + msg);
+		check(waitFor(ctx, world, 1200, server -> !fr.valcombe.mc.games.Games.main().host().busy()), "opération de l'éditeur terminée : " + msg);
 		System.out.println("[valcombe-test] éditeur : " + msg);
 		return msg;
 	}
@@ -408,9 +393,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 			"partie d'essai en attente du chantier (" + waiting + ") : " + reply(ctx));
 		shot(ctx, "28m-atelier-essai-en-attente");
 		ctx.setScreen(() -> null);
-		for (int i = 0; i < 400 && server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().game() == null); i++) {
-			ctx.waitTicks(10);
-		}
+		Cadence.await(4000, 10, ctx::waitTicks, () -> server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().game() != null));
 		String trial = server.computeOnServer(s -> {
 			var ses = fr.valcombe.mc.games.Games.main().session();
 			var v = fr.valcombe.mc.games.Games.main().host().village();
@@ -442,11 +425,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "28n0-atelier-scenario-deja-choisi");
 		press(ctx, fr.valcombe.client.screen.atelier.ScenarioSheetPage.UNCHOOSE);
-		boolean unchosen = false;
-		for (int i = 0; i < 40 && !unchosen; i++) {
-			ctx.waitTicks(2);
-			unchosen = server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() == null);
-		}
+		boolean unchosen = Cadence.await(80, 2, ctx::waitTicks, () -> server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() == null));
 		check(unchosen, "« Ne plus le choisir » : la partie joue sans scénario : " + reply(ctx));
 		// Le même scénario de nouveau, la carte intacte en place : on confirme, mais rien n'est rechargé.
 		ctx.setScreen(() -> fr.valcombe.client.screen.atelier.ScenarioSheetPage.visit("essai-carte"));
@@ -456,9 +435,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "28n-atelier-scenario-pour-une-partie");
 		press(ctx, fr.valcombe.client.screen.atelier.ScenarioSheetPage.CHOOSE_CONFIRM);
-		for (int i = 0; i < 40 && server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() == null); i++) {
-			ctx.waitTicks(2);
-		}
+		Cadence.await(80, 2, ctx::waitTicks, () -> server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() != null));
 		check(!server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().host().busy()), "carte déjà en place : pas de rechargement");
 		check(server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() != null
 			&& fr.valcombe.mc.games.Games.main().session().scenario().id.equals("essai-carte")), "scénario choisi pour la partie : " + reply(ctx));
@@ -843,19 +820,11 @@ public class ScreensGameTest implements FabricClientGameTest {
 			return r != null && (sender == null || sender.sendingTo(trialId) == null) && !r.host().busy()
 				&& !fr.valcombe.mc.ValcombeMod.worlds().busy(trialId);
 		});
-		boolean idle = trialIdle.get();
-		for (int i = 0; i < 1200 && !idle; i += 5) {
-			ctx.waitTicks(5);
-			idle = trialIdle.get();
-		}
+		boolean idle = Cadence.await(1200, 5, ctx::waitTicks, trialIdle::get);
 		check(idle, "la partie d'essai de la page a reçu son village");
 		integrated.runOnServer(s -> fr.valcombe.mc.games.Games.current().delete(trialId));
-		boolean gone = false;
-		for (int i = 0; i < 600 && !gone; i += 5) {
-			ctx.waitTicks(5);
-			gone = integrated.computeOnServer(s -> fr.valcombe.mc.games.Games.byWorld(trialId) == null
-				&& !fr.valcombe.mc.ValcombeMod.worlds().busy(trialId));
-		}
+		boolean gone = Cadence.await(600, 5, ctx::waitTicks, () -> integrated.computeOnServer(s ->
+			fr.valcombe.mc.games.Games.byWorld(trialId) == null && !fr.valcombe.mc.ValcombeMod.worlds().busy(trialId)));
 		check(gone, "la partie d'essai de la page est supprimée");
 		// Fermer la tablette du Conteur ne ferme pas l'Atelier ; /vc atelier fermer ferme le lien de cet opérateur.
 		send(ctx, "vc tablette fermer");
@@ -982,9 +951,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 	private static <T> java.net.http.HttpResponse<T> fetch(ClientGameTestContext ctx, java.net.http.HttpClient http,
 		java.net.http.HttpRequest req, java.net.http.HttpResponse.BodyHandler<T> body) {
 		var future = http.sendAsync(req, body);
-		for (int i = 0; i < 200 && !future.isDone(); i++) {
-			ctx.waitTick();
-		}
+		Cadence.await(200, 1, ctx::waitTicks, future::isDone);
 		return future.join();
 	}
 

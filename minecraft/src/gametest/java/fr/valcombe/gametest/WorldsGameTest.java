@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.ClientState;
 import fr.valcombe.mc.ValcombeMod;
 import fr.valcombe.mc.worlds.WorldEntry;
@@ -10,7 +12,6 @@ import fr.valcombe.mc.worlds.WorldRegistry;
 import java.nio.file.Files;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -40,17 +41,6 @@ public class WorldsGameTest implements FabricClientGameTest {
 	private static void send(ClientGameTestContext ctx, String cmd) {
 		ctx.runOnClient(mc -> ClientState.send(cmd));
 		ctx.waitTicks(10);
-	}
-
-	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le serveur ; renvoie si elle l'est devenue. */
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
 	}
 
 	private static WorldManager worlds() {

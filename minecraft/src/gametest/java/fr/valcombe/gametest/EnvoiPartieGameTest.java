@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.ClientState;
 import fr.valcombe.mc.ValcombeMod;
 import fr.valcombe.mc.Village;
@@ -10,7 +12,6 @@ import fr.valcombe.rules.GameException;
 import java.nio.file.Files;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -50,17 +51,6 @@ public class EnvoiPartieGameTest implements FabricClientGameTest {
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
 		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
-	}
-
-	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le serveur ; renvoie si elle l'est devenue. */
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
 	}
 
 	/** Attend la fin de l'envoi en cours vers le monde de la partie (remise à neuf, pose par petits lots, adoption). */

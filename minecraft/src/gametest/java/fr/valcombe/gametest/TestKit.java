@@ -117,24 +117,12 @@ final class TestKit {
 
 	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le serveur, regardée tous les {@code step} ticks. */
 	static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, int step, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += step) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(step);
-		}
-		return world.getServer().computeOnServer(cond::test);
+		return Cadence.await(ticks, step, ctx::waitTicks, () -> world.getServer().computeOnServer(cond::test));
 	}
 
 	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le client. */
 	static boolean waitClient(ClientGameTestContext ctx, int ticks, Predicate<Minecraft> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (ctx.computeOnClient(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return ctx.computeOnClient(cond::test);
+		return Cadence.await(ticks, 2, ctx::waitTicks, () -> ctx.computeOnClient(cond::test));
 	}
 
 	// ------------------------------------------------------------------

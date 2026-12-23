@@ -44,14 +44,11 @@ public class BackupsGameTest implements FabricClientGameTest {
 
 	/** Attend la fin de la sauvegarde en cours (au plus une minute de jeu). */
 	private static void waitBackup(ClientGameTestContext ctx) {
-		for (int i = 0; i < 1200; i++) {
+		boolean done = Cadence.await(1200, 1, ctx::waitTicks, () -> {
 			BackupService b = ValcombeMod.backups();
-			if (b != null && b.running() == null) {
-				return;
-			}
-			ctx.waitTick();
-		}
-		throw new AssertionError("Échec : la sauvegarde ne s'est pas terminée en une minute");
+			return b != null && b.running() == null;
+		});
+		check(done, "sauvegarde terminée en une minute");
 	}
 
 	/** Noms des sauvegardes listées par GET /admin/sauvegardes. */
@@ -129,9 +126,7 @@ public class BackupsGameTest implements FabricClientGameTest {
 					HttpResponse.BodyHandlers.ofString());
 				CompletableFuture<HttpResponse<String>> c = api.client().sendAsync(api.postRequest("/admin/sauvegardes", ""),
 					HttpResponse.BodyHandlers.ofString());
-				for (int i = 0; i < 400 && !(a.isDone() && c.isDone()); i++) {
-					ctx.waitTick();
-				}
+				Cadence.await(400, 1, ctx::waitTicks, () -> a.isDone() && c.isDone());
 				List<Integer> codes = List.of(a.join().statusCode(), c.join().statusCode());
 				check(codes.contains(202) && codes.contains(409), "une sauvegarde à la fois : " + codes + " " + a.join().body() + " " + c.join().body());
 				HttpResponse<String> accepted = a.join().statusCode() == 202 ? a.join() : c.join();
