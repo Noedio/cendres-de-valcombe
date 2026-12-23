@@ -5,10 +5,10 @@ package fr.valcombe.mc;
  * tournée de 0 à 3 quarts de tour dans le sens des aiguilles d'une montre, vue de dessus.
  * Tout se calcule sur des entiers : une case (x, z) d'un rectangle de `width` × `length` cases.
  */
-record Turn(int quarters, boolean flipped) {
-	static final Turn NONE = new Turn(0, false);
+public record Turn(int quarters, boolean flipped) {
+	public static final Turn NONE = new Turn(0, false);
 
-	Turn {
+	public Turn {
 		quarters = (quarters % 4 + 4) % 4;
 	}
 
@@ -23,17 +23,17 @@ record Turn(int quarters, boolean flipped) {
 	}
 
 	/** Largeur (est-ouest) une fois orientée. */
-	int width(int width, int length) {
+	public int width(int width, int length) {
 		return quarters % 2 == 0 ? width : length;
 	}
 
 	/** Profondeur (nord-sud) une fois orientée. */
-	int length(int width, int length) {
+	public int length(int width, int length) {
 		return quarters % 2 == 0 ? length : width;
 	}
 
 	/** Où arrive, à l'est, la case (x, z). */
-	int x(int x, int z, int width, int length) {
+	public int x(int x, int z, int width, int length) {
 		int fx = flipped ? width - 1 - x : x;
 		return switch (quarters) {
 			case 1 -> length - 1 - z;
@@ -44,7 +44,7 @@ record Turn(int quarters, boolean flipped) {
 	}
 
 	/** Où arrive, au sud, la case (x, z). */
-	int z(int x, int z, int width, int length) {
+	public int z(int x, int z, int width, int length) {
 		int fx = flipped ? width - 1 - x : x;
 		return switch (quarters) {
 			case 1 -> fx;

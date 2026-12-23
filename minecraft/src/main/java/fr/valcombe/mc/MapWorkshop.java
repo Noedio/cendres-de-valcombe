@@ -138,6 +138,8 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		int reach;
 		/** Repères d'avant chaque modification, pour l'« annuler » commun. */
 		final Deque<Village.Marks> undo = new ArrayDeque<>();
+		/** Repères d'avant chaque « annuler », pour le « rétablir » commun ; un geste nouveau les oublie. */
+		final Deque<Village.Marks> redo = new ArrayDeque<>();
 		/** Maisons et salles bâties d'un clic (accroupi) : repère → blocs d'avant, pour les retirer à la gomme. */
 		final Map<BlockPos, Map<BlockPos, BlockState>> prefabs = new HashMap<>();
 		/** Dernière fois qu'une pose a échoué (ticks), pour ne pas la relancer en boucle. */
@@ -466,6 +468,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			d.v = v;
 			d.pose = null;
 			d.undo.clear();
+			d.redo.clear();
 			d.prefabs.clear();
 			if (editor != null && editor.worksIn(level)) {
 				editor.forgetHistory();
@@ -511,6 +514,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 				d.v = v;
 				d.pose = null;
 				d.undo.clear();
+				d.redo.clear();
 				d.prefabs.clear();
 				saveDraft(e, d);
 				// Un village tout juste généré n'existe encore nulle part : il est à enregistrer (l'empreinte de référence reste vide).
@@ -569,6 +573,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 				d.pose = null;
 				d.fichier = null;
 				d.undo.clear();
+				d.redo.clear();
 				d.prefabs.clear();
 				// Tout ce qui vient d'être posé est à enregistrer, jusqu'au bord de la construction.
 				d.reach = Math.max(d.reach, radius);
@@ -776,6 +781,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		List<double[]> yaws = v.relSeatYaws();
 		def.orientations = yaws.isEmpty() ? null : yaws;
 		def.convocation = v.relConvocation();
+		def.batiments = v.relBatiments();
 		return PlacedMap.of(def, level.dimension(), v.center());
 	}
 
@@ -1097,6 +1103,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 	private void markersChanged(WorldEntry e, Draft d, Village.Marks before) {
 		if (before != null) {
 			d.undo.push(before);
+			d.redo.clear();
 			SharedUndo.recorded(SharedUndo.Stack.MARKERS, e.id()); // à l'invité ou à l'opérateur dont l'action est en cours
 			while (d.undo.size() > 40) {
 				d.undo.removeLast();
@@ -1361,35 +1368,255 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 				if (mark != Village.Mark.SEAT) {
 					throw new GameException("Seuls les trônes se tournent.");
 				}
+				Village.Marks before = v.marks();
 				if (action.equals("centre")) {
 					v.faceCenter(h.index());
 				} else {
 					v.turnSeat(h.index(), action.equals("droite") ? 1 : -1);
 				}
-				markersChanged(e, d, null);
+				markersChanged(e, d, before);
 				refreshThrones(e, d);
 				return h.label() + " regarde vers le " + Village.compass(v.seatYaw(h.index()))
 					+ (action.equals("centre") ? " (le centre de la place)." : ".");
 			}
 			case "retirer" -> {
-				if (mark == Village.Mark.CENTER) {
-					throw new GameException("Le centre de la place ne se retire pas : déplacez-le.");
-				}
-				Village.Marks before = v.marks();
-				BlockPos pos = v.markerPos(h);
-				v.removeMarker(h);
-				var built = d.prefabs.remove(pos);
-				if (built != null) {
-					built.forEach((b, s) -> p.level().setBlock(b, s, Clip.EXACT));
-				}
-				markersChanged(e, d, before);
-				if (mark == Village.Mark.SEAT) {
-					refreshThrones(e, d);
-				}
-				return h.label() + done(h, " retiré") + (built != null ? ", et sa construction avec." : ".");
+				return retirer(p, e, d, h) + ".";
 			}
 			default -> throw new GameException("Action inconnue : " + action + ".");
 		}
+	}
+
+	// ------------------------------------------------------------------
+	// La main du mod client : chaque geste, en une commande
+	// ------------------------------------------------------------------
+
+	/** Au-delà, un geste de la main est refusé : le jeu n'a pas à charger un coin de carte que le joueur ne voit pas. */
+	private static final int HAND_REACH = 160;
+
+	/** Les nombres entiers d'un geste de la main, lus l'un après l'autre. */
+	private static final class Words {
+		private final String[] words;
+		private int at;
+
+		Words(String text) {
+			words = text.strip().split("\\s+");
+		}
+
+		String word() {
+			if (at >= words.length) {
+				throw new GameException("Geste incomplet.");
+			}
+			return words[at++];
+		}
+
+		int number() {
+			try {
+				return Integer.parseInt(word());
+			} catch (NumberFormatException e) {
+				throw new GameException("Geste illisible.");
+			}
+		}
+
+		/** Un endroit près de ce joueur. */
+		BlockPos pos(ServerPlayer p) {
+			BlockPos b = new BlockPos(number(), number(), number());
+			if (!b.closerThan(p.blockPosition(), HAND_REACH) || !p.level().isLoaded(b)) {
+				throw new GameException("Trop loin : approchez-vous.");
+			}
+			return b;
+		}
+	}
+
+	/**
+	 * {@code /vc main ...} : un geste de la main du mod client, qui vise de loin et montre l'aperçu lui-même. Les objets
+	 * sont désignés par leur place (là où l'on se tient), jamais par leur numéro : il change quand un autre joueur en retire un.
+	 * <pre>
+	 * poser trone|maison|salle|centre x y z [angle]
+	 * cercle x y z rayon nombre
+	 * deplacer trone|maison|salle|centre|batiment x y z x y z [angle, ou quarts de tour d'un bâtiment]
+	 * retirer trone|maison|salle|batiment x y z
+	 * structure id x y z quarts
+	 * montrer batiment x y z | montrer structure id
+	 * </pre>
+	 */
+	public String hand(ServerPlayer p, String text) {
+		WorldEntry e = here(p);
+		Draft d = editable(p, e);
+		Words w = new Words(text);
+		String said = switch (w.word()) {
+			case "poser" -> handPut(p, e, d, w);
+			case "cercle" -> handCircle(p, e, d, w);
+			case "deplacer" -> handMove(p, e, d, w);
+			case "retirer" -> handRemove(p, e, d, w);
+			case "structure" -> editor().placeAt(p, w.word(), w.pos(p), w.number());
+			case "montrer" -> {
+				boolean built = w.word().equals("batiment");
+				editor().sendHeld(p, built ? null : w.word(), built ? w.pos(p) : null);
+				yield "";
+			}
+			default -> throw new GameException("Geste inconnu.");
+		};
+		if (!said.isEmpty()) {
+			labels(e, p.level(), d); // les étiquettes suivent tout de suite, sans attendre leur prochain passage
+		}
+		return said;
+	}
+
+	private MapEditor editor() {
+		if (editor == null) {
+			throw new GameException("L'éditeur de carte n'est pas prêt.");
+		}
+		return editor;
+	}
+
+	/** Le repère de cette sorte qui se trouve exactement là, ou une GameException. */
+	private static Village.Hit hitAt(Village v, Village.Mark type, BlockPos at) {
+		Village.Hit h = type == Village.Mark.CENTER ? new Village.Hit(type, 0) : v.markerAt(at, type, 0);
+		if (h == null) {
+			throw new GameException("Ce repère n'est plus là : visez-le de nouveau.");
+		}
+		return h;
+	}
+
+	private String handPut(ServerPlayer p, WorldEntry e, Draft d, Words w) {
+		Village v = d.v;
+		Village.Mark type = markOf(w.word());
+		BlockPos at = w.pos(p);
+		Village.Marks before = v.marks();
+		if (type != Village.Mark.CENTER) {
+			McHost.requireNear(v, at);
+		}
+		String said;
+		switch (type) {
+			case SEAT -> {
+				requireRoom(v, true);
+				requireFree(v, type, at);
+				int yaw = w.number();
+				v.addSeat(at);
+				v.setSeatYaw(v.seatCount() - 1, faces(v, v.seatCount() - 1, yaw));
+				said = "Trône " + v.seatCount() + " posé";
+			}
+			case HOUSE -> {
+				requireRoom(v, false);
+				requireFree(v, type, at);
+				v.addHouse(at);
+				said = "Maison " + v.houseCount() + " posée";
+			}
+			case ROOM -> {
+				v.setConvocation(at);
+				said = "Salle de convocation posée";
+			}
+			default -> {
+				requireOwnCenter(v);
+				moveCenter(v, at.below());
+				said = "Centre de la place posé";
+			}
+		}
+		markersChanged(e, d, before);
+		if (type == Village.Mark.SEAT) {
+			refreshThrones(e, d);
+		}
+		return said;
+	}
+
+	/** Deux trônes (ou deux maisons) au même endroit ne se verraient pas. */
+	private static void requireFree(Village v, Village.Mark type, BlockPos at) {
+		if (v.markerAt(at, type, 0) != null) {
+			throw new GameException("Il y a déjà " + (type == Village.Mark.SEAT ? "un trône" : "une maison") + " ici.");
+		}
+	}
+
+	private static void requireOwnCenter(Village v) {
+		if (v.isGenerated()) {
+			throw new GameException("La place d'un village généré ne se déplace pas.");
+		}
+	}
+
+	/** L'angle voulu pour le trône k, ou null s'il regarde ainsi le centre de la place (il le suivra). */
+	private static Float faces(Village v, int k, int yaw) {
+		v.faceCenter(k);
+		float off = net.minecraft.util.Mth.wrapDegrees(v.seatYaw(k) - yaw);
+		return Math.abs(off) < 12 ? null : Float.valueOf(net.minecraft.util.Mth.wrapDegrees((float) yaw));
+	}
+
+	/** Remplace tous les trônes par un cercle, chacun sur son bout de terrain ; son milieu devient le centre de la place. */
+	private String handCircle(ServerPlayer p, WorldEntry e, Draft d, Words w) {
+		Village v = d.v;
+		BlockPos center = w.pos(p);
+		int radius = w.number();
+		int count = w.number();
+		Village.Marks before = v.marks();
+		if (!v.isGenerated()) {
+			moveCenter(v, center.below());
+		}
+		List<BlockPos> seats = SeatCircle.seats(p.level(), center, radius, count);
+		if (!seats.stream().allMatch(v::reachable)) {
+			v.restore(before);
+			throw new GameException("Ce cercle sort de la carte : rapprochez-le de la place.");
+		}
+		v.setSeats(seats);
+		markersChanged(e, d, before);
+		refreshThrones(e, d);
+		return "Cercle de " + seats.size() + " trônes posé";
+	}
+
+	private String handMove(ServerPlayer p, WorldEntry e, Draft d, Words w) {
+		Village v = d.v;
+		String what = w.word();
+		BlockPos from = w.pos(p);
+		BlockPos to = w.pos(p);
+		if (what.equals("batiment")) {
+			return editor().moveBuilding(p, from, to, w.number());
+		}
+		Village.Mark type = markOf(what);
+		Village.Hit h = hitAt(v, type, from);
+		if (type == Village.Mark.CENTER) {
+			requireOwnCenter(v);
+		} else {
+			McHost.requireNear(v, to);
+			if (!from.equals(to) && type != Village.Mark.ROOM) {
+				requireFree(v, type, to);
+			}
+		}
+		Village.Marks before = v.marks();
+		moveMarker(d, h, to);
+		if (type == Village.Mark.SEAT) {
+			v.setSeatYaw(h.index(), faces(v, h.index(), w.number()));
+		}
+		markersChanged(e, d, before);
+		if (type == Village.Mark.SEAT) {
+			refreshThrones(e, d);
+		}
+		return h.label() + done(h, from.equals(to) ? " tourné" : " déplacé");
+	}
+
+	private String handRemove(ServerPlayer p, WorldEntry e, Draft d, Words w) {
+		String what = w.word();
+		BlockPos at = w.pos(p);
+		if (what.equals("batiment")) {
+			return editor().removeBuilding(p, at);
+		}
+		Village.Mark type = markOf(what);
+		return retirer(p, e, d, hitAt(d.v, type, at));
+	}
+
+	/** Retire un repère, avec la construction bâtie d'un clic s'il en portait une. */
+	private String retirer(ServerPlayer p, WorldEntry e, Draft d, Village.Hit h) {
+		if (h.type() == Village.Mark.CENTER) {
+			throw new GameException("Le centre de la place ne se retire pas : déplacez-le.");
+		}
+		Village.Marks before = d.v.marks();
+		BlockPos pos = d.v.markerPos(h);
+		d.v.removeMarker(h);
+		var built = d.prefabs.remove(pos);
+		if (built != null) {
+			built.forEach((b, s) -> p.level().setBlock(b, s, Clip.EXACT));
+		}
+		markersChanged(e, d, before);
+		if (h.type() == Village.Mark.SEAT) {
+			refreshThrones(e, d);
+		}
+		return h.label() + done(h, " retiré") + (built != null ? ", et sa construction avec" : "");
 	}
 
 	/** {@code /vc carte trone} (ou {@code maison}, {@code centre}) dans un atelier : le repère là où l'on se tient. */
@@ -1516,6 +1743,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		if (d.undo.isEmpty()) {
 			return "Rien à annuler : aucun repère modifié depuis l'ouverture de cet atelier.";
 		}
+		d.redo.push(d.v.marks());
 		d.v.restore(d.undo.pop());
 		Village.Marks now = d.v.marks();
 		ServerLevel level = worlds.level(e.id());
@@ -1533,12 +1761,34 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		return "Dernière modification des repères annulée (" + MapTally.of(d.v).counter() + ").";
 	}
 
-	/** L'éditeur a posé ou retiré un repère avec une structure (maison, salle) : il a sa propre annulation. */
-	void editorMarkersChanged(Level level) {
+	/** Refait la dernière modification des repères annulée ici ; null s'il n'y en a pas. */
+	String redoMarker(ServerPlayer p) {
+		WorldEntry e = here(p);
+		Draft d = editable(p, e);
+		if (d.redo.isEmpty()) {
+			return null;
+		}
+		d.undo.push(d.v.marks()); // sans passer par markersChanged : ce n'est pas un geste nouveau
+		d.v.restore(d.redo.pop());
+		carrying.values().removeIf(c -> c.world().equals(e.id()));
+		markersChanged(e, d, null);
+		refreshThrones(e, d);
+		return "modification des repères (" + MapTally.of(d.v).counter() + ")";
+	}
+
+	/**
+	 * L'éditeur a posé, retiré ou déplacé un bâtiment avec son repère (from vers to, null : aucun) : il a sa propre
+	 * annulation. Les repères gardés pour la leur suivent, pour que l'annuler ensuite ne défasse pas aussi le bâtiment.
+	 */
+	void editorMarkersChanged(Level level, Village.Mark type, BlockPos from, BlockPos to) {
 		WorldEntry e = entry(level);
 		Draft d = e == null ? null : drafts.get(e.id());
 		if (d != null && d.v != null) {
-			d.undo.clear();
+			for (Deque<Village.Marks> kept : List.of(d.undo, d.redo)) {
+				List<Village.Marks> moved = kept.stream().map(m -> m.with(type, from, to)).toList();
+				kept.clear();
+				kept.addAll(moved);
+			}
 			markersChanged(e, d, null);
 		}
 	}
@@ -1566,6 +1816,12 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		MapWorkshop w = ValcombeMod.mapWorkshop();
 		ServerPlayer p = s.getPlayer();
 		return w != null && p != null && w.buildsHere(p);
+	}
+
+	/** Ce joueur est-il dans un atelier carte où il peut construire, qu'il soit opérateur ou invité ? */
+	static boolean invited(ServerPlayer p) {
+		MapWorkshop w = ValcombeMod.mapWorkshop();
+		return w != null && w.buildsHere(p);
 	}
 
 	/** Ce joueur est-il dans un atelier carte où il peut construire ? */
@@ -1691,20 +1947,21 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		for (int i = 0; i < inv.getContainerSize() && !has; i++) {
 			has = ValcombeUi.mapTool(inv.getItem(i)) != null;
 		}
-		if (!has) {
+		boolean mod = ViewSync.hasClientMod(p);
+		if (!has && mod) {
+			// Avec le mod, la main fait tout (poser, déplacer, tourner, retirer) : un seul outil.
+			ValcombeUi.holdMapTool(p, ValcombeUi.MapTool.HAND);
+		} else if (!has) {
 			ValcombeUi.mapTools(p, true);
 		}
 		Draft d = draft(e);
 		String nom = mapName(e, d);
-		MutableComponent c = Component.literal("Atelier de la carte « " + nom + " » : bâtissez avec WorldEdit et à la main ; les outils "
-			+ "« Carte : ... » posent les trônes, les maisons, le centre et la salle de convocation. Enregistrement automatique toutes les "
-			+ AUTOSAVE_MINUTES + " minutes. ").withStyle(ChatFormatting.GREEN);
+		MutableComponent c = Component.literal(mod ? "Atelier de « " + nom + " ». Clic droit avec la main : prendre, ou choisir quoi poser. "
+			: "Atelier de « " + nom + " » : les outils « Carte : ... » posent les trônes, les maisons, le centre et la salle de "
+				+ "convocation. ").withStyle(ChatFormatting.GREEN);
 		if (BuildAccess.operator(p)) {
 			c.append(link("[Atelier de la carte]", "/vc atelier carte", "L'écran de l'atelier : enregistrer, versions, envoyer, fermer"));
 			c.append(Component.literal(" ")).append(link("[Enregistrer]", "/vc atelier carte enregistrer", "Ranger la carte dans la bibliothèque"));
-		} else {
-			// Les commandes /vc atelier sont aux opérateurs : un invité ouvre l'écran de l'atelier par le menu.
-			c.append(Component.literal("Le compte des repères : Menu J › Mondes › « Atelier de la carte ».").withStyle(ChatFormatting.GRAY));
 		}
 		p.sendSystemMessage(c);
 	}
@@ -1726,6 +1983,9 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 	/** Le compte des repères au-dessus de la barre d'objets de ceux qui sont dans l'atelier. */
 	private void counter(WorldEntry e, Draft d, ServerLevel level) {
 		for (ServerPlayer p : level.players()) {
+			if (ValcombeUi.mapTool(p.getMainHandItem()) == ValcombeUi.MapTool.HAND && ViewSync.hasClientMod(p)) {
+				continue; // la main du mod montre déjà le compte, à la même place
+			}
 			String status = editor == null ? null : editor.status(p);
 			if (status != null) {
 				p.sendSystemMessage(Component.literal(status).withStyle(ChatFormatting.AQUA), true);
@@ -1977,6 +2237,11 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			m.put("manques", lines);
 			m.put("genere", d.v.isGenerated());
 			m.put("theme", d.v.theme());
+			BlockPos c = d.v.center();
+			m.put("place", List.of(c.getX(), c.getY(), c.getZ()));
+			m.put("reperes", marksView(d.v));
+			m.put("batiments", d.v.batiments());
+			m.put("catalogue", catalogView());
 		}
 		List<Map<String, Object>> versions = new ArrayList<>();
 		for (MapVersions.Version v : maps.versions().list(id)) {
@@ -2006,6 +2271,41 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			m.put("message", Map.of("n", r.n(), "texte", r.text(), "erreur", r.error()));
 		}
 		return m;
+	}
+
+	/** Chaque repère de la carte, pour la main du mod client : sa sorte, son nom, où l'on se tient, son angle (un trône). */
+	private static List<Map<String, Object>> marksView(Village v) {
+		List<Map<String, Object>> out = new ArrayList<>();
+		for (int i = 0; i < v.seatCount(); i++) {
+			out.add(markView(v, new Village.Hit(Village.Mark.SEAT, i), Math.round(v.seatYaw(i))));
+		}
+		for (int i = 0; i < v.houseCount(); i++) {
+			out.add(markView(v, new Village.Hit(Village.Mark.HOUSE, i), 0));
+		}
+		if (v.convocation() != null) {
+			out.add(markView(v, new Village.Hit(Village.Mark.ROOM, 0), 0));
+		}
+		if (!v.isGenerated()) {
+			out.add(markView(v, new Village.Hit(Village.Mark.CENTER, 0), 0));
+		}
+		return out;
+	}
+
+	private static Map<String, Object> markView(Village v, Village.Hit h, int yaw) {
+		BlockPos b = h.type() == Village.Mark.CENTER ? v.center().above() : v.markerPos(h);
+		return Map.of("type", typeName(h.type()), "nom", h.label(), "x", b.getX(), "y", b.getY(), "z", b.getZ(), "angle", yaw);
+	}
+
+	/** Le catalogue de structures, en bref, pour la palette de la main (les invités n'ont pas celui de l'Atelier). */
+	private static List<Map<String, Object>> catalogView() {
+		List<Map<String, Object>> out = new ArrayList<>();
+		StructureStore store = ValcombeMod.structures();
+		if (store != null) {
+			for (StructureStore.Def s : store.list()) {
+				out.add(Map.of("id", s.id, "nom", s.nom, "categorie", s.categorie, "vignette", Vignettes.stampOf("structure:" + s.id)));
+			}
+		}
+		return out;
 	}
 
 	/**

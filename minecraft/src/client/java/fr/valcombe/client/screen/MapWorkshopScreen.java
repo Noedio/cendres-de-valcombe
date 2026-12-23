@@ -120,10 +120,10 @@ public class MapWorkshopScreen extends HdScreen {
 		if (!ClientState.bool(d, "jouable")) {
 			sendTo.tooltip(str(d, "verdict"));
 		}
-		HdButton tools = button(rx, y += step, rw, "Outils de repères", () -> act("outils"))
-			.tooltip("Trône, maison, centre, salle de convocation, gomme, structure et main, dans votre inventaire.");
+		HdButton tools = button(rx, y += step, rw, "Reprendre la main", () -> act("outils"))
+			.tooltip("L'outil qui pose, déplace, tourne et retire, si vous ne l'avez plus.");
 		if (!op) {
-			tools.disabled().tooltip("Donnés à l'entrée de l'atelier : ils sont dans votre inventaire.");
+			tools.disabled().tooltip("Donnée à l'entrée de l'atelier : elle est dans votre inventaire.");
 		}
 		button(rx, y += step, rw, "Annuler le dernier geste", () -> {
 			send("vc annuler");

@@ -34,6 +34,7 @@ src/client/*/screen/atelier/ScenarioSheetPage.java : EcransCartes
 src/client/*/screen/atelier/MapSheetPage.java : EcransCartes
 src/client/*/screen/atelier/* : AtelierHd
 src/client/*/screen/MapWorkshop*.java : AtelierCarte
+src/client/*/screen/PaletteScreen.java : MapHand
 src/client/*/screen/StructuresWorkshopScreen.java : StructuresWorkshop
 src/client/*/screen/StructureViewerScreen.java : EcransCartes
 src/client/*/screen/ObjectScreen.java : EcransCartes
@@ -62,6 +63,9 @@ src/client/*/client/ClientState.java : PlayerScreensHd, MultiParties
 src/client/*/client/Ghost.java : EcransCartes
 src/client/*/client/Hud.java : PlayerScreensHd, EcransPartie
 src/client/*/client/Maquette.java : EcransCartes
+src/client/*/client/MapHand.java : MapHand
+src/client/*/mixin/MinecraftMixin.java : MapHand
+src/client/*/mixin/MouseHandlerMixin.java : MapHand
 src/client/*/client/NightTable.java : PlayerScreensHd
 src/client/*/client/Replies.java : Hd
 src/client/*/client/ScreenRouter.java : PlayerScreensHd, EcransPartie
@@ -107,7 +111,8 @@ src/main/*/mc/VoiceRouter.java : Suspens, Parties
 src/main/*/mc/ValcombeVoicePlugin.java : Suspens
 
 # Serveur : cartes, structures, construction
-src/main/*/mc/MapWorkshop*.java : AtelierCarte
+src/main/*/mc/MapWorkshop*.java : AtelierCarte, MapHand
+src/main/*/mc/SeatCircle.java : MapHand
 src/main/*/mc/MapVersions.java : AtelierCarte
 src/main/*/mc/MapTally.java : AtelierCarte
 src/main/*/mc/MapPlacer*.java : MapPlacer, EnvoiPartie
@@ -119,8 +124,8 @@ src/main/*/mc/MapSender.java : EnvoiPartie
 src/main/*/mc/MapSnapshot.java : PartieWorld, EcransPartie
 src/main/*/mc/MapStore.java : EnvoiPartie, EcransCartes
 src/main/*/mc/MapTrash.java : AtelierHd
-src/main/*/mc/MapEditor.java : EcransCartes
-src/main/*/mc/Clip.java : MapPlacer, EcransCartes
+src/main/*/mc/MapEditor.java : EcransCartes, MapHand
+src/main/*/mc/Clip.java : MapPlacer, EcransCartes, MapHand
 src/main/*/mc/History.java : EcransCartes
 src/main/*/mc/SchematicImporter.java : EcransCartes
 src/main/*/mc/Vignettes.java : EcransCartes

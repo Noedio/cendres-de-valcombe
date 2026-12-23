@@ -306,4 +306,18 @@ class SharedUndoTest {
 		assertEquals(2, j.undoable(ME, true, false));
 		assertEquals(List.of(Stack.WORLDEDIT), j.lastRun(ME, true, false, 5, false).stream().map(Journal.Entry::stack).toList());
 	}
+
+	@Test
+	void unRepereDUnAtelierSeRetablit() {
+		Journal j = new Journal();
+		j.syncCount(Stack.MARKERS, "carte-1", 1, List.of(ME));
+		Journal.Entry e = j.nextUndo(ME, true, true, "carte-1");
+		j.undid(e, true);
+		j.syncCount(Stack.MARKERS, "carte-1", 0, List.of());
+		assertEquals(1, j.redoable(ME, true, true, "carte-1"), "l'atelier sait le refaire");
+		j.redoing(e);
+		j.syncCount(Stack.MARKERS, "carte-1", 1, List.of());
+		assertEquals(0, j.redoable(ME, true, true, "carte-1"));
+		assertEquals(ME, j.nextUndo(ME, true, false, "carte-1").player(), "le geste refait garde son auteur");
+	}
 }

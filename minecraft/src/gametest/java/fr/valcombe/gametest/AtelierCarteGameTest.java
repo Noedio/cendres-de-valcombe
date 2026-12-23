@@ -211,12 +211,12 @@ public class AtelierCarteGameTest implements FabricClientGameTest {
 		check(waitFor(ctx, world, 40, s -> {
 			var inv = player(s, me).getInventory();
 			for (int i = 0; i < inv.getContainerSize(); i++) {
-				if (ValcombeUi.mapTool(inv.getItem(i)) == ValcombeUi.MapTool.SEAT) {
+				if (ValcombeUi.mapTool(inv.getItem(i)) == ValcombeUi.MapTool.HAND) {
 					return true;
 				}
 			}
 			return false;
-		}), "outils de repères donnés à l'entrée");
+		}), "la main donnée à l'entrée");
 
 		// 3. Un bloc posé au-dessus de la place, et un trône ajouté avec l'outil « Carte : trône ».
 		BlockPos block = CENTER.offset(0, 18, 0);

@@ -494,7 +494,7 @@ public final class MapPlacer {
 			throw new GameException("Nom de carte : 50 caractères au plus.");
 		}
 		PlacedMap map = new PlacedMap(id, name, level.dimension(), marks, layout.genere(), layout.theme(), layout.places(),
-			layout.taille(), layout.maisons(), layout.salle(), rayon, hauteur);
+			layout.taille(), layout.maisons(), layout.salle(), rayon, hauteur, layout.batiments());
 		checkInside(level, map);
 		MapStore.checkDef(map.toDef()); // une carte qu'on ne pourrait pas recharger n'est pas préparée
 		int side = 2 * rayon + 1;

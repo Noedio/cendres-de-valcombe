@@ -204,6 +204,10 @@ final class MapWorkshopCommands {
 				if (!w.buildsHere(p)) {
 					throw new GameException("Les outils de repères servent dans un atelier carte : allez-y d'abord.");
 				}
+				if (ViewSync.hasClientMod(p)) {
+					ValcombeUi.holdMapTool(p, ValcombeUi.MapTool.HAND);
+					return "La main est dans votre barre d'objets.";
+				}
 				ValcombeUi.mapTools(p, true);
 				return "Outils de repères en main : trône, maison, centre, salle de convocation, gomme, structure et main.";
 			})));

@@ -140,6 +140,8 @@ public final class Village {
 		String carteNom;
 		/** Trônes tournés à la main : {x, y, z, angle} absolus (les autres regardent le centre). */
 		List<double[]> orientations;
+		/** Bâtiments qu'on peut reprendre dans l'atelier (absent : fiche d'avant ce suivi). */
+		List<Batiment> batiments;
 	}
 
 	/**
@@ -292,11 +294,28 @@ public final class Village {
 	}
 
 	/** Les repères d'une carte à un instant donné, pour revenir sur la dernière modification. */
-	public record Marks(BlockPos center, List<BlockPos> seats, List<BlockPos> houses, BlockPos convocation) {
+	public record Marks(BlockPos center, List<BlockPos> seats, List<BlockPos> houses, BlockPos convocation,
+			java.util.Map<BlockPos, Float> yaws) {
+		/** Les mêmes repères, un bâtiment posé, retiré ou déplacé entre-temps : le sien y suit (from ou to peut être null). */
+		Marks with(Mark type, BlockPos from, BlockPos to) {
+			if (type == Mark.ROOM) {
+				return java.util.Objects.equals(convocation, from) ? new Marks(center, seats, houses, to, yaws) : this;
+			}
+			List<BlockPos> h = new ArrayList<>(houses);
+			int i = from == null ? -1 : h.indexOf(from);
+			if (i >= 0 && to != null) {
+				h.set(i, to);
+			} else if (i >= 0) {
+				h.remove(i);
+			} else if (from == null && to != null && !h.contains(to)) {
+				h.add(to);
+			}
+			return new Marks(center, seats, List.copyOf(h), convocation, yaws);
+		}
 	}
 
 	public Marks marks() {
-		return new Marks(center, List.copyOf(seats), List.copyOf(houses), convocation);
+		return new Marks(center, List.copyOf(seats), List.copyOf(houses), convocation, java.util.Map.copyOf(seatYaw));
 	}
 
 	/** Remet les repères tels qu'ils étaient (le centre d'un village généré, lui, ne bouge jamais). */
@@ -309,6 +328,83 @@ public final class Village {
 		houses.clear();
 		houses.addAll(m.houses());
 		convocation = m.convocation();
+		seatYaw.clear();
+		seatYaw.putAll(m.yaws());
+	}
+
+	// ------------------------------------------------------------------
+	// Bâtiments : ce que la main de l'atelier sait prendre d'un bloc
+	// ------------------------------------------------------------------
+	/**
+	 * Un bâtiment posé sur la carte : son nom, le repère qu'il porte (« maison », « salle » ou rien), les pieds de son
+	 * ancre et sa boîte (coin le plus bas, puis le plus haut, compris). Relatif au centre dans la bibliothèque, absolu ici.
+	 */
+	public record Batiment(String nom, String repere, int[] pieds, int[] boite) {
+		Batiment offset(int dx, int dy, int dz) {
+			return new Batiment(nom, repere, new int[] {pieds[0] + dx, pieds[1] + dy, pieds[2] + dz}, new int[] {boite[0] + dx,
+				boite[1] + dy, boite[2] + dz, boite[3] + dx, boite[4] + dy, boite[5] + dz});
+		}
+
+		/** Une fiche lue d'un fichier peut être abîmée : une telle entrée est ignorée. */
+		boolean valid() {
+			return nom != null && repere != null && pieds != null && pieds.length == 3 && boite != null && boite.length == 6
+				&& boite[3] >= boite[0] && boite[4] >= boite[1] && boite[5] >= boite[2] && boite[3] - boite[0] < 128
+				&& boite[4] - boite[1] < 128 && boite[5] - boite[2] < 128;
+		}
+	}
+
+	/** Les bâtiments connus, ou null si cette carte n'en a jamais tenu la liste. */
+	private List<Batiment> batiments;
+
+	/**
+	 * Les bâtiments de la carte. Un village généré qui n'en a pas encore la liste donne ses maisons et sa salle de
+	 * convocation là où le générateur les a bâties (celles dont le repère n'a pas bougé).
+	 */
+	public List<Batiment> batiments() {
+		if (batiments != null) {
+			return batiments;
+		}
+		List<Batiment> out = new ArrayList<>();
+		if (generated && withHouses) {
+			for (int i = 0; i < seatTotal; i++) {
+				double a = angle(i, seatTotal);
+				BlockPos h = center.offset((int) Math.round(houseRadius * Math.cos(a)), 1, (int) Math.round(houseRadius * Math.sin(a)));
+				if (houses.contains(h)) {
+					out.add(around("Maison", "maison", h, HOUSE_HALF + 1, 2 * HOUSE_HALF + 1));
+				}
+			}
+		}
+		if (generated && convocation != null) {
+			double a = hallAngle() + Math.PI;
+			BlockPos r = center.offset((int) Math.round((clearRadius + ROOM_GAP) * Math.cos(a)), 1,
+				(int) Math.round((clearRadius + ROOM_GAP) * Math.sin(a)));
+			if (convocation.equals(r)) {
+				out.add(around("Salle de convocation", "salle", r, 4, 4));
+			}
+		}
+		return out;
+	}
+
+	private static Batiment around(String nom, String repere, BlockPos f, int half, int top) {
+		return new Batiment(nom, repere, arr(f), new int[] {f.getX() - half, f.getY() - 1, f.getZ() - half, f.getX() + half,
+			f.getY() + top, f.getZ() + half});
+	}
+
+	public void setBatiments(List<Batiment> list) {
+		batiments = list == null ? null : list.stream().filter(b -> b != null && b.valid()).toList();
+	}
+
+	/** Pour la bibliothèque : relatifs au centre ; null si la liste n'a jamais été tenue. */
+	public List<Batiment> relBatiments() {
+		return batiments == null ? null
+			: batiments.stream().map(b -> b.offset(-center.getX(), -center.getY(), -center.getZ())).toList();
+	}
+
+	public void setRelBatiments(List<Batiment> list) {
+		setBatiments(list);
+		if (batiments != null) {
+			batiments = batiments.stream().map(b -> b.offset(center.getX(), center.getY(), center.getZ())).toList();
+		}
 	}
 
 	public BlockPos center() {
@@ -405,6 +501,22 @@ public final class Village {
 		return y;
 	}
 
+	/** Oriente le trône k (degrés, comme le regard d'un joueur) ; null : vers le centre de la place. */
+	public void setSeatYaw(int k, Float yaw) {
+		if (yaw == null) {
+			seatYaw.remove(seats.get(k));
+		} else {
+			seatYaw.put(seats.get(k), yaw);
+		}
+	}
+
+	/** Remplace tous les trônes, tournés vers le centre. */
+	public void setSeats(List<BlockPos> list) {
+		seats.clear();
+		seatYaw.clear();
+		seats.addAll(list);
+	}
+
 	/** Le trône k regarde de nouveau le centre de la place. */
 	public void faceCenter(int k) {
 		seatYaw.remove(seats.get(k));
@@ -441,6 +553,11 @@ public final class Village {
 
 	public void addHouse(BlockPos p) {
 		houses.add(p);
+	}
+
+	/** Remet une maison à son rang (celui qu'elle avait avant d'être retirée). */
+	void addHouse(int index, BlockPos p) {
+		houses.add(index < 0 || index > houses.size() ? houses.size() : index, p);
 	}
 
 	public boolean removeLastSeat() {
@@ -1704,6 +1821,7 @@ public final class Village {
 		seats.forEach(p -> d.seats.add(arr(p)));
 		houses.forEach(p -> d.houses.add(arr(p)));
 		d.convocation = convocation == null ? null : arr(convocation);
+		d.batiments = batiments;
 		d.orientations = new ArrayList<>();
 		for (var e : seatYaw.entrySet()) {
 			if (seats.contains(e.getKey())) {
@@ -1777,6 +1895,7 @@ public final class Village {
 						}
 					}
 				}
+				v.setBatiments(d.batiments);
 				// Fiche d'avant ce suivi : on ne sait pas ce qui a été bâti dessus à la main, la carte est donc à protéger.
 				v.modified = d.modified == null || d.modified;
 				v.setLibrary(d.carte, d.carteNom);

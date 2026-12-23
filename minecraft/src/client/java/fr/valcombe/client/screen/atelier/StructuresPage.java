@@ -195,8 +195,15 @@ public class StructuresPage extends AtelierPage {
 	 * monde d'une partie, le mode construction s'ouvre d'abord ; dans un atelier, on y bâtit déjà.
 	 */
 	public static void take(String id) {
+		if (ClientState.obj(view(), "atelierCarte") != null) {
+			// Un atelier carte : la main la pose, comme tout le reste.
+			ClientState.send("vc structure tenir");
+			JsonObject s = structure(id);
+			fr.valcombe.client.MapHand.take(fr.valcombe.client.MapHand.Kind.STRUCTURE, s == null ? id : str(s, "nom"), id);
+			return;
+		}
 		boolean building = ClientState.bool(editor(), "construction");
-		boolean inWorkshop = ClientState.obj(view(), "atelierCarte") != null || ClientState.bool(data(), "dansAtelierStructures");
+		boolean inWorkshop = ClientState.bool(data(), "dansAtelierStructures");
 		if (!building && !inWorkshop) {
 			ClientState.send("vc carte construction");
 		}

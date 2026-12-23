@@ -244,6 +244,16 @@ public final class ValcombeCommands {
 								return host(x).objectAction(inGame(x), arg(x, "sorte"),
 									IntegerArgumentType.getInteger(x, "numero"), arg(x, "action"));
 							})))))));
+		// Les gestes de la main du mod client dans un atelier carte (voir MapWorkshop.hand).
+		root.then(Commands.literal("main").requires(s -> admin.test(s) || MapWorkshop.guestHere(s))
+			.then(Commands.argument("geste", StringArgumentType.greedyString())
+				.executes(c -> exec(c, x -> {
+					MapWorkshop w = ValcombeMod.mapWorkshop();
+					if (w == null) {
+						throw new GameException("Les ateliers carte ne sont pas prêts.");
+					}
+					return w.hand(inGame(x), arg(x, "geste"));
+				}))));
 		// Prendre, poser, tourner une structure du catalogue : aussi pour les invités d'un atelier carte, là où ils bâtissent.
 		// Changer le catalogue lui-même (enregistrer, renommer, supprimer, importer...) reste aux opérateurs.
 		root.then(Commands.literal("structure").requires(s -> admin.test(s) || MapWorkshop.guestHere(s))

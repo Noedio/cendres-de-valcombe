@@ -663,6 +663,7 @@ public final class Hud {
 						hd.px(h / 2) - hd.lineHeight(big) / 2 - hd.u(8), alpha(textAlpha, 0xD9B45A), alpha(textAlpha * 3 / 4, 0x140A0C));
 				}
 			}
+			MapHand.drawHud(hd, w, h);
 			Banner.draw(hd, w, h);
 			// La carte de rôle passe par-dessus tout le reste : rien ne s'écrit sur elle.
 			drawCard(hd, w, h);

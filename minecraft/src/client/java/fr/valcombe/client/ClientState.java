@@ -89,6 +89,10 @@ public final class ClientState {
 			version++;
 			return;
 		}
+		if ("main".equals(kind)) {
+			MapHand.received(o);
+			return;
+		}
 		if ("fantome".equals(kind) || "fantomeA".equals(kind)) {
 			Ghost.received(o);
 		}
