@@ -42,7 +42,9 @@ public final class Replies {
 			if (t == null || t.isBlank()) {
 				continue;
 			}
-			if (!onScreen && MapHand.hears()) {
+			if (mc.gui.screen() instanceof fr.valcombe.client.screen.EtabliScreen bench) {
+				bench.say(t, bad);
+			} else if (!onScreen && MapHand.hears()) {
 				MapHand.say(t, bad);
 			} else if (!onScreen && mc.player != null) {
 				Component line = Component.literal(t);

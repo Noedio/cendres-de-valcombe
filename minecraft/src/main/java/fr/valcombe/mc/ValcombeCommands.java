@@ -244,6 +244,10 @@ public final class ValcombeCommands {
 								return host(x).objectAction(inGame(x), arg(x, "sorte"),
 									IntegerArgumentType.getInteger(x, "numero"), arg(x, "action"));
 							})))))));
+		// Les gestes de l'Établi : retoucher un bâtiment élément par élément (voir Etabli).
+		root.then(Commands.literal("etabli").requires(s -> admin.test(s) || MapWorkshop.guestHere(s) || StructureWorkshopCommands.allowed(s))
+			.then(Commands.argument("geste", StringArgumentType.greedyString())
+				.executes(c -> exec(c, x -> ValcombeMod.editor().etabli().geste(inGame(x), arg(x, "geste"))))));
 		// Les gestes de la main du mod client dans un atelier carte (voir MapWorkshop.hand).
 		root.then(Commands.literal("main").requires(s -> admin.test(s) || MapWorkshop.guestHere(s))
 			.then(Commands.argument("geste", StringArgumentType.greedyString())

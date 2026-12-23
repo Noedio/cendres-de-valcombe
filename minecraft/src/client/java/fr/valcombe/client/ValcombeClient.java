@@ -85,6 +85,7 @@ public final class ValcombeClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> ScreenRouter.tick());
 		Ghost.register();
 		MapHand.register();
+		fr.valcombe.client.screen.EtabliScreen.register();
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(MapHand::forget));
 		BuildSelection.register();
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("valcombe", "main"));

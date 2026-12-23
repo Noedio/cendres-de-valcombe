@@ -35,6 +35,9 @@ src/client/*/screen/atelier/MapSheetPage.java : EcransCartes
 src/client/*/screen/atelier/* : AtelierHd
 src/client/*/screen/MapWorkshop*.java : AtelierCarte
 src/client/*/screen/SkyScreen.java : MapHand
+src/client/*/screen/AirScreen.java : MapHand, Etabli
+src/client/*/screen/EtabliScreen.java : Etabli
+src/client/*/Calque.java : Etabli
 src/client/*/screen/StructuresWorkshopScreen.java : StructuresWorkshop
 src/client/*/screen/StructureViewerScreen.java : EcransCartes
 src/client/*/screen/ObjectScreen.java : EcransCartes
@@ -113,6 +116,8 @@ src/main/*/mc/ValcombeVoicePlugin.java : Suspens
 # Serveur : cartes, structures, construction
 src/main/*/mc/MapWorkshop*.java : AtelierCarte, MapHand
 src/main/*/mc/SeatCircle.java : MapHand
+src/main/*/mc/Etabli.java : Etabli
+src/main/*/mc/etabli/* : Etabli
 src/main/*/mc/MapVersions.java : AtelierCarte
 src/main/*/mc/MapTally.java : AtelierCarte
 src/main/*/mc/MapPlacer*.java : MapPlacer, EnvoiPartie

@@ -93,6 +93,10 @@ public final class ClientState {
 			MapHand.received(o);
 			return;
 		}
+		if ("etabli".equals(kind)) {
+			fr.valcombe.client.screen.EtabliScreen.received(o);
+			return;
+		}
 		if ("fantome".equals(kind) || "fantomeA".equals(kind)) {
 			Ghost.received(o);
 		}

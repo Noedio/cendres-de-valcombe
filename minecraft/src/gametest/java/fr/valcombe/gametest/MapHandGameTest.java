@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.MapHand;
+import fr.valcombe.client.screen.EtabliScreen;
 import fr.valcombe.client.screen.SkyScreen;
 import fr.valcombe.client.ui.WaxButton;
 import fr.valcombe.mc.MapWorkshop;
@@ -317,6 +318,8 @@ public class MapHandGameTest implements FabricClientGameTest {
 		ctx.waitTicks(20);
 		click(at(roof));
 		press("Modifier");
+		check(client(60, mc -> mc.gui.screen() instanceof EtabliScreen), "« Modifier » la met sur l'établi");
+		press("À pied");
 		check(client(40, mc -> mc.gui.screen() == null), "on descend devant elle");
 		ctx.waitTicks(20);
 		shot("5-devant-la-maison");
@@ -327,7 +330,9 @@ public class MapHandGameTest implements FabricClientGameTest {
 		});
 		ctx.waitTicks(10);
 		ctx.getInput().pressMouse(RIGHT);
-		check(client(40, mc -> button(mc, "Toutes les maisons") != null), "clic droit : pour elle seule, ou pour toutes ?");
+		check(client(60, mc -> mc.gui.screen() instanceof EtabliScreen), "clic droit : retour à l'établi");
+		press("Terminé");
+		check(client(40, mc -> button(mc, "Toutes les maisons") != null), "pour elle seule, ou pour toutes ?");
 		ctx.waitTicks(10);
 		shot("6-garder-pour");
 		press("Toutes les maisons");

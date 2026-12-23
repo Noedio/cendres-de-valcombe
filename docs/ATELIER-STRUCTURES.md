@@ -24,6 +24,10 @@ Une structure ajoutée au catalogue ailleurs (éditeur, import, pack, sélection
 
 ## Modifier une structure
 
+Le plus simple : « Modifier », au pupitre ou sur la fiche de la structure dans l'Atelier en jeu. Elle passe sur l'Établi ([ETABLI.md](ETABLI.md)) : on y ajoute, déplace, change et retire ses éléments à la souris, puis « Enregistrer ».
+
+Ou à la main :
+
 1. Bâtissez sur la parcelle, à la main ou avec WorldEdit.
 2. Au pupitre (clic droit), « Enregistrer ». L'intérieur de la bordure est capturé :
    - le quadrillage du sol (au niveau du sol plat et dessous) ne compte pas ; un trou creusé dedans, lui, fait partie de la structure ;

@@ -1,6 +1,6 @@
 package fr.valcombe.client.mixin;
 
-import fr.valcombe.client.screen.SkyScreen;
+import fr.valcombe.client.screen.AirScreen;
 
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Atelier carte : tant que la vue du ciel est ouverte, la caméra quitte le joueur et se tient au-dessus du village. */
+/** Vue du ciel et Établi : tant que l'écran est ouvert, la caméra quitte le joueur et va où l'écran le dit. */
 @Mixin(Camera.class)
 public abstract class CameraMixin {
 	@Shadow
@@ -25,10 +25,11 @@ public abstract class CameraMixin {
 
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void valcombe$sky(float partialTicks, CallbackInfo ci) {
-		if (SkyScreen.isAloft()) {
+		AirScreen screen = AirScreen.flying();
+		if (screen != null) {
 			detached = true;
-			setRotation(SkyScreen.yaw(), SkyScreen.pitch());
-			setPosition(SkyScreen.eye());
+			setRotation(screen.cameraYaw(), screen.cameraPitch());
+			setPosition(screen.cameraAt());
 		}
 	}
 }

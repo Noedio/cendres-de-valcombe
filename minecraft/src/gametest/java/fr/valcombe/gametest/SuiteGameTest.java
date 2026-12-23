@@ -50,6 +50,7 @@ public class SuiteGameTest implements FabricClientGameTest {
 		TESTS.put("Parties", PartiesGameTest::new);
 		TESTS.put("AtelierCarte", AtelierCarteGameTest::new);
 		TESTS.put("MapHand", MapHandGameTest::new);
+		TESTS.put("Etabli", EtabliGameTest::new);
 		TESTS.put("AteliersFinitions", AteliersFinitionsGameTest::new);
 		TESTS.put("AtelierHd", AtelierHdGameTest::new);
 		TESTS.put("Recette", RecetteGameTest::new);

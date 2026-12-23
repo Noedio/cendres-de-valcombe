@@ -697,20 +697,18 @@ public final class MapEditor {
 
 	private final Map<String, Retouche> retouches = new HashMap<>();
 	/** On peut agrandir un bâtiment en le retouchant : de combien autour, et de combien au-dessus. */
-	static final int GROW = 3;
-	static final int GROW_UP = 8;
+	static final int GROW = 9;
+	static final int GROW_UP = 20;
+	private final Etabli etabli = new Etabli(this);
+
+	Etabli etabli() {
+		return etabli;
+	}
 
 	/** Conduit ce joueur devant le bâtiment dont l'ancre est là, pour le retoucher à la main. */
 	String enterBuilding(ServerPlayer p, BlockPos feet) {
-		require(p);
-		host().requireFree();
-		Village.Batiment b = batimentAt(feet);
-		if (b == null) {
-			throw new GameException("Ce bâtiment n'est plus là.");
-		}
+		Village.Batiment b = begin(p, feet).b();
 		int[] c = b.boite();
-		Box around = new Box(c[0] - GROW, c[1], c[2] - GROW, c[3] + GROW, Math.min(level().getMaxY(), c[4] + GROW_UP), c[5] + GROW);
-		retouches.put(p.getScoreboardName(), new Retouche(level(), b, around, snap(around)));
 		int q = b.tour() & 3;
 		int dx = q == 1 ? 1 : q == 3 ? -1 : 0;
 		int dz = q == 0 ? -1 : q == 2 ? 1 : 0;
@@ -720,6 +718,72 @@ public final class MapEditor {
 		p.onUpdateAbilities();
 		p.teleportTo(level(), x, feet.getY() + 3, z, java.util.Set.of(), q * 90f, 12f, false);
 		return "";
+	}
+
+	/** La retouche de ce bâtiment par ce joueur : celle qu'il a commencée, sinon une nouvelle. */
+	private Retouche begin(ServerPlayer p, BlockPos feet) {
+		require(p);
+		host().requireFree();
+		Village.Batiment b = batimentAt(feet);
+		if (b == null) {
+			throw new GameException("Ce bâtiment n'est plus là.");
+		}
+		Retouche now = retouches.get(p.getScoreboardName());
+		if (now != null && now.level() == level() && feet(now.b()).equals(feet)) {
+			return now;
+		}
+		if (now != null && now.level() == level() && differs(now)) {
+			finishBuilding(p, "une"); // un autre était resté en chantier : ce qu'il est devenu compte
+			b = batimentAt(feet);
+		}
+		int[] c = b.boite();
+		Box around = new Box(c[0] - GROW, c[1], c[2] - GROW, c[3] + GROW, Math.min(level().getMaxY(), c[4] + GROW_UP), c[5] + GROW);
+		Retouche r = new Retouche(level(), b, around, snap(around));
+		retouches.put(p.getScoreboardName(), r);
+		etabli.forget(p.getScoreboardName());
+		return r;
+	}
+
+	/** Ce bâtiment sur l'Établi : tout ce qui l'entoure, et le terrain sans lui. */
+	Etabli.Zone retouche(ServerPlayer p, BlockPos feet) {
+		Retouche r = begin(p, feet);
+		int[] c = r.b().boite();
+		Box was = new Box(c[0], c[1], c[2], c[3], c[4], c[5]);
+		Clip ground = terrains.get(r.b());
+		Clip sol = r.before().withPatch(r.around().min(), ground == null ? guessTerrain(was) : ground, was.min());
+		return new Etabli.Zone(r.level(), r.around().min(), sol, feet, r.b().nom(), r.b().repere(), null);
+	}
+
+	void requireRetouche(ServerPlayer p) {
+		require(p);
+		host().requireFree();
+		if (!retouches.containsKey(p.getScoreboardName())) {
+			throw new GameException("Aucun bâtiment en cours de retouche.");
+		}
+	}
+
+	/** Le bâtiment que ce joueur retouche a-t-il changé depuis qu'il a commencé ? */
+	boolean retouched(ServerPlayer p) {
+		Retouche r = retouches.get(p.getScoreboardName());
+		return r != null && r.level() == level() && differs(r);
+	}
+
+	private boolean differs(Retouche r) {
+		Box a = r.around();
+		BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+		for (int i = 0; i < r.before().cells.length; i++) {
+			m.set(a.x0() + i % a.width(), a.y0() + i / (a.width() * a.length()), a.z0() + i / a.width() % a.length());
+			if (level().getBlockState(m) != r.before().palette.get(r.before().cells[i])) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** De combien de quarts ce bâtiment est tourné depuis le catalogue. */
+	int quarters(ServerLevel level, BlockPos feet) {
+		Village.Batiment b = work == level ? batimentAt(feet) : null;
+		return b == null ? 0 : b.tour();
 	}
 
 	/**
@@ -733,6 +797,11 @@ public final class MapEditor {
 			throw new GameException("Aucun bâtiment en cours de retouche.");
 		}
 		host().requireFree();
+		if (!differs(r)) {
+			retouches.remove(p.getScoreboardName());
+			etabli.forget(p.getScoreboardName());
+			return "";
+		}
 		BlockPos feet = feet(r.b());
 		Village v = village();
 		keepList(v);
@@ -759,8 +828,14 @@ public final class MapEditor {
 			was.min());
 		Village.Batiment now = batiment(old.nom(), old.repere(), feet, zone, terrain, old.tour());
 		apply(new Swap(now, old));
+		// D'un seul geste à annuler, une fois la retouche finie.
+		Change c1 = new Change("Retouche de « " + old.nom() + " »", java.util.List.of(new Piece(a.min(), r.before())), null,
+			java.util.List.of(new Swap(now, old)));
+		history.record(c1, c1.volume());
+		SharedUndo.recorded(SharedUndo.Stack.STRUCTURES);
 		edited();
 		retouches.remove(p.getScoreboardName());
+		etabli.forget(p.getScoreboardName());
 		if (choice.equals("une")) {
 			return "Gardé : " + now.nom();
 		}
@@ -998,7 +1073,7 @@ public final class MapEditor {
 		return o;
 	}
 
-	private static void sendPreview(ServerPlayer p, String json) {
+	static void sendPreview(ServerPlayer p, String json) {
 		if (ViewSync.hasClientMod(p)) {
 			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new fr.valcombe.net.ValcombeNet.PreviewPayload(json));
 		}

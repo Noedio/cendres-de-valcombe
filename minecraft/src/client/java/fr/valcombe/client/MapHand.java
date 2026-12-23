@@ -6,11 +6,11 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.hd.Hd;
 import fr.valcombe.client.hd.HdStyle;
+import fr.valcombe.client.screen.EtabliScreen;
 import fr.valcombe.client.screen.SkyScreen;
 import fr.valcombe.mc.SeatCircle;
 import fr.valcombe.mc.Turn;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,7 +26,6 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -167,8 +166,8 @@ public final class MapHand {
 	private MapHand() {
 	}
 
-	/** Le bâtiment qu'on est allé retoucher bloc par bloc, et ce qui se trouvait là en arrivant. */
-	private record Edit(Target what, BlockPos a, BlockPos b, List<BlockState> before, boolean near) {
+	/** Le bâtiment qu'on est allé retoucher à pied ; near : on y était venu par le sol. */
+	private record Edit(String name, BlockPos feet, boolean near) {
 	}
 
 	private static Edit edit;
@@ -461,35 +460,20 @@ public final class MapHand {
 	// Retoucher un bâtiment bloc par bloc
 	// ------------------------------------------------------------------
 
-	/** Descend devant ce bâtiment pour le retoucher à la main. */
-	public static void enter(Target t, boolean near) {
-		AABB x = t.box();
-		// La même marge que le serveur (MapEditor.GROW) : on peut l'agrandir un peu.
-		BlockPos a = BlockPos.containing(x.minX - 3, x.minY - 1, x.minZ - 3);
-		BlockPos b = BlockPos.containing(x.maxX + 2, x.maxY + 7, x.maxZ + 2);
-		edit = new Edit(t, a, b, blocks(a, b), near);
-		send("entrer " + xyz(t.feet()));
+	/** Descend devant ce bâtiment pour le retoucher à la main, bloc par bloc. */
+	public static void enter(String name, BlockPos feet, boolean near) {
+		edit = new Edit(name, feet, near);
+		send("entrer " + xyz(feet));
 	}
 
-	private static List<BlockState> blocks(BlockPos a, BlockPos b) {
-		var level = Minecraft.getInstance().level;
-		List<BlockState> out = new ArrayList<>();
-		for (BlockPos p : BlockPos.betweenClosed(a, b)) {
-			out.add(level.getBlockState(p));
-		}
-		return out;
-	}
-
-	/** Le bâtiment qu'on vient de retoucher, s'il a changé (à demander : pour lui seul, ou pour tous) ; null sinon. */
-	public static Target edited() {
+	/** Remet sur l'Établi le bâtiment qu'on retouchait à pied ; faux s'il n'y en a pas. */
+	public static boolean resume() {
 		if (edit == null) {
-			return null;
+			return false;
 		}
-		if (blocks(edit.a(), edit.b()).equals(edit.before())) {
-			edit = null;
-			return null;
-		}
-		return edit.what();
+		EtabliScreen.open(edit.feet(), edit.near());
+		edit = null;
+		return true;
 	}
 
 	/** Fin de la retouche : « une », « toutes » ou « modele ». */
@@ -553,8 +537,11 @@ public final class MapHand {
 		if (Minecraft.getInstance().gui.screen() != null || !holding()) {
 			return false;
 		}
+		if (resume()) {
+			return true;
+		}
 		look();
-		Target t = edit != null ? edit.near() ? edit.what() : null : hover;
+		Target t = hover;
 		Minecraft.getInstance().gui.setScreen(t == null || t.kind() == Kind.CENTRE ? new SkyScreen() : new SkyScreen(t));
 		return true;
 	}
@@ -725,10 +712,10 @@ public final class MapHand {
 		if (Util.getMillis() - saidAt < 2600) {
 			line(hd, said, saidError ? RED : Hd.LIGHT, w, y);
 		} else if (holding()) {
-			line(hd, edit != null ? "Clic droit : terminer"
+			line(hd, edit != null ? "Clic droit : retour à l'établi"
 				: "Clic droit : " + (hover == null || hover.kind() == Kind.CENTRE ? "vue du ciel" : hover.name()), Hd.LIGHT, w, y);
 		} else if (edit != null) {
-			line(hd, edit.what().name() + " : casse, pose, puis reprends la main", Hd.LIGHT, w, y);
+			line(hd, edit.name() + " : casse, pose, puis reprends la main", Hd.LIGHT, w, y);
 		}
 	}
 

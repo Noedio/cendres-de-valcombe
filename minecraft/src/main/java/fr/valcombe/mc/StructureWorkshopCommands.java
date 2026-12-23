@@ -73,7 +73,7 @@ final class StructureWorkshopCommands {
 	}
 
 	/** Qui voit ces commandes : un joueur qui peut construire là où il est, ou un opérateur. */
-	private static boolean allowed(CommandSourceStack src) {
+	static boolean allowed(CommandSourceStack src) {
 		ServerPlayer p = src.getPlayer();
 		if (p == null) {
 			return false;

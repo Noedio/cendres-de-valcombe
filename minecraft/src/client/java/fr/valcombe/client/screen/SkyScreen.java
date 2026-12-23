@@ -8,7 +8,6 @@ import fr.valcombe.client.ClientState;
 import fr.valcombe.client.MapHand;
 import fr.valcombe.client.Vignettes;
 import fr.valcombe.client.hd.Hd;
-import fr.valcombe.client.hd.HdScreen;
 import fr.valcombe.client.hd.HdStyle;
 import fr.valcombe.client.ui.WaxButton;
 import fr.valcombe.mc.SeatCircle;
@@ -17,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
@@ -30,8 +28,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
-import org.joml.Vector3fc;
-
 /**
  * L'atelier carte vu du ciel : le vrai village, la caméra au-dessus (CameraMixin). On glisse une maison ou un trône pour
  * le déplacer, on clique dessus pour le tourner, le changer, le retoucher ou le retirer. En haut, le nombre de joueurs et
@@ -41,10 +37,7 @@ import org.joml.Vector3fc;
  * <p>
  * Le même écran sert les pieds sur terre : ouvert sur un objet qu'on a devant soi, il ne montre que ses boutons.
  */
-public class SkyScreen extends HdScreen {
-	private static final int BAR = 26;
-	private static final int STRIP = 62;
-	private static final int TILE = 72;
+public class SkyScreen extends AirScreen {
 	private static final Map<String, String> THEMES = Map.of("gothique", "Gothique", "monastere", "Monastère", "port", "Port");
 
 	/** Ce que regarde la caméra, d'où et de quel côté ; gardé d'une ouverture à l'autre dans le même atelier. */
@@ -63,12 +56,9 @@ public class SkyScreen extends HdScreen {
 	/** Ouvert sur l'objet qu'on a devant soi : la caméra reste au joueur, sans barre du haut ni rangée du bas. */
 	private final boolean near;
 	private List<Tile> tiles = List.of();
-	private double scroll;
 	/** La rangée du bas montre les modèles du bâtiment choisi. */
 	private boolean changing;
 	private boolean all;
-	/** Le bâtiment qu'on vient de retoucher : pour lui seul, ou pour tous ? */
-	private MapHand.Target asked;
 	private final List<WaxButton> bar = new ArrayList<>();
 	private MapHand.Target barFor;
 
@@ -101,22 +91,19 @@ public class SkyScreen extends HdScreen {
 		return near;
 	}
 
-	private int top() {
+	@Override
+	int top() {
 		return near ? 0 : BAR;
 	}
 
-	private int strip() {
+	@Override
+	int strip() {
 		return near && !changing ? 0 : STRIP;
 	}
 
 	@Override
-	protected int[] panelSize() {
-		return new int[] {width, height};
-	}
-
-	@Override
-	public boolean showsReplies() {
-		return false; // MapHand reçoit les réponses, dites au-dessus de la rangée du bas
+	int tileCount() {
+		return tiles.size();
 	}
 
 	// ------------------------------------------------------------------
@@ -132,12 +119,24 @@ public class SkyScreen extends HdScreen {
 		return Minecraft.getInstance().gui.screen() instanceof SkyScreen s && !s.near;
 	}
 
-	public static float yaw() {
+	@Override
+	boolean flies() {
+		return !near;
+	}
+
+	@Override
+	public float cameraYaw() {
 		return yaw;
 	}
 
-	public static float pitch() {
+	@Override
+	public float cameraPitch() {
 		return pitch;
+	}
+
+	@Override
+	public Vec3 cameraAt() {
+		return eye();
 	}
 
 	public static Vec3 eye() {
@@ -146,42 +145,13 @@ public class SkyScreen extends HdScreen {
 
 	/** La direction sous la souris, ou null si elle est sur un bouton ou une barre. */
 	public static Vec3 aim() {
-		Minecraft mc = Minecraft.getInstance();
-		if (!(mc.gui.screen() instanceof SkyScreen s)) {
-			return null;
-		}
-		var window = mc.getWindow();
-		double x = mc.mouseHandler.xpos() * s.width / window.getScreenWidth();
-		double y = mc.mouseHandler.ypos() * s.height / window.getScreenHeight();
-		return s.overWorld(x, y) ? s.direction(x, y) : null;
-	}
-
-	private Vec3 direction(double x, double y) {
-		Camera c = minecraft.gameRenderer.mainCamera();
-		double t = Math.tan(Math.toRadians(c.getFov()) / 2);
-		double up = (1 - 2 * y / height) * t;
-		double left = (1 - 2 * x / width) * t * width / height;
-		return vec(c.forwardVector()).add(vec(c.upVector()).scale(up)).add(vec(c.leftVector()).scale(left)).normalize();
-	}
-
-	private static Vec3 vec(Vector3fc v) {
-		return new Vec3(v.x(), v.y(), v.z());
+		return Minecraft.getInstance().gui.screen() instanceof SkyScreen s ? s.underMouse() : null;
 	}
 
 	/** Le point du sol de la place sous la souris (le plan, pas le relief), pour faire glisser la vue. */
 	private Vec3 ground(double x, double y) {
 		Vec3 d = direction(x, y);
 		return d.y > -0.05 ? null : eye().add(d.scale((target.y - eye().y) / d.y));
-	}
-
-	/** Où ce point du monde tombe à l'écran, en unités d'interface ; pour les tests en jeu aussi. */
-	public double[] onScreen(Vec3 at) {
-		Vec3 p = minecraft.gameRenderer.projectPointToScreen(at);
-		return new double[] {(p.x + 1) / 2 * width, (1 - p.y) / 2 * height};
-	}
-
-	private boolean overWorld(double x, double y) {
-		return y > top() && y < height - strip() && getChildAt(x, y).isEmpty();
 	}
 
 	/** Cadre tout le village à la première ouverture dans cet atelier. */
@@ -217,27 +187,17 @@ public class SkyScreen extends HdScreen {
 	@Override
 	public void added() {
 		super.added();
-		if (!Minecraft.getInstance().gui.hud.isHidden()) {
-			Minecraft.getInstance().gui.hud.toggle(); // la barre d'objets n'a rien à faire dans le ciel
+		if (!near) {
+			MapHand.select(null);
 		}
-		asked = MapHand.edited();
-		if (asked != null || !near) {
-			MapHand.select(asked);
-		}
+		MapHand.resume(); // on était descendu retoucher un bâtiment à pied : il revient sur l'Établi
 	}
 
 	@Override
 	public void removed() {
 		super.removed();
-		if (Minecraft.getInstance().gui.hud.isHidden()) {
-			Minecraft.getInstance().gui.hud.toggle();
-		}
 		MapHand.letGo();
 		MapHand.select(null);
-		if (asked != null) {
-			asked = null;
-			MapHand.finish("une");
-		}
 	}
 
 	// ------------------------------------------------------------------
@@ -304,27 +264,14 @@ public class SkyScreen extends HdScreen {
 		seatsAt = Util.getMillis();
 	}
 
-	private static boolean isHouse(MapHand.Target t) {
-		return "maison".equals(MapHand.markOf(t));
-	}
-
 	/** Les boutons de l'objet choisi, à côté de lui. */
 	private void buildBar() {
-		MapHand.Target t = asked != null ? asked : MapHand.selected();
+		MapHand.Target t = MapHand.selected();
 		if (t == null) {
 			changing = false;
 			return;
 		}
 		barFor = t;
-		if (asked != null) {
-			boolean house = isHouse(t);
-			act(house ? "Cette maison" : "Celui-ci", 78, () -> answer("une"));
-			act(house ? "Toutes les maisons" : "Tous les mêmes", 100, () -> answer("toutes"));
-			if (ClientState.bool(MapWorkshopScreen.data(), "operateur")) {
-				act("Nouveau modèle", 90, () -> answer("modele"));
-			}
-			return;
-		}
 		boolean built = t.kind() == MapHand.Kind.BATIMENT;
 		if (built || t.kind() == MapHand.Kind.TRONE) {
 			act("Tourner", 52, () -> MapHand.turn(t));
@@ -336,8 +283,10 @@ public class SkyScreen extends HdScreen {
 				rebuildSoon();
 			});
 			act("Modifier", 52, () -> {
-				MapHand.enter(t, near);
-				onClose();
+				EtabliScreen.open(t.feet(), near);
+				if (near) {
+					onClose();
+				}
 			});
 		}
 		if (t.kind() != MapHand.Kind.CENTRE) {
@@ -354,12 +303,6 @@ public class SkyScreen extends HdScreen {
 
 	private void act(String label, int w, Runnable action) {
 		bar.add(button(0, 0, w, label, action).key("choisi:" + label));
-	}
-
-	private void answer(String choice) {
-		asked = null;
-		MapHand.finish(choice);
-		rebuildSoon();
 	}
 
 	/** Garde les boutons au-dessus de l'objet choisi, sans sortir de l'écran. */
@@ -380,7 +323,7 @@ public class SkyScreen extends HdScreen {
 		Vec3 top = new Vec3(barFor.box().getCenter().x, barFor.box().maxY, barFor.box().getCenter().z);
 		double[] at = onScreen(top);
 		int x = Mth.clamp((int) at[0] - w / 2, 4, Math.max(4, width - w - 4));
-		int y = Mth.clamp((int) at[1] - 26, BAR + (asked != null ? 18 : 4), height - STRIP - 24);
+		int y = Mth.clamp((int) at[1] - 26, BAR + 4, height - STRIP - 24);
 		layBar(x, y, !hidden);
 	}
 
@@ -434,21 +377,11 @@ public class SkyScreen extends HdScreen {
 		}
 	}
 
-	private double maxScroll() {
-		return Math.max(0, tiles.size() * TILE + 6 - width);
-	}
-
-	private int tileAt(double x, double y) {
-		int i = (int) Math.floor((x + scroll - 4) / TILE);
-		return y < height - strip() || i < 0 || i >= tiles.size() ? -1 : i;
-	}
-
 	/** Le milieu de cette case de la rangée du bas, amenée à l'écran ; null si elle n'y est pas. Pour les tests en jeu. */
 	public double[] tile(String name) {
 		for (int i = 0; i < tiles.size(); i++) {
 			if (tiles.get(i).name().equals(name)) {
-				scroll = Mth.clamp(i * TILE - width / 2.0, 0, maxScroll());
-				return new double[] {4 + i * TILE + TILE / 2.0 - scroll, height - STRIP / 2.0};
+				return showTile(i);
 			}
 		}
 		return null;
@@ -474,7 +407,7 @@ public class SkyScreen extends HdScreen {
 			return true;
 		}
 		turning = e.button() == InputConstants.MOUSE_BUTTON_RIGHT;
-		if (!MapHand.inWorkshop() || asked != null || e.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+		if (!MapHand.inWorkshop() || e.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return true;
 		}
 		int i = tileAt(e.x(), e.y());
@@ -512,8 +445,8 @@ public class SkyScreen extends HdScreen {
 
 	/** À chaque image, bouton tenu : ce qu'on glisse suit la souris (l'objet, le sol, ou la vue qui pivote). */
 	private void follow() {
-		double x = minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth();
-		double y = minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight();
+		double x = mouseX();
+		double y = mouseY();
 		if (turning) {
 			yaw = Mth.wrapDegrees(yaw + (float) (x - pressX) * 0.6f);
 			pitch = Mth.clamp(pitch + (float) (y - pressY) * 0.4f, 25, 89);
@@ -558,7 +491,7 @@ public class SkyScreen extends HdScreen {
 			return true;
 		}
 		if (y >= height - strip()) {
-			scroll = Mth.clamp(scroll - (sy + sx) * TILE, 0, maxScroll());
+			scrollBy(-(sy + sx) * TILE);
 		} else if (MapHand.heldName() != null) {
 			MapHand.turnHeld(sy > 0 ? 1 : -1);
 		} else if (!near) {
@@ -581,7 +514,7 @@ public class SkyScreen extends HdScreen {
 			return true;
 		}
 		MapHand.Target t = MapHand.selected();
-		if (e.key() == InputConstants.KEY_DELETE && t != null && asked == null && t.kind() != MapHand.Kind.CENTRE) {
+		if (e.key() == InputConstants.KEY_DELETE && t != null && t.kind() != MapHand.Kind.CENTRE) {
 			MapHand.remove(t);
 			if (near) {
 				onClose();
@@ -641,30 +574,21 @@ public class SkyScreen extends HdScreen {
 			if (strip() > 0) {
 				band(hd, hd.px(height - STRIP), hd.px(height), false);
 			}
-			for (int i = 0; i < tiles.size(); i++) {
-				int x = (int) Math.round(4 + i * TILE - scroll);
-				if (x > -TILE && x < width) {
-					tile(hd, tiles.get(i), x, tileAt(mouseX, mouseY) == i);
-				}
-			}
+			eachTile(i -> tile(hd, tiles.get(i), i, tileAt(mouseX, mouseY) == i));
 			String said = MapHand.fresh();
 			int over = tileAt(mouseX, mouseY);
 			int y = hd.px(height - strip()) - hd.u(18);
-			if (asked != null && !bar.isEmpty()) {
-				WaxButton first = bar.get(0);
-				hd.textShadow(st, "Garder ces changements pour :", hd.px(first.getX()), hd.px(first.getY()) - hd.u(14), Hd.LIGHT, 0xE0140A0C);
-			}
 			if (said != null) {
 				message(hd, said, MapHand.freshIsError() ? 0xFFFF7A6A : Hd.LIGHT, y);
 			} else if (over >= 0) {
 				message(hd, tiles.get(over).name(), Hd.LIGHT, y); // les noms longs sont coupés dans leur case
 			} else if (near) {
-				if (asked == null && !changing && barFor != null) {
+				if (!changing && barFor != null) {
 					message(hd, barFor.name(), Hd.LIGHT, hd.px(height / 2 + 10) - hd.u(18));
 				}
 			} else if (!ClientState.bool(d, "jouable")) {
 				message(hd, ClientState.str(d, "verdict"), 0xFFFFB07A, y);
-			} else if (!learned && asked == null) {
+			} else if (!learned) {
 				message(hd, "Glisse une maison pour la déplacer, clique dessus pour la changer", Hd.LIGHT, y);
 			}
 			if (!near && ClientState.bool(d, "genere") && ClientState.bool(d, "operateur")) {
@@ -674,45 +598,13 @@ public class SkyScreen extends HdScreen {
 		}
 	}
 
-	private static void band(Hd hd, int y0, int y1, boolean top) {
-		int w = hd.screenWidth();
-		hd.fill(0, y0, w, y1, 0xE81E1216);
-		int t = Math.max(1, hd.u(0.75));
-		hd.fill(0, top ? y1 - t : y0, w, top ? y1 : y0 + t, 0xFFD9B45A);
-	}
-
-	private void message(Hd hd, String text, int color, int y) {
-		HdStyle st = HdStyle.FORT;
-		String t = hd.ellipsize(st, text == null ? "" : text, hd.px(width) - hd.u(30));
-		int w = hd.width(st, t) + hd.u(14);
-		int x = (hd.px(width) - w) / 2;
-		hd.fill(x, y - hd.u(2), x + w, y + hd.lineHeight(st) + hd.u(1), 0xB01E1216);
-		hd.text(st, t, x + hd.u(7), y, color);
-	}
-
-	private void tile(Hd hd, Tile t, int left, boolean over) {
-		int x = hd.px(left);
-		int y = hd.px(height - STRIP + 4);
-		int w = hd.px(TILE - 3);
-		int h = hd.px(STRIP - 8);
-		hd.fill(x, y, x + w, y + h, over ? 0x60D9B45A : 0x30FFFFFF);
-		if (over) {
-			hd.frame(x, y, w, h, Math.max(1, hd.u(1)), Hd.GOLD);
-		}
-		HdStyle st = HdStyle.PETIT;
-		int text = hd.lineHeight(st) + hd.u(1);
-		int side = h - text - hd.u(2);
-		int ix = x + (w - side) / 2;
-		if (t.icon() == null) {
-			Vignettes.draw(hd, "structure:" + t.id(), t.stamp(), ix, y + hd.u(2), side, side);
-		} else {
-			var g = hd.graphics();
-			g.pose().pushMatrix();
-			g.pose().translate(ix, y + hd.u(2));
-			g.pose().scale(side / 16f, side / 16f);
-			g.fakeItem(t.icon(), 0, 0);
-			g.pose().popMatrix();
-		}
-		hd.textCentered(st, hd.ellipsize(st, t.name(), w - hd.u(2)), x + w / 2, y + h - text, Hd.LIGHT);
+	private void tile(Hd hd, Tile t, int i, boolean over) {
+		tile(hd, i, t.name(), over, false, (x, y, side) -> {
+			if (t.icon() == null) {
+				Vignettes.draw(hd, "structure:" + t.id(), t.stamp(), x, y, side, side);
+			} else {
+				item(hd, t.icon(), x, y, side);
+			}
+		});
 	}
 }

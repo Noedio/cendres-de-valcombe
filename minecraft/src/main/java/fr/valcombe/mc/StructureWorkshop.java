@@ -1055,6 +1055,9 @@ public final class StructureWorkshop implements WorldManager.Listener {
 			return;
 		}
 		hover();
+		if (ticks % 5 == 0 && ValcombeMod.editor() != null) {
+			ValcombeMod.editor().etabli().servir(server);
+		}
 		if (ticks % 100 == 50 && !queue.busy()) {
 			sync(level);
 		}
@@ -1383,6 +1386,52 @@ public final class StructureWorkshop implements WorldManager.Listener {
 		focus.put(p.getUUID(), plot.id);
 		p.teleportTo(level, plot.x + 0.5, S + 1, plot.lecternZ() - 1.5, Set.of(), 0f, 20f, false);
 		return "Devant « " + name(plot) + " ».";
+	}
+
+	/** Conduit ce joueur à cette parcelle, s'il n'y est pas déjà. */
+	void approach(ServerPlayer p, String id) {
+		ServerLevel level = hereOrGo(p);
+		StructurePlots.Plot plot = current(p, level, id);
+		if (!focus.getOrDefault(p.getUUID(), "").equals(plot.id) || l(p, plot) > plot.rayon + 24) {
+			visit(p, plot.id);
+		}
+	}
+
+	/** Cette parcelle est-elle posée, prête à être retouchée ? */
+	boolean ready(ServerPlayer p, String id) {
+		return !pending.contains(current(p, here(p), id).id);
+	}
+
+	/** Une parcelle sur l'Établi : son intérieur, et son sol quadrillé nu. */
+	Etabli.Zone zone(ServerPlayer p, String id) {
+		ServerLevel level = here(p);
+		StructurePlots.Plot plot = current(p, level, id);
+		requireIdle(plot);
+		int r = plot.rayon;
+		int side = 2 * r + 1;
+		int h = plot.bas + plot.haut + 1;
+		List<BlockState> palette = List.of(soil(0, 0), soil(1, 1), Blocks.AIR.defaultBlockState());
+		int[] cells = new int[side * side * h];
+		for (int i = 0; i < cells.length; i++) {
+			cells[i] = i / (side * side) > plot.bas ? 2 : soil(i % side - r, i / side % side - r) == palette.get(0) ? 0 : 1;
+		}
+		String repere = !plot.brouillon && store.exists(plot.id) ? store.def(plot.id).repere : "";
+		return new Etabli.Zone(level, new BlockPos(plot.x - r, S - plot.bas, plot.z - r), new Clip(side, h, side, palette, cells,
+			new HashMap<>()), new BlockPos(plot.x, S + 1, plot.z), name(plot), repere, plot.id);
+	}
+
+	private static double l(ServerPlayer p, StructurePlots.Plot plot) {
+		return Math.max(Math.abs(p.getX() - plot.x), Math.abs(p.getZ() - plot.z));
+	}
+
+	/** Ce joueur peut-il retoucher cette parcelle maintenant ? Une GameException sinon. */
+	void requireFree(ServerPlayer p, String id) {
+		requireIdle(current(p, here(p), id));
+	}
+
+	/** Des blocs de cette parcelle viennent de changer. */
+	void touched(String id) {
+		dirtyCache.remove(id);
 	}
 
 	/** La liste des parcelles dans le chat, par rangée, chacune cliquable pour y aller. */

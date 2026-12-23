@@ -1423,7 +1423,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 	private static final int HAND_REACH = 160;
 
 	/** Les nombres entiers d'un geste de la main, lus l'un après l'autre. */
-	private static final class Words {
+	static final class Words {
 		private final String[] words;
 		private int at;
 

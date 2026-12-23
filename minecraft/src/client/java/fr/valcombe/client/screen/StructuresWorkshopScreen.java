@@ -227,6 +227,10 @@ public class StructuresWorkshopScreen extends HdScreen {
 			});
 			return;
 		}
+		HdButton edit = button(rx, y1 - 22, rw, "Modifier", () -> {
+			EtabliScreen.open(str(p, "id"));
+			onClose();
+		}).primary().tooltip("Portes, fenêtres, toit, meubles, taille : ajouter, enlever, changer, à la souris.");
 		HdButton save = button(rx, y1, half, "Enregistrer", () -> act(p, "enregistrer", false))
 			.tooltip(builtin ? "Capture la parcelle : cette version remplace l'originale partout (village généré, éditeur, Atelier web)."
 				: "Capture la parcelle et la range dans le catalogue.");
@@ -271,7 +275,7 @@ public class StructuresWorkshopScreen extends HdScreen {
 			}
 		}
 		if (busy) {
-			for (HdButton b : List.of(save, reset, second, turn, third)) {
+			for (HdButton b : List.of(edit, save, reset, second, turn, third)) {
 				b.disabled().tooltip("Pose en cours : un instant.");
 			}
 		}
@@ -307,7 +311,7 @@ public class StructuresWorkshopScreen extends HdScreen {
 	protected void drawHd(Hd hd) {
 		int rx = hd.px(px + LIST_W + 20);
 		int rw = hd.px(pw - LIST_W - 30);
-		int bottom = hd.px(py + ph - 96);
+		int bottom = hd.px(py + ph - 118);
 		if (mode == Mode.NOUVELLE) {
 			hd.text(HdStyle.SECTION, "Nouvelle structure", rx, hd.px(py + 14), Hd.WINE);
 			hd.text(HdStyle.PETIT, "Son nom, puis la taille de sa parcelle.", rx, hd.px(py + 30), Hd.INK_SOFT);
