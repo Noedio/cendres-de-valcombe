@@ -144,6 +144,8 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		final Map<BlockPos, Map<BlockPos, BlockState>> prefabs = new HashMap<>();
 		/** Dernière fois qu'une pose a échoué (ticks), pour ne pas la relancer en boucle. */
 		int failedAt = -1_000_000;
+		/** Versions gardées juste avant chaque reconstruction du village (réglages changés) ; vidée dès qu'on y retouche. */
+		final Deque<String> rebuiltFrom = new ArrayDeque<>();
 
 		Draft(String world) {
 			this.world = world;
@@ -487,6 +489,12 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 
 	/** Bâtit ce village généré au centre de cet atelier ; ses repères deviennent ceux de l'atelier. */
 	private void startVillage(WorldEntry e, ServerLevel level, Draft d, MapSender.Generated g, ServerPlayer watcher) {
+		startVillage(e, level, d, g, watcher, null, null);
+	}
+
+	/** Le même, à la place de la carte old (null : le monde est neuf), dont l'état est gardé dans la version kept. */
+	private void startVillage(WorldEntry e, ServerLevel level, Draft d, MapSender.Generated g, ServerPlayer watcher, PlacedMap old,
+			String kept) {
 		d.pose = "village";
 		d.places = g.seats();
 		d.taille = g.size();
@@ -496,7 +504,14 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		writeState(e, d);
 		Village v = Village.generated(CENTER, g.theme(), g.seats(), g.size(), g.houses());
 		UUID viewer = watcher == null ? null : watcher.getUUID();
-		placer.build("Construction du village dans l'atelier « " + e.nom() + " »", level, v.planBuild(level), CENTER, v.extent(),
+		BuildQueue.Plan plan = v.planBuild(level);
+		int radius = v.extent();
+		if (old != null) {
+			plan.first(MapPlacer.flatPart(old.min(), old.max()));
+			plan.after.add(0, () -> MapPlacer.removeDecor(level, null, old));
+			radius = Math.max(radius, old.rayon());
+		}
+		placer.build("Construction du village dans l'atelier « " + e.nom() + " »", level, plan, CENTER, radius,
 			p -> p.getUUID().equals(viewer)).whenComplete((ok, error) -> {
 				if (drafts.get(e.id()) != d) {
 					return;
@@ -521,7 +536,18 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 				d.signature = null;
 				d.changed = true;
 				d.lastSave = ticks;
+				if (kept == null) {
+					d.rebuiltFrom.clear();
+				} else {
+					d.rebuiltFrom.push(kept); // « + » deux fois : « Annuler » les défait une par une
+				}
 				writeState(e, d);
+				if (kept != null) {
+					if (editor != null && editor.worksIn(level)) {
+						editor.forgetHistory();
+					}
+					return; // on y est déjà
+				}
 				ServerPlayer p = viewer == null ? null : server.getPlayerList().getPlayer(viewer);
 				if (p != null) {
 					try {
@@ -580,6 +606,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 				saveDraft(e, d);
 				d.signature = null;
 				d.changed = true;
+				d.rebuiltFrom.clear();
 				d.lastSave = ticks;
 				writeState(e, d);
 				ServerPlayer p = viewer == null ? null : server.getPlayerList().getPlayer(viewer);
@@ -751,7 +778,8 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			}
 		}
 		if (first && p.level() == level && d.v != null) {
-			BlockPos s = d.v.spawn();
+			// Sur la place même quand le village a sa salle d'attente, au bord : le jeu charge alors tout le village autour.
+			BlockPos s = d.v.isGenerated() ? d.v.center().offset(0, 1, 4) : d.v.spawn();
 			p.teleportTo(level, s.getX() + 0.5, s.getY(), s.getZ() + 0.5, Set.of(), 180f, 10f, false);
 		}
 	}
@@ -1110,6 +1138,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			}
 		}
 		d.changed = true;
+		d.rebuiltFrom.clear();
 		saveDraft(e, d);
 	}
 
@@ -1437,6 +1466,11 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 	 * retirer trone|maison|salle|batiment x y z
 	 * structure id x y z quarts
 	 * montrer batiment x y z | montrer structure id
+	 * changer x y z une|toutes id       un autre modèle
+	 * entrer x y z                      aller le retoucher bloc par bloc
+	 * finir une|toutes|modele           fin de la retouche
+	 * village trones taille theme       rebâtir le village généré
+	 * rendre                            revenir au village d'avant
 	 * </pre>
 	 */
 	public String hand(ServerPlayer p, String text) {
@@ -1454,9 +1488,25 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 				editor().sendHeld(p, built ? null : w.word(), built ? w.pos(p) : null);
 				yield "";
 			}
+			case "changer" -> {
+				BlockPos at = w.pos(p);
+				boolean all = w.word().equals("toutes");
+				yield editor().changeBuilding(p, at, w.word(), all);
+			}
+			case "entrer" -> editor().enterBuilding(p, w.pos(p));
+			case "finir" -> editor().finishBuilding(p, w.word());
+			case "village" -> handVillage(p, e, d, w);
+			case "rendre" -> {
+				if (d.rebuiltFrom.isEmpty()) {
+					throw new GameException("Rien à annuler.");
+				}
+				revert(p, d.rebuiltFrom.peek());
+				d.rebuiltFrom.pop();
+				yield "Village d'avant remis";
+			}
 			default -> throw new GameException("Geste inconnu.");
 		};
-		if (!said.isEmpty()) {
+		if (d.v != null && !said.isEmpty()) {
 			labels(e, p.level(), d); // les étiquettes suivent tout de suite, sans attendre leur prochain passage
 		}
 		return said;
@@ -1517,6 +1567,26 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			refreshThrones(e, d);
 		}
 		return said;
+	}
+
+	/** Rebâtit le village généré avec d'autres réglages ; celui d'avant, retouches comprises, est gardé en version. */
+	private String handVillage(ServerPlayer p, WorldEntry e, Draft d, Words w) {
+		requireOperator(p);
+		if (!d.v.isGenerated()) {
+			throw new GameException("Cette carte n'est pas un village généré.");
+		}
+		int seats = Math.clamp(w.number(), Village.MIN_SEATS, Village.MAX_SEATS);
+		int size = Math.clamp(w.number(), 0, 2);
+		String theme = w.word();
+		if (!Village.THEMES.contains(theme)) {
+			throw new GameException("Style inconnu.");
+		}
+		ServerLevel level = worlds.level(e.id());
+		Saved before = store(e, d, MapVersions.Kind.AVANT_RETOUR, null, null, false);
+		MapVersions.Version kept = before.capture() != null ? before.version() : maps.versions().last(mapId(e));
+		startVillage(e, level, d, new MapSender.Generated(theme, seats, size, d.v.withHouses()), p, placer.placed(level),
+			kept == null ? null : kept.id());
+		return "Village rebâti";
 	}
 
 	/** Deux trônes (ou deux maisons) au même endroit ne se verraient pas. */
@@ -1799,6 +1869,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		Draft d = e == null ? null : drafts.get(e.id());
 		if (d != null) {
 			d.changed = true;
+			d.rebuiltFrom.clear();
 		}
 	}
 
@@ -1920,6 +1991,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			Draft d = drafts.get(e.id());
 			if (d != null && before != null && !before.equals(we) && e.id().equals(inside.get(id))) {
 				d.changed = true;
+				d.rebuiltFrom.clear();
 			}
 			String was = inside.put(id, e.id());
 			if (!e.id().equals(was)) {
@@ -1956,7 +2028,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		}
 		Draft d = draft(e);
 		String nom = mapName(e, d);
-		MutableComponent c = Component.literal(mod ? "Atelier de « " + nom + " ». Clic droit avec la main : prendre, ou choisir quoi poser. "
+		MutableComponent c = Component.literal(mod ? "Atelier de « " + nom + " ». Clic droit sur une maison : la modifier. Dans le vide : tout voir du ciel. "
 			: "Atelier de « " + nom + " » : les outils « Carte : ... » posent les trônes, les maisons, le centre et la salle de "
 				+ "convocation. ").withStyle(ChatFormatting.GREEN);
 		if (BuildAccess.operator(p)) {
@@ -2237,6 +2309,8 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 			m.put("manques", lines);
 			m.put("genere", d.v.isGenerated());
 			m.put("theme", d.v.theme());
+			m.put("taille", d.v.size());
+			m.put("rebati", !d.rebuiltFrom.isEmpty());
 			BlockPos c = d.v.center();
 			m.put("place", List.of(c.getX(), c.getY(), c.getZ()));
 			m.put("reperes", marksView(d.v));
@@ -2302,7 +2376,7 @@ public final class MapWorkshop implements WorldManager.Listener, WorldManager.Gu
 		StructureStore store = ValcombeMod.structures();
 		if (store != null) {
 			for (StructureStore.Def s : store.list()) {
-				out.add(Map.of("id", s.id, "nom", s.nom, "categorie", s.categorie, "vignette", Vignettes.stampOf("structure:" + s.id)));
+				out.add(Map.of("id", s.id, "nom", s.nom, "categorie", s.categorie, "repere", s.repere, "vignette", Vignettes.stampOf("structure:" + s.id)));
 			}
 		}
 		return out;

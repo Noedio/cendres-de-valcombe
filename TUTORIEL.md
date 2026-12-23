@@ -468,13 +468,15 @@ Chaque carte en travail a son propre monde, l'**atelier carte** : plat, paisible
    - menu J › **Mondes** › **Ouvrir une carte…**, en trois onglets : **Bibliothèque** (la carte est posée au centre d'un monde neuf, puis vous y êtes conduit), **Carte vierge** (un nom, et un monde plat et vide), **Village généré** (trônes, taille, thème, maisons ; le village de Valcombe est bâti au centre, salle de convocation et salle d'attente comprises) ;
    - l'Atelier web (« Ouvrir dans un atelier », « Nouvelle carte ») ;
    - `/vc atelier carte ouvrir <carte>`, `nouvelle <nom>`, `village <trônes> [<taille> <thème> <oui|non> <nom>]`, `importer <fichier> [nom]`.
-2. **Bâtir** : à l'entrée, le mode créatif, la baguette de construction (WorldEdit) et un seul outil, « Carte : main », qui fait tout, même de loin :
-   - **Clic droit** sur un trône, une maison, une structure : le prendre ; clic droit de nouveau : le poser. **Molette** : le tourner. **Clic gauche** : le retirer.
-   - **Clic droit dans le vide** : la palette, tout ce qui se pose en images. « Cercle de trônes » les pose tous en deux clics (le milieu, puis la taille ; la molette règle leur nombre).
-   - **Retour arrière** annule, **Maj + Retour arrière** rétablit (touche réglable dans les options).
+2. **Modifier la carte** : à l'arrivée, vous voyez tout le village **du ciel**.
+   - **Glissez** une maison ou un trône pour le déplacer. Depuis la rangée du bas, glissez une structure sur le sol pour l'ajouter.
+   - **Cliquez** sur une maison : **Tourner**, **Changer** (un autre modèle, pour elle ou pour toutes les maisons), **Modifier**, **Retirer**.
+   - **Modifier** vous pose devant elle : cassez, posez, puis clic droit avec la main. Vous choisissez alors **Cette maison**, **Toutes les maisons** ou **Nouveau modèle**.
+   - En haut : le nombre de **joueurs** et le **style** (gothique, monastère, port). Le village est rebâti, sans vos retouches ; « Annuler » le rend comme il était.
+   - **Annuler**, ou Retour arrière. **Terminé** enregistre la carte.
+   - **Échap** pour redescendre. À pied, avec l'outil « Carte : main », clic droit sur une maison montre les mêmes boutons ; clic droit dans le vide ramène dans le ciel.
    - Sans le mod sur son jeu, on reçoit les anciens outils « Carte : … », un par sorte de repère.
-   - Une maison ou une salle du catalogue pose son repère avec elle. Déplacée, elle garde ses retouches et son numéro, et le terrain d'avant revient.
-   - `/vc annuler` défait aussi les repères de l'atelier. Les invités de l'atelier y bâtissent et y posent les repères comme les opérateurs ; ils n'annulent que leurs propres gestes (voir partie 14).
+   - Les invités de l'atelier peuvent tout modifier comme les opérateurs, sauf rebâtir le village et créer un modèle ; ils n'annulent que leurs propres gestes (voir partie 14).
 3. **Voir où l'on en est** : chaque repère porte une étiquette flottante, visible à travers les murs (« ♛ Trône 3 », « ⌂ Maison 3 », « ✉ Salle de convocation », « ✚ Centre de la place »), et un contour au sol ; un trait de lumière relie le trône et la maison du même numéro quand on s'en approche (le joueur du trône 3 dort dans la maison 3) ; le bord de la zone de la carte est tracé autour de vous. Au-dessus de la place, un panneau compte les repères (« 12 trônes sur 16, 12 maisons, salle de convocation : oui »), dit si la carte est **jouable** (5 trônes au moins) ou ce qui lui manque, et si elle a changé depuis son dernier enregistrement. Le même compte s'affiche au-dessus de la barre d'objets.
 4. **L'écran de l'atelier** : menu J › Mondes › **Atelier de la carte** (ou `/vc atelier carte`, ou le lien du message d'accueil). À gauche, la fiche : le compte des repères, ce qui manque, les conseils (trônes sans maison, pas de salle de convocation), le dernier enregistrement. À droite :
    - **Enregistrer** : la carte va dans la bibliothèque (toute la zone bâtie autour de la place, repères compris) et une **version** est gardée. Si rien n'a changé, rien n'est réécrit.
@@ -492,6 +494,8 @@ Le fonctionnement interne (fichiers du monde, vues, zone cherchée) est décrit 
 ## 13. L'atelier structures
 
 Un seul monde où **toutes les structures** du catalogue, fournies avec le mod et créées par vous, sont posées chacune sur sa parcelle. On les y modifie sur place, et ce qu'on enregistre est gardé.
+
+Pour changer les maisons d'un seul village, l'atelier carte est plus simple : cliquez sur une maison, puis **Modifier** (partie 12).
 
 1. **Y aller** : menu J › Mondes › « Atelier structures » › « Y aller » (il est créé à la première visite) ; ou Atelier en jeu › Structures › fiche › **Aller sur sa parcelle** ; ou l'Atelier web (« Aller à l'atelier des structures », « Voir dans l'atelier ») ; ou `/vc structures atelier`. À la première visite, on arrive en vol au-dessus de l'accueil, toutes les parcelles en vue.
 2. **Ce qu'on y trouve** : une parcelle par structure (sol quadrillé, une ligne blanche tous les 4 blocs depuis l'origine, bordure d'ardoise), des rangées par catégorie (maisons et salles, pour la place, décor, vos structures), et dans l'allée au nord de chaque rangée le **pupitre** de chaque parcelle (un lutrin) avec un panneau flottant : nom, rangée, état (« fournie », « modifiée », « créée », « nouvelle »). À l'accueil, un pupitre ouvre la liste de toutes les parcelles.

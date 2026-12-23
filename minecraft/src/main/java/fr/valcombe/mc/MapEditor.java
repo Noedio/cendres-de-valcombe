@@ -120,7 +120,7 @@ public final class MapEditor {
 	}
 
 	/** De quoi défaire (ou refaire) une opération : les zones telles qu'elles étaient, le repère et le bâtiment concernés. */
-	private record Change(String label, java.util.List<Piece> pieces, Marker marker, Swap swap) {
+	private record Change(String label, java.util.List<Piece> pieces, Marker marker, java.util.List<Swap> swaps) {
 		long volume() {
 			return pieces.stream().mapToLong(p -> p.before().volume()).sum();
 		}
@@ -153,6 +153,7 @@ public final class MapEditor {
 	public void setServer(MinecraftServer server) {
 		this.server = server;
 		desks.clear();
+		retouches.clear();
 		history.clear();
 		work = null;
 	}
@@ -273,13 +274,13 @@ public final class MapEditor {
 
 	/** Lance une opération : elle entre dans l'historique, puis ses blocs sont posés par petits lots. */
 	private void commit(String label, Box zone, Clip before, BuildQueue.Plan plan, Marker marker, Swap swap) {
-		commit(label, java.util.List.of(new Piece(zone.min(), before)), plan, marker, swap);
+		commit(label, java.util.List.of(new Piece(zone.min(), before)), plan, marker, swap == null ? java.util.List.of() : java.util.List.of(swap));
 	}
 
-	private void commit(String label, java.util.List<Piece> pieces, BuildQueue.Plan plan, Marker marker, Swap swap) {
-		Change c = new Change(label, pieces, marker, swap);
+	private void commit(String label, java.util.List<Piece> pieces, BuildQueue.Plan plan, Marker marker, java.util.List<Swap> swaps) {
+		Change c = new Change(label, pieces, marker, swaps);
 		history.record(c, c.volume());
-		apply(swap);
+		swaps.forEach(this::apply);
 		SharedUndo.recorded(SharedUndo.Stack.STRUCTURES); // le geste est au joueur dont l'action est en cours
 		// Dans le monde de la partie : sa carte est retouchée, elle sera sauvegardée avant d'être remplacée. Dans un atelier
 		// carte : elle a changé depuis son dernier enregistrement.
@@ -337,8 +338,8 @@ public final class MapEditor {
 				piece.before().length)));
 			plan.then(piece.before().plan(level(), piece.corner(), false, false));
 		}
-		Swap back = c.swap() == null ? null : new Swap(c.swap().removed(), c.swap().added());
-		apply(back);
+		java.util.List<Swap> back = c.swaps().stream().map(w -> new Swap(w.removed(), w.added())).toList();
+		back.forEach(this::apply);
 		Change inverse = new Change(c.label(), now, c.marker() == null ? null : toggle(c.marker()), back);
 		if (undo) {
 			history.putRedo(inverse, inverse.volume());
@@ -358,7 +359,11 @@ public final class MapEditor {
 			return;
 		}
 		java.util.List<Village.Batiment> list = new java.util.ArrayList<>(v.batiments());
-		int at = swap.removed() == null ? -1 : list.indexOf(swap.removed());
+		// Par sa place, pas par sa fiche : une retouche sur place a pu l'agrandir entre-temps.
+		int at = -1;
+		for (int i = 0; swap.removed() != null && at < 0 && i < list.size(); i++) {
+			at = feet(list.get(i)).equals(feet(swap.removed())) ? i : -1;
+		}
 		if (at >= 0) {
 			list.remove(at);
 		}
@@ -480,7 +485,7 @@ public final class MapEditor {
 				Clip terrain = snap(zone).withPatch(corner, pl.before(), pl.corner());
 				BuildQueue.Plan plan = pl.before().plan(level(), pl.corner(), false, false)
 					.then(clip.plan(level(), corner, false, def.fournie));
-				commit((action.equals("tourner") ? "Rotation de « " : "Retournement de « ") + nom + " »", all, before, plan, null, new Swap(batiment(nom, def.repere, pl.feet(), zone, terrain), batimentAt(pl.feet())));
+				commit((action.equals("tourner") ? "Rotation de « " : "Retournement de « ") + nom + " »", all, before, plan, null, new Swap(batiment(nom, def.repere, pl.feet(), zone, terrain, turn.quarters()), batimentAt(pl.feet())));
 				placed.set(index, new Placed(pl.id(), pl.feet(), turn, corner, zone, terrain, pl.marker()));
 				return "« " + nom + " » " + (turn.label().isEmpty() ? "dans son orientation d'origine" : turn.label()) + "." + UNDO;
 			}
@@ -492,9 +497,9 @@ public final class MapEditor {
 	// Les bâtiments d'un atelier carte, que sa main prend d'un bloc
 	// ------------------------------------------------------------------
 	/** Un bâtiment qui vient d'être posé là, et le terrain qu'il recouvre. */
-	private Village.Batiment batiment(String nom, String repere, BlockPos feet, Box zone, Clip terrain) {
+	private Village.Batiment batiment(String nom, String repere, BlockPos feet, Box zone, Clip terrain, int tour) {
 		Village.Batiment b = new Village.Batiment(nom, repere, new int[] {feet.getX(), feet.getY(), feet.getZ()},
-			new int[] {zone.x0(), zone.y0(), zone.z0(), zone.x1(), zone.y1(), zone.z1()});
+			new int[] {zone.x0(), zone.y0(), zone.z0(), zone.x1(), zone.y1(), zone.z1()}, tour);
 		terrains.put(b, terrain);
 		return b;
 	}
@@ -614,7 +619,7 @@ public final class MapEditor {
 		commit((from.equals(to) ? "Rotation de « " : "Déplacement de « ") + l.b().nom() + " »",
 			java.util.List.of(new Piece(l.zone().min(), l.now()), new Piece(corner, there)),
 			l.terrain().plan(level(), l.zone().min(), false, false).then(clip.plan(level(), corner, false, false)), marker,
-			new Swap(batiment(l.b().nom(), l.b().repere(), to, zone, terrain), l.b()));
+			java.util.List.of(new Swap(batiment(l.b().nom(), l.b().repere(), to, zone, terrain, (l.b().tour() + quarters) & 3), l.b())));
 		return (from.equals(to) ? "Tourné : " : "Déplacé : ") + l.b().nom();
 	}
 
@@ -631,6 +636,163 @@ public final class MapEditor {
 		commit("Retrait de « " + l.b().nom() + " »", l.zone(), l.now(), l.terrain().plan(level(), l.zone().min(), false, false), marker,
 			new Swap(null, l.b()));
 		return "Retiré : " + l.b().nom();
+	}
+
+	/** Un modèle à mettre à la place d'un bâtiment : ses blocs, la case de ses pieds, et ses quarts de tour depuis le catalogue. */
+	private record Model(String nom, Clip clip, int ax, int ay, int az, int tour) {
+	}
+
+	/** Les bâtiments de la même sorte que celui-ci : toutes les maisons, ou toutes les fontaines. */
+	private static java.util.List<Village.Batiment> same(Village v, Village.Batiment one) {
+		return v.batiments().stream().filter(b -> one.repere().isEmpty() ? b.repere().isEmpty() && b.nom().equals(one.nom())
+			: b.repere().equals(one.repere())).toList();
+	}
+
+	/** Met ce modèle à la place de ces bâtiments, chacun gardant sa place, son côté et son repère. Un seul geste à annuler. */
+	private int replace(String label, java.util.List<Village.Batiment> targets, Model m) {
+		java.util.List<Piece> pieces = new java.util.ArrayList<>();
+		java.util.List<Swap> swaps = new java.util.ArrayList<>();
+		BuildQueue.Plan plan = new BuildQueue.Plan();
+		for (Village.Batiment b : targets) {
+			BlockPos feet = feet(b);
+			Lifted l = lift(feet);
+			Turn turn = new Turn(b.tour() - m.tour(), false);
+			Clip clip = m.clip().turned(turn);
+			BlockPos corner = feet.offset(-turn.x(m.ax(), m.az(), m.clip().width, m.clip().length), -m.ay(),
+				-turn.z(m.ax(), m.az(), m.clip().width, m.clip().length));
+			Box zone = Box.at(corner, clip.width, clip.height, clip.length);
+			Clip there = snap(zone);
+			pieces.add(new Piece(l.zone().min(), l.now()));
+			pieces.add(new Piece(corner, there));
+			plan.then(l.terrain().plan(level(), l.zone().min(), false, false)).then(clip.plan(level(), corner, false, false));
+			swaps.add(new Swap(batiment(m.nom(), b.repere(), feet, zone, there.withPatch(corner, l.terrain(), l.zone().min()), b.tour()), b));
+			placed.removeIf(pl -> pl.feet().equals(feet));
+		}
+		commit(label, pieces, plan, null, swaps);
+		return targets.size();
+	}
+
+	/** Donne un autre modèle du catalogue au bâtiment dont l'ancre est là, ou à tous ceux de sa sorte. */
+	String changeBuilding(ServerPlayer p, BlockPos feet, String id, boolean all) {
+		require(p);
+		host().requireFree();
+		Village v = village();
+		keepList(v);
+		Village.Batiment one = batimentAt(feet);
+		if (one == null) {
+			throw new GameException("Ce bâtiment n'est plus là.");
+		}
+		StructureStore.Def def = store.def(id);
+		if (!def.repere.equals(one.repere())) {
+			throw new GameException("Ce modèle n'est pas de la même sorte.");
+		}
+		int n = replace("Changement de modèle", all ? same(v, one) : java.util.List.of(one),
+			new Model(def.nom, store.clip(id), def.ancre[0], def.ancre[1], def.ancre[2], 0));
+		return n > 1 ? "Changés : " + n + " bâtiments" : "Changé : " + def.nom;
+	}
+
+	/** Un bâtiment qu'un joueur retouche bloc par bloc : ce qui se trouvait là, et tout autour, quand il a commencé. */
+	private record Retouche(ServerLevel level, Village.Batiment b, Box around, Clip before) {
+	}
+
+	private final Map<String, Retouche> retouches = new HashMap<>();
+	/** On peut agrandir un bâtiment en le retouchant : de combien autour, et de combien au-dessus. */
+	static final int GROW = 3;
+	static final int GROW_UP = 8;
+
+	/** Conduit ce joueur devant le bâtiment dont l'ancre est là, pour le retoucher à la main. */
+	String enterBuilding(ServerPlayer p, BlockPos feet) {
+		require(p);
+		host().requireFree();
+		Village.Batiment b = batimentAt(feet);
+		if (b == null) {
+			throw new GameException("Ce bâtiment n'est plus là.");
+		}
+		int[] c = b.boite();
+		Box around = new Box(c[0] - GROW, c[1], c[2] - GROW, c[3] + GROW, Math.min(level().getMaxY(), c[4] + GROW_UP), c[5] + GROW);
+		retouches.put(p.getScoreboardName(), new Retouche(level(), b, around, snap(around)));
+		int q = b.tour() & 3;
+		int dx = q == 1 ? 1 : q == 3 ? -1 : 0;
+		int dz = q == 0 ? -1 : q == 2 ? 1 : 0;
+		double x = dx == 0 ? feet.getX() + 0.5 : dx > 0 ? c[3] + 7 : c[0] - 6;
+		double z = dz == 0 ? feet.getZ() + 0.5 : dz > 0 ? c[5] + 7 : c[2] - 6;
+		p.getAbilities().flying = p.getAbilities().mayfly;
+		p.onUpdateAbilities();
+		p.teleportTo(level(), x, feet.getY() + 3, z, java.util.Set.of(), q * 90f, 12f, false);
+		return "";
+	}
+
+	/**
+	 * Fin d'une retouche : le bâtiment devient ce qu'il est maintenant (« une »), tous ceux de sa sorte aussi (« toutes »),
+	 * ou il entre en plus au catalogue (« modele »).
+	 */
+	String finishBuilding(ServerPlayer p, String choice) {
+		require(p);
+		Retouche r = retouches.get(p.getScoreboardName());
+		if (r == null || r.level() != level()) {
+			throw new GameException("Aucun bâtiment en cours de retouche.");
+		}
+		host().requireFree();
+		BlockPos feet = feet(r.b());
+		Village v = village();
+		keepList(v);
+		Village.Batiment old = batimentAt(feet);
+		if (old == null) {
+			retouches.remove(p.getScoreboardName());
+			throw new GameException("Ce bâtiment n'est plus là.");
+		}
+		int[] c = old.boite();
+		Box was = new Box(c[0], c[1], c[2], c[3], c[4], c[5]);
+		Box zone = was;
+		BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+		Box a = r.around();
+		for (int i = 0; i < r.before().cells.length; i++) {
+			int x = a.x0() + i % a.width();
+			int y = a.y0() + i / (a.width() * a.length());
+			int z = a.z0() + i / a.width() % a.length();
+			if (level().getBlockState(m.set(x, y, z)) != r.before().palette.get(r.before().cells[i])) {
+				zone = zone.union(new Box(x, y, z, x, y, z));
+			}
+		}
+		Clip ground = terrains.get(old);
+		Clip terrain = snap(zone).withPatch(zone.min(), r.before(), a.min()).withPatch(zone.min(), ground == null ? guessTerrain(was) : ground,
+			was.min());
+		Village.Batiment now = batiment(old.nom(), old.repere(), feet, zone, terrain, old.tour());
+		apply(new Swap(now, old));
+		edited();
+		retouches.remove(p.getScoreboardName());
+		if (choice.equals("une")) {
+			return "Gardé : " + now.nom();
+		}
+		Lifted l = lift(feet);
+		int ax = feet.getX() - zone.x0();
+		int ay = feet.getY() - zone.y0();
+		int az = feet.getZ() - zone.z0();
+		if (choice.equals("toutes")) {
+			java.util.List<Village.Batiment> others = same(v, now).stream().filter(b -> !feet.equals(feet(b))).toList();
+			if (others.isEmpty()) {
+				return "Gardé : " + now.nom();
+			}
+			return "Changés : " + (1 + replace("Changement de modèle", others, new Model(now.nom(), l.clip(), ax, ay, az, now.tour())))
+				+ " bâtiments";
+		}
+		if (!Atelier.isOperator(p)) {
+			throw new GameException("Le catalogue est réservé aux opérateurs.");
+		}
+		// Au catalogue, la porte est au nord : le modèle se posera ensuite comme les autres.
+		Turn home = new Turn(-now.tour(), false);
+		String base = now.repere().equals("maison") ? "Ma maison" : now.repere().equals("salle") ? "Ma salle" : "Mon modèle";
+		String nom = base;
+		for (int n = 2; hasName(nom); n++) {
+			nom = base + " " + n;
+		}
+		store.save(store.freeId(nom, x -> false), nom, StructureStore.safe(l.clip()).turned(home), new BlockPos(home.x(ax, az, zone.width(),
+			zone.length()), ay, home.z(ax, az, zone.width(), zone.length())), now.repere());
+		return "Ajouté aux modèles : " + nom;
+	}
+
+	private boolean hasName(String nom) {
+		return store.list().stream().anyMatch(d -> d.nom.equals(nom));
 	}
 
 	/** Pose une structure du catalogue, ses pieds en feet, sans passer par l'outil « Carte : structure ». */
@@ -769,7 +931,7 @@ public final class MapEditor {
 			markersChanged(marker.type(), marker.previous(), feet);
 		}
 		commit("Pose de « " + def.nom + " »", zone, before, clip.plan(level(), corner, false, def.fournie), marker,
-			v == null || !inMapWorkshop() ? null : new Swap(batiment(def.nom, def.repere, feet, zone, before), null));
+			v == null || !inMapWorkshop() ? null : new Swap(batiment(def.nom, def.repere, feet, zone, before, turn.quarters()), null));
 		placed.add(new Placed(def.id, feet, turn, corner, zone, before, marker));
 		return with;
 	}

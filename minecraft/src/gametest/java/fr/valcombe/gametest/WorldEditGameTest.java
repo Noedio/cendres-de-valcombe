@@ -137,7 +137,7 @@ public class WorldEditGameTest implements FabricClientGameTest {
 			world.getServer().runOnServer(s -> ValcombeMod.travel().go(s.getPlayerList().getPlayerByName(me), id, null));
 			check(waitFor(ctx, world, 100, s -> s.getPlayerList().getPlayerByName(me).level().dimension().identifier().toString()
 				.equals("valcombe:" + id)), "arrivée dans l'atelier");
-			ctx.waitTicks(20);
+			TestKit.land(ctx);
 			check(ctx.computeOnClient(mc -> mc.player.connection.getCommands().getRoot().getChild("/set") != null),
 				"commandes de WorldEdit reçues par le joueur dans l'atelier");
 

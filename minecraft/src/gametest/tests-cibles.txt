@@ -34,7 +34,7 @@ src/client/*/screen/atelier/ScenarioSheetPage.java : EcransCartes
 src/client/*/screen/atelier/MapSheetPage.java : EcransCartes
 src/client/*/screen/atelier/* : AtelierHd
 src/client/*/screen/MapWorkshop*.java : AtelierCarte
-src/client/*/screen/PaletteScreen.java : MapHand
+src/client/*/screen/SkyScreen.java : MapHand
 src/client/*/screen/StructuresWorkshopScreen.java : StructuresWorkshop
 src/client/*/screen/StructureViewerScreen.java : EcransCartes
 src/client/*/screen/ObjectScreen.java : EcransCartes
@@ -65,7 +65,7 @@ src/client/*/client/Hud.java : PlayerScreensHd, EcransPartie
 src/client/*/client/Maquette.java : EcransCartes
 src/client/*/client/MapHand.java : MapHand
 src/client/*/mixin/MinecraftMixin.java : MapHand
-src/client/*/mixin/MouseHandlerMixin.java : MapHand
+src/client/*/mixin/CameraMixin.java : MapHand
 src/client/*/client/NightTable.java : PlayerScreensHd
 src/client/*/client/Replies.java : Hd
 src/client/*/client/ScreenRouter.java : PlayerScreensHd, EcransPartie

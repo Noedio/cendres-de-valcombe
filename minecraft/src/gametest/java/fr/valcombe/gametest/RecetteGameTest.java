@@ -575,7 +575,7 @@ public class RecetteGameTest implements FabricClientGameTest {
 		shot(ctx, "ateliers-ouverts");
 		String atelier = st.atelier;
 		check(waitFor(ctx, world, 4000, s -> mw().idle(atelier) && in(s, me, atelier)), "village bâti dans son atelier, joueur conduit dedans");
-		ctx.setScreen(() -> null);
+		TestKit.land(ctx);
 		st.seats = server.computeOnServer(s -> mw().marks(atelier).seatCount());
 		check(st.seats == 10, "dix trônes posés : " + st.seats);
 		check(waitFor(ctx, world, 100, s -> hasItem(s, me, ValcombeUi::isWand)

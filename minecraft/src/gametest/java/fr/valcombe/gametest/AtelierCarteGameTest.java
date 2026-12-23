@@ -180,6 +180,7 @@ public class AtelierCarteGameTest implements FabricClientGameTest {
 		check(waitFor(ctx, world, 200, s -> mw().ateliers().stream().anyMatch(e -> e.nom().equals(name))), "atelier créé pour le village");
 		String first = server.computeOnServer(s -> mw().ateliers().stream().filter(e -> e.nom().equals(name)).findFirst().orElseThrow().id());
 		check(waitFor(ctx, world, 3000, s -> inReadyAtelier(s, me, first)), "village bâti dans son atelier, joueur conduit dedans");
+		TestKit.land(ctx);
 		// Des blocs se mettent en place une fois les tronçons actifs : enregistrée trop tôt, la carte changerait encore.
 		Cadence.settle(40, ctx::waitTicks);
 		String mapId = server.computeOnServer(s -> ValcombeMod.worlds().find(first).carte());
@@ -205,6 +206,7 @@ public class AtelierCarteGameTest implements FabricClientGameTest {
 		check(waitFor(ctx, world, 200, s -> atelierOf(mapId) != null), "un atelier porte la carte");
 		String second = server.computeOnServer(s -> atelierOf(mapId));
 		check(waitFor(ctx, world, 3000, s -> inReadyAtelier(s, me, second)), "carte posée dans l'atelier, joueur conduit dedans");
+		TestKit.land(ctx);
 		String once = server.computeOnServer(s -> mw().openLibrary(mapId, null, false) + " | ateliers "
 			+ mw().ateliers().stream().filter(e -> mapId.equals(e.carte())).count());
 		check(once.contains("déjà dans son atelier") && once.endsWith("ateliers 1"), "un seul atelier par carte : " + once);
@@ -273,6 +275,7 @@ public class AtelierCarteGameTest implements FabricClientGameTest {
 		check(waitFor(ctx, world, 200, s -> atelierOf(mapId) != null), "carte rouverte dans un atelier");
 		String third = server.computeOnServer(s -> atelierOf(mapId));
 		check(waitFor(ctx, world, 3000, s -> inReadyAtelier(s, me, third)), "carte reposée, joueur dans l'atelier");
+		TestKit.land(ctx);
 		String back = server.computeOnServer(s -> {
 			Village v = mw().marks(third);
 			BlockPos seven = v.seatCount() >= 7 ? v.markerPos(new Village.Hit(Village.Mark.SEAT, 6)) : null;

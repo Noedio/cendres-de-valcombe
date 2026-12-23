@@ -196,8 +196,8 @@ public class StructuresPage extends AtelierPage {
 	 */
 	public static void take(String id) {
 		if (ClientState.obj(view(), "atelierCarte") != null) {
-			// Un atelier carte : la main la pose, comme tout le reste.
-			ClientState.send("vc structure tenir");
+			// Un atelier carte : elle se pose vue du ciel, comme tout le reste.
+			net.minecraft.client.Minecraft.getInstance().gui.setScreen(new fr.valcombe.client.screen.SkyScreen());
 			JsonObject s = structure(id);
 			fr.valcombe.client.MapHand.take(fr.valcombe.client.MapHand.Kind.STRUCTURE, s == null ? id : str(s, "nom"), id);
 			return;

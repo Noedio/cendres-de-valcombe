@@ -338,11 +338,16 @@ public final class Village {
 	/**
 	 * Un bâtiment posé sur la carte : son nom, le repère qu'il porte (« maison », « salle » ou rien), les pieds de son
 	 * ancre et sa boîte (coin le plus bas, puis le plus haut, compris). Relatif au centre dans la bibliothèque, absolu ici.
+	 * tour : ses quarts de tour depuis le catalogue, où la porte d'une maison est au nord.
 	 */
-	public record Batiment(String nom, String repere, int[] pieds, int[] boite) {
+	public record Batiment(String nom, String repere, int[] pieds, int[] boite, int tour) {
+		public Batiment(String nom, String repere, int[] pieds, int[] boite) {
+			this(nom, repere, pieds, boite, 0);
+		}
+
 		Batiment offset(int dx, int dy, int dz) {
 			return new Batiment(nom, repere, new int[] {pieds[0] + dx, pieds[1] + dy, pieds[2] + dz}, new int[] {boite[0] + dx,
-				boite[1] + dy, boite[2] + dz, boite[3] + dx, boite[4] + dy, boite[5] + dz});
+				boite[1] + dy, boite[2] + dz, boite[3] + dx, boite[4] + dy, boite[5] + dz}, tour);
 		}
 
 		/** Une fiche lue d'un fichier peut être abîmée : une telle entrée est ignorée. */
@@ -370,7 +375,8 @@ public final class Village {
 				double a = angle(i, seatTotal);
 				BlockPos h = center.offset((int) Math.round(houseRadius * Math.cos(a)), 1, (int) Math.round(houseRadius * Math.sin(a)));
 				if (houses.contains(h)) {
-					out.add(around("Maison", "maison", h, HOUSE_HALF + 1, 2 * HOUSE_HALF + 1));
+					out.add(around("Maison", "maison", h, HOUSE_HALF + 1, 2 * HOUSE_HALF + 1,
+						quarters(away(center.getX() - h.getX(), center.getZ() - h.getZ()))));
 				}
 			}
 		}
@@ -379,15 +385,25 @@ public final class Village {
 			BlockPos r = center.offset((int) Math.round((clearRadius + ROOM_GAP) * Math.cos(a)), 1,
 				(int) Math.round((clearRadius + ROOM_GAP) * Math.sin(a)));
 			if (convocation.equals(r)) {
-				out.add(around("Salle de convocation", "salle", r, 4, 4));
+				out.add(around("Salle de convocation", "salle", r, 4, 4, 0));
 			}
 		}
 		return out;
 	}
 
-	private static Batiment around(String nom, String repere, BlockPos f, int half, int top) {
+	private static Batiment around(String nom, String repere, BlockPos f, int half, int top, int tour) {
 		return new Batiment(nom, repere, arr(f), new int[] {f.getX() - half, f.getY() - 1, f.getZ() - half, f.getX() + half,
-			f.getY() + top, f.getZ() + half});
+			f.getY() + top, f.getZ() + half}, tour);
+	}
+
+	/** Les quarts de tour qui amènent le nord du catalogue vers ce côté. */
+	private static int quarters(Direction facing) {
+		return switch (facing) {
+			case EAST -> 1;
+			case SOUTH -> 2;
+			case WEST -> 3;
+			default -> 0;
+		};
 	}
 
 	public void setBatiments(List<Batiment> list) {
@@ -1012,13 +1028,7 @@ public final class Village {
 		if (piece == null) {
 			return false;
 		}
-		int quarters = facing == null ? 0 : switch (facing) {
-			case EAST -> 1;
-			case SOUTH -> 2;
-			case WEST -> 3;
-			default -> 0;
-		};
-		Turn turn = new Turn(quarters, false);
+		Turn turn = new Turn(facing == null ? 0 : quarters(facing), false);
 		Clip src = piece.clip();
 		Clip c = src.turned(turn);
 		int fx = turn.x(piece.ax(), piece.az(), src.width, src.length);

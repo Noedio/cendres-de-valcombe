@@ -108,7 +108,11 @@ public class MapWorkshopScreen extends HdScreen {
 		String onlyOps = "Réservé aux opérateurs : l'enregistrement automatique garde votre travail.";
 		int y = py + 14;
 		int step = 20;
-		HdButton save = button(rx, y, rw, "Enregistrer", () -> act("enregistrer"))
+		HdButton edit = button(rx, y, rw, "Modifier vu du ciel", () -> minecraft.gui.setScreen(new SkyScreen()));
+		if (busy) {
+			edit.disabled();
+		}
+		HdButton save = button(rx, y += step, rw, "Enregistrer", () -> act("enregistrer"))
 			.tooltip("Range la carte dans la bibliothèque, repères compris, et garde une version.");
 		HdButton copy = button(rx, y += step, rw, "Enregistrer sous…", () -> show(Mode.COPIE))
 			.tooltip("Range une copie sous un autre nom ; l'atelier continue sur la copie.");
@@ -120,15 +124,6 @@ public class MapWorkshopScreen extends HdScreen {
 		if (!ClientState.bool(d, "jouable")) {
 			sendTo.tooltip(str(d, "verdict"));
 		}
-		HdButton tools = button(rx, y += step, rw, "Reprendre la main", () -> act("outils"))
-			.tooltip("L'outil qui pose, déplace, tourne et retire, si vous ne l'avez plus.");
-		if (!op) {
-			tools.disabled().tooltip("Donnée à l'entrée de l'atelier : elle est dans votre inventaire.");
-		}
-		button(rx, y += step, rw, "Annuler le dernier geste", () -> {
-			send("vc annuler");
-			rebuildSoon();
-		}).tooltip("Défait le dernier geste : WorldEdit, structure posée ou repère.");
 		HdButton close = button(rx, y + step + 4, rw, "Fermer l'atelier…", () -> show(Mode.FERMER))
 			.tooltip("Enregistre la carte, puis supprime le monde de l'atelier.");
 		for (HdButton b : List.of(save, copy, versions, sendTo, close)) {

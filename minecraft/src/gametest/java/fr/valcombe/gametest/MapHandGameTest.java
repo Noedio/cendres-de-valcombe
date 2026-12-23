@@ -6,7 +6,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.MapHand;
-import fr.valcombe.client.screen.PaletteScreen;
+import fr.valcombe.client.screen.SkyScreen;
+import fr.valcombe.client.ui.WaxButton;
 import fr.valcombe.mc.MapWorkshop;
 import fr.valcombe.mc.ValcombeMod;
 import fr.valcombe.mc.ValcombeUi;
@@ -27,9 +28,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * La main de l'atelier carte, avec la vraie souris et le vrai clavier : prendre un trône de loin, le tourner à la molette,
- * le poser ; déplacer une maison bâtie d'un seul geste (le terrain revient, elle garde son numéro) ; retirer ; annuler et
- * rétablir ; la palette, le cercle de trônes et une structure du catalogue.
+ * La vue du ciel de l'atelier carte, avec la vraie souris et le vrai clavier : glisser un trône et une maison, tourner,
+ * changer de modèle (une maison, puis toutes), retirer, retoucher une maison bloc par bloc et l'appliquer aux autres,
+ * poser une structure, changer le nombre de joueurs et le style ; et tout annuler.
  */
 public class MapHandGameTest implements FabricClientGameTest {
 	private static final int S = WorldManager.SURFACE_Y;
@@ -78,23 +79,80 @@ public class MapHandGameTest implements FabricClientGameTest {
 		return marks().markerPos(new Village.Hit(Village.Mark.HOUSE, i));
 	}
 
-	/** Se tient là, en vol, et regarde ce point. */
-	private void look(Vec3 from, Vec3 to) {
-		Vec3 d = to.subtract(from.add(0, 1.62, 0));
-		float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
-		float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
-		world.getServer().runOnServer(s -> {
-			ServerPlayer p = player(s, me);
-			p.getAbilities().flying = true;
-			p.onUpdateAbilities();
-			p.teleportTo(level(), from.x, from.y, from.z, Set.of(), yaw, pitch, false);
-		});
-		ctx.waitTicks(12);
+	private <T> T sky(java.util.function.Function<SkyScreen, T> f) {
+		return ctx.computeOnClient(mc -> f.apply((SkyScreen) mc.gui.screen()));
 	}
 
-	private void click(int button) {
-		ctx.getInput().pressMouse(button);
+	/** Amène la souris là, en unités d'interface. */
+	private void move(double[] at) {
+		double[] px = ctx.computeOnClient(mc -> new double[] {at[0] * mc.getWindow().getScreenWidth() / mc.gui.screen().width,
+			at[1] * mc.getWindow().getScreenHeight() / mc.gui.screen().height});
+		ctx.getInput().setCursorPos(px[0], px[1]);
+		ctx.waitTicks(3);
+	}
+
+	private double[] at(Vec3 p) {
+		return sky(s -> s.onScreen(p));
+	}
+
+	/** Glisse d'un point à l'autre, bouton gauche tenu ; name : une capture en chemin, ou null. */
+	private void drag(double[] from, double[] to, int turn, String name) {
+		move(from);
+		ctx.getInput().holdMouse(LEFT);
+		ctx.waitTicks(2);
+		move(new double[] {(from[0] + to[0]) / 2, (from[1] + to[1]) / 2});
+		move(to);
+		if (turn != 0) {
+			ctx.getInput().scroll(turn);
+			ctx.waitTicks(3);
+		}
+		if (name != null) {
+			check(client(60, mc -> MapHand.previewReady()), "ses blocs suivent la souris : " + said());
+			shot(name);
+		}
+		ctx.getInput().releaseMouse(LEFT);
 		ctx.waitTicks(8);
+	}
+
+	private void click(double[] at) {
+		move(at);
+		ctx.getInput().pressMouse(LEFT);
+		ctx.waitTicks(8);
+	}
+
+	/** Clique sur ce bouton de la vue du ciel, à la souris. */
+	private void press(String label) {
+		check(client(60, mc -> button(mc, label) != null), "bouton « " + label + " »");
+		click(ctx.computeOnClient(mc -> {
+			WaxButton b = button(mc, label);
+			return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
+		}));
+	}
+
+	private static WaxButton button(Minecraft mc, String label) {
+		return mc.gui.screen() == null ? null : mc.gui.screen().children().stream().filter(c -> c instanceof WaxButton b && b.visible
+			&& b.getMessage().getString().startsWith(label)).map(c -> (WaxButton) c).findFirst().orElse(null);
+	}
+
+	private void undo() {
+		ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+		ctx.waitTicks(6);
+	}
+
+	/** Combien de blocs d'or autour de la place : la marque d'une retouche. */
+	private int gold() {
+		return world.getServer().computeOnServer(s -> {
+			int n = 0;
+			BlockPos c = marks().center();
+			for (BlockPos b : BlockPos.betweenClosed(c.offset(-60, 0, -60), c.offset(60, 14, 60))) {
+				n += level().getBlockState(b).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK) ? 1 : 0;
+			}
+			return n;
+		});
+	}
+
+	private long named(String nom) {
+		return world.getServer().computeOnServer(s -> marks().batiments().stream().filter(b -> b.nom().equals(nom)).count());
 	}
 
 	private boolean client(int ticks, Predicate<Minecraft> ok) {
@@ -127,14 +185,6 @@ public class MapHandGameTest implements FabricClientGameTest {
 			}
 			return h;
 		});
-	}
-
-	private void take(String tile) {
-		look(new Vec3(0.5, S + 14, 60.5), new Vec3(0.5, S + 60, 90));
-		click(RIGHT);
-		check(client(40, mc -> mc.gui.screen() instanceof PaletteScreen), "clic droit dans le vide : la palette s'ouvre");
-		check(ctx.computeOnClient(mc -> ((PaletteScreen) mc.gui.screen()).grid().open(tile)), "« " + tile + " » est dans la palette");
-		check(client(20, mc -> tile.equals(MapHand.heldName()) && mc.gui.screen() == null), "« " + tile + " » en main, écran fermé");
 	}
 
 	@Override
@@ -183,112 +233,169 @@ public class MapHandGameTest implements FabricClientGameTest {
 			}
 			return tools == 1 && ValcombeUi.mapTool(player(s, me).getMainHandItem()) == ValcombeUi.MapTool.HAND;
 		}), "un seul outil à l'entrée, la main, déjà tenue");
-		check(client(60, mc -> MapHand.active()), "la main du mod est prête");
+		check(client(100, mc -> mc.gui.screen() instanceof SkyScreen), "la vue du ciel s'ouvre d'elle-même");
+		ctx.waitTicks(80); // les vignettes arrivent
+		shot("1-ciel");
 
-		// Un trône, pris et reposé de loin, tourné à la molette.
-		BlockPos seat = server.computeOnServer(s -> seat(0));
-		Vec3 far = new Vec3(0.5, S + 13, 24.5);
-		look(far, Vec3.atCenterOf(seat).add(0, 1, 0));
-		check(client(20, mc -> "Trône 1".equals(MapHand.hoverName())), "le trône 1 s'éclaire à plus de vingt blocs : " + said());
-		shot("trone-vise");
-		click(RIGHT);
-		check("Trône 1".equals(ctx.computeOnClient(mc -> MapHand.heldName())), "un clic droit le prend : " + said());
-		BlockPos there = new BlockPos(2, S + 1, 8);
-		look(far, Vec3.atBottomCenterOf(there));
-		ctx.getInput().scroll(1);
-		ctx.waitTicks(4);
-		shot("trone-porte");
-		click(RIGHT);
-		check(waitFor(ctx, world, 40, s -> seat(0).equals(there)), "un second le pose là où l'on vise : " + said());
-		float turned = server.computeOnServer(s -> marks().seatYaw(0));
-		check(Math.abs(turned / 45 - Math.round(turned / 45)) < 0.01, "tourné d'un cran de molette : " + turned);
-		ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
-		check(waitFor(ctx, world, 40, s -> seat(0).equals(seat)), "Retour arrière annule : " + said());
+		// Un trône, glissé, tourné en route ; annulé, rétabli.
+		BlockPos seat = server.computeOnServer(s -> seat(2));
+		BlockPos there = new BlockPos(8, S + 1, 7);
+		drag(at(Vec3.atCenterOf(seat)), at(Vec3.atBottomCenterOf(there)), 1, null);
+		check(waitFor(ctx, world, 40, s -> !seat(2).equals(seat)), "trône glissé : " + said());
+		BlockPos landed = server.computeOnServer(s -> seat(2));
+		check(landed.closerThan(there, 2), "là où l'on a lâché : " + landed);
+		float turned = server.computeOnServer(s -> marks().seatYaw(2));
+		undo();
+		check(waitFor(ctx, world, 40, s -> seat(2).equals(seat)), "Retour arrière annule : " + said());
 		ctx.getInput().holdShift();
 		ctx.waitTicks(3);
-		ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
-		ctx.waitTicks(3);
+		undo();
 		ctx.getInput().releaseShift();
-		check(waitFor(ctx, world, 40, s -> seat(0).equals(there) && marks().seatYaw(0) == turned),
-			"Maj + Retour arrière rétablit, angle compris : " + said());
+		check(waitFor(ctx, world, 40, s -> seat(2).equals(landed) && marks().seatYaw(2) == turned), "avec Maj, rétablit : " + said());
 
-		// Une maison bâtie par le générateur, déplacée d'un bloc.
+		// Une maison du devant, glissée : tout le bâtiment suit, elle garde son numéro.
 		int before = blocks();
-		Village.Batiment house = server.computeOnServer(s -> marks().batiments().stream().filter(b -> b.repere().equals("maison"))
-			.skip(3).findFirst().orElseThrow());
-		int[] f = house.pieds();
+		Village.Batiment front = server.computeOnServer(s -> marks().batiments().stream().filter(b -> b.repere().equals("maison"))
+			.max(java.util.Comparator.comparingInt(b -> b.pieds()[2] * 1000 + b.pieds()[0])).orElseThrow());
+		int[] f = front.pieds();
 		BlockPos feet = new BlockPos(f[0], f[1], f[2]);
 		int number = server.computeOnServer(s -> marks().markerAt(feet, Village.Mark.HOUSE, 0).index());
-		Vec3 out = new Vec3(Math.signum(f[0]), 0, Math.signum(f[2]));
-		Vec3 view = Vec3.atCenterOf(feet).add(out.x * 16, 15, out.z * 16);
-		look(view, Vec3.atCenterOf(feet).add(0, 2, 0));
-		check(client(20, mc -> house.nom().equals(MapHand.hoverName())), "la maison s'éclaire : " + said());
-		shot("maison-visee");
-		click(RIGHT);
-		check(client(60, mc -> MapHand.previewReady()), "ses blocs suivent la main : " + said());
-		BlockPos plot = feet.offset((int) out.x * 26, 0, (int) out.z * 26);
-		Vec3 above = Vec3.atCenterOf(feet).add(out.x * 4, 24, out.z * 4);
-		look(above, Vec3.atBottomCenterOf(plot));
-		ctx.getInput().scroll(1);
-		ctx.waitTicks(4);
-		shot("maison-portee");
-		click(RIGHT);
-		check(waitFor(ctx, world, 60, s -> house(number).equals(plot)), "maison reposée, même numéro : " + said());
+		Vec3 roof = Vec3.atCenterOf(feet).add(0, 5, 0);
+		drag(at(roof), at(Vec3.atBottomCenterOf(feet.offset(-17, 0, -3))), 0, "2-maison-glissee");
+		check(waitFor(ctx, world, 60, s -> !house(number).equals(feet)), "maison déplacée, même numéro : " + said());
 		settled();
-		check(server.computeOnServer(s -> level().getBlockState(feet.above(3)).isAir() && !level().getBlockState(feet.below()).isAir()),
-			"le terrain est revenu où elle était");
-		ctx.waitTicks(20);
-		look(above.add(out.x * 6, 0, 0), Vec3.atBottomCenterOf(feet).add(out.x * 13, 0, out.z * 13));
-		shot("maison-deplacee");
-		ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+		undo();
 		check(waitFor(ctx, world, 60, s -> house(number).equals(feet)), "annulé : la maison revient : " + said());
 		settled();
 		check(blocks() == before, "au bloc près");
 
-		// Retirée d'un clic gauche, puis rendue.
-		look(view, Vec3.atCenterOf(feet).add(0, 2, 0));
-		click(LEFT);
-		check(waitFor(ctx, world, 60, s -> marks().houseCount() == 7), "clic gauche la retire : " + said());
+		// Un clic la choisit : ses boutons sont à côté d'elle.
+		ctx.waitTicks(20);
+		click(at(roof));
+		check(client(40, mc -> button(mc, "Modifier") != null), "un clic la choisit : " + said());
+		move(new double[] {200, 60});
+		shot("3-maison-choisie");
+		press("Tourner");
+		check(waitFor(ctx, world, 60, s -> marks().batiments().stream().anyMatch(b -> b.pieds()[0] == f[0] && b.pieds()[2] == f[2]
+			&& b.tour() == (front.tour() + 1) % 4)), "tournée d'un quart : " + said());
 		settled();
-		ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+		undo();
+		settled();
+		check(blocks() == before, "annulé, au bloc près");
+
+		// Un autre modèle : pour elle, puis pour toutes.
+		press("Changer");
+		check(sky(s -> s.tile("Trône")) == null, "la rangée du bas ne montre plus que des maisons");
+		click(sky(s -> s.tile("Maison du port")));
+		check(waitFor(ctx, world, 60, s -> marks().batiments().stream().filter(b -> b.nom().equals("Maison du port")).count() == 1),
+			"une maison changée : " + said());
+		settled();
+		press("Toutes les maisons");
+		click(sky(s -> s.tile("Maison du port")));
+		check(waitFor(ctx, world, 60, s -> marks().batiments().stream().filter(b -> b.nom().equals("Maison du port")).count() == 8),
+			"toutes les maisons changées : " + said());
+		settled();
+		ctx.waitTicks(20);
+		shot("4-toutes-changees");
+		undo();
+		settled();
+		undo();
+		settled();
+		check(named("Maison du port") == 0 && blocks() == before, "deux gestes annulés, au bloc près");
+
+		// Retirée, puis rendue à son rang.
+		click(at(roof));
+		press("Retirer");
+		check(waitFor(ctx, world, 60, s -> marks().houseCount() == 7), "retirée : " + said());
+		settled();
+		undo();
 		check(waitFor(ctx, world, 60, s -> marks().houseCount() == 8 && house(number).equals(feet)), "annulé : elle retrouve son rang");
 		settled();
 		check(blocks() == before, "au bloc près, encore");
 
-		// La palette, et le cercle de trônes en deux clics.
-		look(new Vec3(0.5, S + 14, 60.5), new Vec3(0.5, S + 60, 90));
-		click(RIGHT);
-		check(client(40, mc -> mc.gui.screen() instanceof PaletteScreen), "la palette s'ouvre");
-		ctx.waitTicks(60);
-		shot("palette");
-		ctx.setScreen(() -> null);
-		take("Cercle de trônes");
-		look(new Vec3(0.5, S + 22, 14.5), Vec3.atBottomCenterOf(new BlockPos(3, S + 1, 5)));
-		click(RIGHT);
-		look(new Vec3(0.5, S + 22, 14.5), Vec3.atBottomCenterOf(new BlockPos(9, S + 1, 9)));
-		ctx.getInput().scroll(1);
-		ctx.getInput().scroll(1);
-		ctx.waitTicks(4);
-		shot("cercle");
-		click(RIGHT);
-		check(waitFor(ctx, world, 40, s -> marks().seatCount() == 10), "dix trônes posés d'un coup : " + said());
-		ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
-		check(waitFor(ctx, world, 40, s -> marks().seatCount() == 8), "un seul geste à annuler : " + said());
+		// Retouchée bloc par bloc, puis appliquée à toutes.
+		ctx.waitTicks(20);
+		click(at(roof));
+		press("Modifier");
+		check(client(40, mc -> mc.gui.screen() == null), "on descend devant elle");
+		ctx.waitTicks(20);
+		shot("5-devant-la-maison");
+		server.runOnServer(s -> {
+			for (int y = 8; y < 12; y++) {
+				level().setBlock(feet.above(y), net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+			}
+		});
+		ctx.waitTicks(10);
+		ctx.getInput().pressMouse(RIGHT);
+		check(client(40, mc -> button(mc, "Toutes les maisons") != null), "clic droit : pour elle seule, ou pour toutes ?");
+		ctx.waitTicks(10);
+		shot("6-garder-pour");
+		press("Toutes les maisons");
+		check(waitFor(ctx, world, 60, s -> !mw().idle(atelier) || gold() > 4), "la retouche part vers les autres : " + said());
+		settled();
+		check(gold() == 32, "les huit maisons ont leur flèche d'or : " + gold());
+		ctx.waitTicks(20);
+		shot("7-toutes-retouchees");
 
-		// Une structure du catalogue, reprise après un enregistrement.
+		// Les pieds sur terre, devant la même maison : clic droit, les mêmes boutons.
+		int golden = blocks();
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		check(client(40, mc -> mc.gui.screen() == null && MapHand.hoverName() != null), "au sol, la main éclaire ce qu'on a devant soi");
+		ctx.getInput().pressMouse(RIGHT);
+		check(client(40, mc -> mc.gui.screen() instanceof SkyScreen s && s.isNear() && button(mc, "Tourner") != null), "clic droit : ses boutons");
+		ctx.waitTicks(10);
+		shot("7b-au-sol");
+		press("Tourner");
+		settled();
+		check(blocks() != golden, "tournée depuis le sol : " + said());
+		settled();
+		undo();
+		settled();
+		check(blocks() == golden, "annulé, au bloc près");
+		press("Changer");
+		check(sky(s -> s.tile("Maison du port")) != null, "les modèles s'affichent en bas");
+		ctx.waitTicks(20);
+		shot("7c-au-sol-changer");
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		ctx.waitTicks(4);
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		check(client(40, mc -> mc.gui.screen() == null), "Échap referme");
+		ctx.setScreen(SkyScreen::new);
+		ctx.waitTicks(20);
+
+		// Une structure du catalogue, glissée depuis la rangée du bas.
 		var def = server.computeOnServer(s -> ValcombeMod.structures().list().stream().filter(d -> d.id.equals("puits")).findFirst()
 			.orElse(ValcombeMod.structures().list().get(0)));
-		take(def.nom);
-		check(client(60, mc -> MapHand.previewReady()), "son aperçu arrive");
-		look(above, Vec3.atBottomCenterOf(plot));
-		shot("structure");
-		click(RIGHT);
+		double[] tile = sky(s -> s.tile(def.nom));
+		drag(tile, at(Vec3.atBottomCenterOf(feet.offset(-14, 0, -4))), 0, "8-structure");
 		check(waitFor(ctx, world, 60, s -> marks().batiments().stream().anyMatch(b -> b.nom().equals(def.nom))), "structure posée : " + said());
 		settled();
-		click(LEFT);
-		check(ctx.computeOnClient(mc -> MapHand.heldName() == null), "clic gauche vide la main");
-		ctx.runOnClient(mc -> ClientState.send("vc atelier carte enregistrer"));
-		check(waitFor(ctx, world, 200, s -> ValcombeMod.maps().list().stream().anyMatch(d -> d.id.equals(map) && d.batiments != null
-			&& d.batiments.stream().anyMatch(b -> b.nom().equals(def.nom)))), "la carte enregistrée sait encore ce qu'on peut reprendre");
+
+		// Deux joueurs de plus : le village entier s'adapte ; « Annuler » rend celui d'avant.
+		int rich = blocks();
+		press("+");
+		check(waitFor(ctx, world, 1200, s -> mw().idle(atelier) && marks() != null && marks().seatCount() == 9), "neuf joueurs : " + said());
+		Cadence.settle(40, ctx::waitTicks);
+		press("+");
+		check(waitFor(ctx, world, 1200, s -> mw().idle(atelier) && marks() != null && marks().seatCount() == 10 && marks().houseCount() == 10),
+			"dix joueurs, dix maisons : " + said());
+		Cadence.settle(40, ctx::waitTicks);
+		shot("9-dix-joueurs");
+		press("Annuler");
+		check(waitFor(ctx, world, 1200, s -> mw().idle(atelier) && marks() != null && marks().seatCount() == 9), "annulé : neuf joueurs");
+		settled();
+		press("Annuler");
+		check(waitFor(ctx, world, 1200, s -> mw().idle(atelier) && marks() != null && marks().seatCount() == 8), "annulé : huit joueurs");
+		Cadence.settle(40, ctx::waitTicks);
+		check(gold() == 32 && blocks() == rich, "le village d'avant, retouches comprises");
+		press("Port");
+		check(waitFor(ctx, world, 1200, s -> mw().idle(atelier) && marks() != null && marks().theme().equals("port")), "le style change : " + said());
+		Cadence.settle(40, ctx::waitTicks);
+		shot("10-style-port");
+
+		press("Terminé");
+		check(waitFor(ctx, world, 200, s -> ValcombeMod.maps().list().stream().anyMatch(d -> d.id.equals(map) && "port".equals(d.theme))),
+			"« Terminé » enregistre la carte");
+		ctx.setScreen(() -> null);
 	}
 }

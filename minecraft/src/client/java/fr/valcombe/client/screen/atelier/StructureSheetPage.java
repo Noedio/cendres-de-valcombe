@@ -172,7 +172,9 @@ public class StructureSheetPage extends AtelierPage {
 		boolean held = id.equals(StructuresPage.held());
 		HdButton take = button(x, top, w, TAKE, () -> {
 			StructuresPage.take(id);
-			onClose();
+			if (minecraft.gui.screen() == this) {
+				onClose(); // dans un atelier carte, la vue du ciel a déjà pris la place
+			}
 		});
 		take.primary().tooltip(held ? "Elle est déjà en main : l'écran se ferme, son fantôme suit votre regard."
 			: "L'outil de pose : son fantôme suit votre regard, clic droit pour la poser. Dans une partie, le mode construction s'ouvre.");

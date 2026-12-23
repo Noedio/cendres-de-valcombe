@@ -6,16 +6,16 @@ import com.google.gson.JsonObject;
 
 import fr.valcombe.client.hd.Hd;
 import fr.valcombe.client.hd.HdStyle;
-import fr.valcombe.client.screen.PaletteScreen;
+import fr.valcombe.client.screen.SkyScreen;
 import fr.valcombe.mc.SeatCircle;
 import fr.valcombe.mc.Turn;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -26,22 +26,24 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * La main de l'atelier carte : un seul outil pour tout ce qu'une carte porte (trônes, maisons, salle, centre, structures).
- * On vise de loin, l'objet s'éclaire ; clic droit le prend, un second le pose, la molette le tourne, clic gauche le retire.
- * Clic droit dans le vide ouvre la palette ({@link PaletteScreen}). Ce qu'on tient suit le regard à chaque image.
+ * Ce que l'on tient et ce que l'on vise dans la vue du ciel de l'atelier carte ({@link SkyScreen}) : trônes, maisons,
+ * salle, centre, structures. L'objet sous la souris s'éclaire ; tenu, il la suit à chaque image, ses blocs avec lui.
  * <p>
  * Tout se passe ici, sauf le geste lui-même : une commande {@code /vc main ...} (voir MapWorkshop.hand), que le serveur
  * vérifie. Les objets viennent de la vue du joueur ({@code atelierCarte} : repères, bâtiments).
  */
 public final class MapHand {
 	/** Portée du regard, en blocs. */
-	private static final double REACH = 96;
+	private static final double REACH = 400;
+	/** La même, les pieds sur terre. */
+	private static final double NEAR = 48;
 	private static final int GOLD = 0xFFFFD27A;
 	private static final int RED = 0xFFFF7A6A;
 	/** Au-delà, l'aperçu d'un bâtiment ne montre que son cadre : des milliers de cubes ralentiraient l'image. */
@@ -49,7 +51,7 @@ public final class MapHand {
 
 	/** Ce que la main sait tenir ; le mot est celui de la commande. */
 	public enum Kind {
-		TRONE("trone"), CERCLE("cercle"), MAISON("maison"), SALLE("salle"), CENTRE("centre"), BATIMENT("batiment"),
+		TRONE("trone"), MAISON("maison"), SALLE("salle"), CENTRE("centre"), BATIMENT("batiment"),
 		STRUCTURE("structure");
 
 		final String word;
@@ -69,7 +71,7 @@ public final class MapHand {
 	}
 
 	/** Un objet de la carte sous le regard : là où il se tient, la boîte qu'on éclaire, et son angle (un trône). */
-	private record Target(Kind kind, String name, BlockPos feet, AABB box, int yaw) {
+	public record Target(Kind kind, String name, BlockPos feet, AABB box, int yaw) {
 	}
 
 	/** Ce qu'on tient : un objet repris (from), ou un neuf de la palette (from est null). */
@@ -83,9 +85,6 @@ public final class MapHand {
 		int quarters;
 		/** Angle choisi d'un trône, ou null : il regarde le centre de la place. */
 		Integer yaw;
-		/** Cercle de trônes : son milieu une fois choisi, et leur nombre. */
-		BlockPos center;
-		int count;
 		Shape shape;
 
 		Held(Kind kind, String name, String id, Target from) {
@@ -155,10 +154,10 @@ public final class MapHand {
 
 	private static Held held;
 	private static Target hover;
+	/** L'objet choisi d'un clic : ses boutons sont à côté de lui. */
+	private static Target selected;
 	/** Là où tomberait ce qu'on tient, ou null (rien sous le regard). */
 	private static BlockPos aim;
-	/** Le bouton droit a été relâché depuis le dernier geste : le tenir enfoncé ne pose pas dix trônes. */
-	private static boolean released = true;
 	private static String said = "";
 	private static boolean saidError;
 	private static long saidAt = -10_000;
@@ -168,9 +167,19 @@ public final class MapHand {
 	private MapHand() {
 	}
 
+	/** Le bâtiment qu'on est allé retoucher bloc par bloc, et ce qui se trouvait là en arrivant. */
+	private record Edit(Target what, BlockPos a, BlockPos b, List<BlockState> before, boolean near) {
+	}
+
+	private static Edit edit;
+	/** L'atelier dont la vue du ciel s'est déjà ouverte d'elle-même. */
+	private static String welcomed;
+
 	static void register() {
 		LevelRenderEvents.END_MAIN.register(context -> {
-			if (!active()) {
+			boolean walking = Minecraft.getInstance().gui.screen() == null && edit == null && holding();
+			if (!inWorkshop() || !walking && !SkyScreen.isOpen()) {
+				hover = null;
 				return;
 			}
 			try (var collect = Minecraft.getInstance().levelRenderer.collectPerFrameRenderThreadGizmos()) {
@@ -178,21 +187,17 @@ public final class MapHand {
 				draw();
 			}
 		});
-		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
-			if (!active()) {
-				return false;
-			}
-			if (clicks > 0) {
-				leftClick();
-			}
-			return true; // la main ne casse rien
-		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (!client.options.keyUse.isDown()) {
-				released = true;
+			JsonObject a = workshop();
+			if (a == null || !a.has("monde")) {
+				welcomed = null;
+				edit = null;
+				return;
 			}
-			if (held != null && !holding()) {
-				held = null; // un autre objet en main : ce qu'on portait reste où il était
+			String world = ClientState.str(a, "monde");
+			if (client.player != null && client.gui.screen() == null && inWorkshop() && !world.equals(welcomed)) {
+				welcomed = world;
+				client.gui.setScreen(new SkyScreen());
 			}
 		});
 	}
@@ -211,6 +216,7 @@ public final class MapHand {
 		return a != null && a.has("reperes") && !ClientState.bool(a, "pose");
 	}
 
+	/** Le joueur a l'outil « Carte : main » en main, dans un atelier. */
 	private static boolean holding() {
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p == null || !inWorkshop()) {
@@ -218,11 +224,6 @@ public final class MapHand {
 		}
 		var name = p.getMainHandItem().get(DataComponents.CUSTOM_NAME);
 		return name != null && name.getString().equals("Carte : main");
-	}
-
-	/** La main est en main, dans un atelier, sans écran ouvert : c'est elle qui reçoit les clics. */
-	public static boolean active() {
-		return Minecraft.getInstance().gui.screen() == null && holding();
 	}
 
 	private static BlockPos pos(JsonArray a) {
@@ -241,8 +242,9 @@ public final class MapHand {
 	private static Target mark(JsonObject o) {
 		Kind k = Kind.of(ClientState.str(o, "type"));
 		BlockPos at = new BlockPos(ClientState.num(o, "x", 0), ClientState.num(o, "y", 0), ClientState.num(o, "z", 0));
-		// Jusqu'à l'étiquette comprise : c'est elle qu'on vise d'instinct.
-		AABB box = new AABB(at.getX() - 0.1, at.getY(), at.getZ() - 0.1, at.getX() + 1.1, at.getY() + 2.7, at.getZ() + 1.1);
+		// Un trône : lui seul. Les autres n'ont que leur étiquette, qui flotte au-dessus.
+		double top = k == Kind.TRONE ? 1.7 : 2.7;
+		AABB box = new AABB(at.getX() - 0.1, at.getY(), at.getZ() - 0.1, at.getX() + 1.1, at.getY() + top, at.getZ() + 1.1);
 		return new Target(k, ClientState.str(o, "nom"), at, box, ClientState.num(o, "angle", 0));
 	}
 
@@ -250,20 +252,23 @@ public final class MapHand {
 	// Le regard
 	// ------------------------------------------------------------------
 
-	/** Ce que vise le joueur à cet instant : l'objet sous le regard, ou la place de ce qu'il tient. */
-	private static void look() {
-		Minecraft mc = Minecraft.getInstance();
-		LocalPlayer p = mc.player;
-		float t = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-		Vec3 eye = p.getEyePosition(t);
-		Vec3 end = eye.add(p.getViewVector(t).scale(REACH));
+	/** Ce que vise la souris à cet instant : l'objet dessous, ou la place de ce qu'on tient. */
+	public static void look() {
+		LocalPlayer p = Minecraft.getInstance().player;
+		boolean aloft = SkyScreen.isAloft();
+		Vec3 eye = aloft ? SkyScreen.eye() : p.getEyePosition();
+		Vec3 dir = SkyScreen.isOpen() ? SkyScreen.aim() : p.getViewVector(1);
+		hover = null;
+		aim = null;
+		if (dir == null) {
+			return; // la souris est sur un bouton
+		}
+		Vec3 end = eye.add(dir.scale(aloft ? REACH : NEAR));
 		if (held != null) {
-			hover = null;
 			BlockHitResult hit = ray(p, eye, end, held.from != null && held.kind == Kind.BATIMENT ? held.from.box() : null);
 			aim = hit == null ? null : standing(p, hit);
 			return;
 		}
-		aim = null;
 		hover = pick(eye, end, ray(p, eye, end, null));
 	}
 
@@ -354,69 +359,35 @@ public final class MapHand {
 		return Math.round(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(at.getX() - center.getX(), center.getZ() - at.getZ()))));
 	}
 
-	/** Le rayon du cercle en cours : du milieu choisi au regard. */
-	private static int radius(Held h) {
-		BlockPos c = h.center == null ? aim : h.center;
-		double r = c == null || aim == null ? 0 : Math.hypot(aim.getX() - c.getX(), aim.getZ() - c.getZ());
-		return SeatCircle.radius(h.center == null ? 9 : (int) Math.round(r), h.count);
-	}
-
 	// ------------------------------------------------------------------
 	// Les gestes
 	// ------------------------------------------------------------------
 
-	/** Prend dans la palette de quoi poser ; id : la structure du catalogue, ou null. */
+	/** Prend dans la rangée du bas de quoi poser ; id : la structure du catalogue, ou null. */
 	public static void take(Kind kind, String name, String id) {
 		held = new Held(kind, name, id, null);
-		if (kind == Kind.CERCLE) {
-			int seats = ClientState.num(workshop(), "trones", 0);
-			held.count = SeatCircle.seats(seats < 5 ? 12 : seats);
-		}
+		selected = null;
 		if (kind == Kind.STRUCTURE) {
 			send("montrer structure " + id);
 		}
 	}
 
-	/** Clic droit (MinecraftMixin) : vrai si la main l'a pris pour elle. */
-	public static boolean rightClick() {
-		if (!active()) {
-			return false;
+	/** Soulève cet objet : il suit la souris jusqu'à ce qu'on le repose. */
+	public static void grab(Target t) {
+		held = new Held(t.kind(), t.name(), null, t);
+		if (t.kind() == Kind.TRONE && Math.abs(Mth.wrapDegrees((float) (t.yaw() - towards(t.feet(), place())))) >= 12) {
+			held.yaw = t.yaw();
 		}
-		if (!released) {
-			return true;
+		if (t.kind() == Kind.BATIMENT) {
+			send("montrer batiment " + xyz(t.feet()));
 		}
-		released = false;
-		look();
-		if (held != null) {
-			put();
-		} else if (hover != null) {
-			held = new Held(hover.kind(), hover.name(), null, hover);
-			if (hover.kind() == Kind.TRONE && Math.abs(Mth.wrapDegrees((float) (hover.yaw() - towards(hover.feet(), place())))) >= 12) {
-				held.yaw = hover.yaw();
-			}
-			if (hover.kind() == Kind.BATIMENT) {
-				send("montrer batiment " + xyz(hover.feet()));
-			}
-		} else {
-			Minecraft.getInstance().gui.setScreen(new PaletteScreen());
-		}
-		return true;
 	}
 
-	/** Pose ce qu'on tient là où l'on vise. */
-	private static void put() {
+	/** Pose ce qu'on tient sous la souris ; hors du sol, il retourne d'où il vient. */
+	public static void put() {
 		Held h = held;
-		if (aim == null) {
-			say("Visez le sol.", true);
-			return;
-		}
-		if (h.kind == Kind.CERCLE) {
-			if (h.center == null) {
-				h.center = aim;
-				return;
-			}
-			send("cercle " + xyz(h.center) + " " + radius(h) + " " + h.count);
-			held = null;
+		held = null;
+		if (h == null || aim == null) {
 			return;
 		}
 		int turn = h.kind == Kind.TRONE ? yaw(h, aim) : h.quarters;
@@ -424,61 +395,181 @@ public final class MapHand {
 			boolean same = aim.equals(h.from.feet()) && (h.kind == Kind.TRONE ? turn == h.from.yaw() : turn == 0);
 			if (!same) {
 				send("deplacer " + h.kind.word + " " + xyz(h.from.feet()) + " " + xyz(aim) + " " + turn);
+				Vec3 d = Vec3.atLowerCornerOf(aim.subtract(h.from.feet()));
+				selected = new Target(h.kind, h.name, aim, h.from.box().move(d), turn);
 			}
-			held = null;
 			return;
 		}
 		send(h.kind == Kind.STRUCTURE ? "structure " + h.id + " " + xyz(aim) + " " + turn
 			: "poser " + h.kind.word + " " + xyz(aim) + " " + turn);
-		if (h.kind == Kind.SALLE || h.kind == Kind.CENTRE) {
-			held = null; // il n'y en a qu'un ; le reste demeure en main pour en poser d'autres
+		selected = new Target(h.kind == Kind.STRUCTURE ? Kind.BATIMENT : h.kind, h.name, aim, new AABB(aim), turn);
+	}
+
+	public static void letGo() {
+		held = null;
+	}
+
+	/** Tourne ce qu'on tient d'un cran. */
+	public static void turnHeld(int step) {
+		if (held.kind == Kind.TRONE && aim != null) {
+			int now = Math.round(yaw(held, aim) / 45f);
+			held.yaw = Math.round(Mth.wrapDegrees((float) (45 * (now + step))));
+		} else {
+			held.quarters = Math.floorMod(held.quarters + step, 4);
 		}
 	}
 
-	private static void leftClick() {
-		if (held != null) {
-			held = null;
-			return;
-		}
-		look();
-		if (hover == null) {
-			return;
-		}
-		if (hover.kind() == Kind.CENTRE) {
-			say("Le centre se déplace, il ne se retire pas.", true);
-			return;
-		}
-		send("retirer " + hover.kind().word + " " + xyz(hover.feet()));
+	/** Tourne sur place l'objet choisi : un trône d'un huitième de tour, un bâtiment d'un quart. */
+	public static void turn(Target t) {
+		int turn = t.kind() == Kind.TRONE ? Math.round(Mth.wrapDegrees((float) (45 * (Math.round(t.yaw() / 45f) + 1)))) : 1;
+		send("deplacer " + t.kind().word + " " + xyz(t.feet()) + " " + xyz(t.feet()) + " " + turn);
 	}
 
-	/** Molette (MouseHandlerMixin) : tourne ce qu'on tient ; vrai si la barre d'objets ne doit pas bouger. */
-	public static boolean scroll(double amount) {
-		if (held == null || amount == 0 || !active()) {
-			return false;
+	public static void remove(Target t) {
+		send("retirer " + t.kind().word + " " + xyz(t.feet()));
+		selected = null;
+	}
+
+	/** Donne ce modèle du catalogue au bâtiment choisi, ou à tous ceux de sa sorte. */
+	public static void change(Target t, String id, boolean all) {
+		send("changer " + xyz(t.feet()) + (all ? " toutes " : " une ") + id);
+	}
+
+	/** Rebâtit le village généré : tant de trônes, ce style. */
+	public static void village(int seats, String theme) {
+		selected = null;
+		send("village " + seats + " " + ClientState.num(workshop(), "taille", 1) + " " + theme);
+	}
+
+	/** Les trônes d'une carte faite à la main, rangés en cercle autour de la place. */
+	public static void circle(int seats) {
+		selected = null;
+		BlockPos c = place();
+		double r = 0;
+		int n = 0;
+		for (JsonElement e : workshop().getAsJsonArray("reperes")) {
+			Target m = mark(e.getAsJsonObject());
+			if (m.kind() == Kind.TRONE) {
+				r += Math.hypot(m.feet().getX() - c.getX(), m.feet().getZ() - c.getZ());
+				n++;
+			}
 		}
-		int step = amount > 0 ? 1 : -1;
-		switch (held.kind) {
-			case TRONE -> {
-				if (aim != null) {
-					int now = Math.round(yaw(held, aim) / 45f);
-					held.yaw = Math.round(Mth.wrapDegrees((float) (45 * (now + step))));
+		send("cercle " + xyz(c) + " " + SeatCircle.radius(n == 0 ? 9 : (int) Math.round(r / n), seats) + " " + seats);
+	}
+
+	// ------------------------------------------------------------------
+	// Retoucher un bâtiment bloc par bloc
+	// ------------------------------------------------------------------
+
+	/** Descend devant ce bâtiment pour le retoucher à la main. */
+	public static void enter(Target t, boolean near) {
+		AABB x = t.box();
+		// La même marge que le serveur (MapEditor.GROW) : on peut l'agrandir un peu.
+		BlockPos a = BlockPos.containing(x.minX - 3, x.minY - 1, x.minZ - 3);
+		BlockPos b = BlockPos.containing(x.maxX + 2, x.maxY + 7, x.maxZ + 2);
+		edit = new Edit(t, a, b, blocks(a, b), near);
+		send("entrer " + xyz(t.feet()));
+	}
+
+	private static List<BlockState> blocks(BlockPos a, BlockPos b) {
+		var level = Minecraft.getInstance().level;
+		List<BlockState> out = new ArrayList<>();
+		for (BlockPos p : BlockPos.betweenClosed(a, b)) {
+			out.add(level.getBlockState(p));
+		}
+		return out;
+	}
+
+	/** Le bâtiment qu'on vient de retoucher, s'il a changé (à demander : pour lui seul, ou pour tous) ; null sinon. */
+	public static Target edited() {
+		if (edit == null) {
+			return null;
+		}
+		if (blocks(edit.a(), edit.b()).equals(edit.before())) {
+			edit = null;
+			return null;
+		}
+		return edit.what();
+	}
+
+	/** Fin de la retouche : « une », « toutes » ou « modele ». */
+	public static void finish(String choice) {
+		edit = null;
+		send("finir " + choice);
+	}
+
+	// ------------------------------------------------------------------
+	// Choisir
+	// ------------------------------------------------------------------
+
+	public static Target hover() {
+		return hover;
+	}
+
+	public static void select(Target t) {
+		selected = t;
+	}
+
+	/** L'objet choisi, tel qu'il est maintenant ; null s'il n'est plus là. */
+	public static Target selected() {
+		if (selected == null || !inWorkshop()) {
+			return null;
+		}
+		boolean built = selected.kind() == Kind.BATIMENT;
+		for (JsonElement e : workshop().getAsJsonArray(built ? "batiments" : "reperes")) {
+			Target t = built ? building(e.getAsJsonObject()) : mark(e.getAsJsonObject());
+			if (t.kind() == selected.kind() && t.feet().equals(selected.feet())) {
+				return t;
+			}
+		}
+		return null;
+	}
+
+	/** Le repère que porte ce bâtiment (« maison », « salle » ou rien). */
+	public static String markOf(Target t) {
+		for (JsonElement e : workshop().getAsJsonArray("batiments")) {
+			if (building(e.getAsJsonObject()).feet().equals(t.feet())) {
+				return ClientState.str(e.getAsJsonObject(), "repere");
+			}
+		}
+		return "";
+	}
+
+	/** Un objet par son nom, comme sous la souris ; pour les tests en jeu. */
+	public static Target named(String name) {
+		for (String list : List.of("batiments", "reperes")) {
+			for (JsonElement e : workshop().getAsJsonArray(list)) {
+				Target t = list.equals("batiments") ? building(e.getAsJsonObject()) : mark(e.getAsJsonObject());
+				if (name.equals(t.name())) {
+					return t;
 				}
 			}
-			case CERCLE -> held.count = SeatCircle.seats(held.count + step);
-			case BATIMENT, STRUCTURE -> held.quarters = Math.floorMod(held.quarters + step, 4);
-			default -> {
-			}
 		}
+		return null;
+	}
+
+	/** Clic droit avec la main (MinecraftMixin) : les boutons de ce qu'on a devant soi, sinon la vue du ciel. */
+	public static boolean rightClick() {
+		if (Minecraft.getInstance().gui.screen() != null || !holding()) {
+			return false;
+		}
+		look();
+		Target t = edit != null ? edit.near() ? edit.what() : null : hover;
+		Minecraft.getInstance().gui.setScreen(t == null || t.kind() == Kind.CENTRE ? new SkyScreen() : new SkyScreen(t));
 		return true;
 	}
 
-	/** Annule (ou rétablit) le dernier geste, quel que soit l'objet en main ; ce qu'on tenait est d'abord rendu. */
-	static void undo(boolean redo) {
+	/** Annule (ou rétablit) le dernier geste ; ce qu'on tenait est d'abord rendu. */
+	public static void undo(boolean redo) {
 		if (!inWorkshop()) {
 			return;
 		}
 		if (held != null && !redo) {
 			held = null;
+			return;
+		}
+		if (!redo && ClientState.bool(workshop(), "rebati")) {
+			send("rendre"); // rien n'a été touché depuis que le village a été rebâti : c'est cela qu'on annule
 			return;
 		}
 		sentAt = Util.getMillis();
@@ -519,6 +610,9 @@ public final class MapHand {
 		held = null;
 		hover = null;
 		aim = null;
+		selected = null;
+		edit = null;
+		welcomed = null;
 		saidAt = -10_000;
 	}
 
@@ -547,7 +641,11 @@ public final class MapHand {
 	// ------------------------------------------------------------------
 
 	private static void draw() {
-		if (hover != null) {
+		Target chosen = selected();
+		if (chosen != null && held == null) {
+			Gizmos.cuboid(chosen.box().inflate(0.06), GizmoStyle.stroke(GOLD, 5f)).setAlwaysOnTop();
+		}
+		if (hover != null && (chosen == null || !hover.feet().equals(chosen.feet()))) {
 			// Un repère se voit à travers les murs ; un bâtiment garde ses couleurs sous son cadre.
 			if (hover.kind() == Kind.BATIMENT) {
 				Gizmos.cuboid(hover.box().inflate(0.03), GizmoStyle.stroke(GOLD, 3f));
@@ -568,7 +666,6 @@ public final class MapHand {
 		}
 		switch (h.kind) {
 			case TRONE -> throne(aim, yaw(h, aim));
-			case CERCLE -> circle(h);
 			case MAISON -> post(aim, 0x55D46A);
 			case SALLE -> post(aim, 0xC27BFF);
 			case CENTRE -> post(aim, 0x6FE3FF);
@@ -579,14 +676,6 @@ public final class MapHand {
 					post(aim, 0xFFD27A);
 				}
 			}
-		}
-	}
-
-	private static void circle(Held h) {
-		BlockPos c = h.center == null ? aim : h.center;
-		post(c, 0x6FE3FF);
-		for (BlockPos seat : SeatCircle.seats(Minecraft.getInstance().level, c, radius(h), h.count)) {
-			throne(seat, towards(seat, c));
 		}
 	}
 
@@ -627,75 +716,34 @@ public final class MapHand {
 	// Au-dessus de la barre d'objets
 	// ------------------------------------------------------------------
 
-	private static final int LEFT = 0;
-	private static final int RIGHT = 1;
-	private static final int WHEEL = 2;
-
-	/** Le nom de ce qu'on vise ou tient, et ce que font les boutons ; la réponse au dernier geste la remplace un instant. */
+	/** Les pieds sur terre, dans un atelier : ce que fait le clic droit, ou la réponse au dernier geste. */
 	static void drawHud(Hd hd, int w, int h) {
-		if (!active()) {
-			long t = Util.getMillis() - saidAt;
-			if (t < 2600 && inWorkshop()) {
-				line(hd, said, saidError ? RED : Hd.LIGHT, w, hd.px(h) - hd.u(74));
-			}
+		if (!inWorkshop()) {
 			return;
 		}
-		JsonObject a = workshop();
-		String title;
-		Object[] keys;
-		if (held != null) {
-			title = held.kind == Kind.CERCLE ? "Cercle de " + held.count + " trônes" : held.name;
-			boolean turns = held.kind == Kind.TRONE || held.kind == Kind.BATIMENT || held.kind == Kind.STRUCTURE;
-			boolean first = held.kind == Kind.CERCLE && held.center == null;
-			keys = held.kind == Kind.CERCLE ? new Object[] {RIGHT, first ? "Milieu" : "Poser", WHEEL, "Nombre", LEFT, "Laisser"}
-				: turns ? new Object[] {RIGHT, "Poser", WHEEL, "Tourner", LEFT, "Laisser"}
-				: new Object[] {RIGHT, "Poser", LEFT, "Laisser"};
-		} else if (hover != null) {
-			title = hover.name();
-			keys = hover.kind() == Kind.CENTRE ? new Object[] {RIGHT, "Prendre"} : new Object[] {RIGHT, "Prendre", LEFT, "Retirer"};
-		} else {
-			title = ClientState.str(a, "compteur");
-			keys = new Object[] {RIGHT, "Ajouter"};
+		int y = hd.px(h) - hd.u(74);
+		if (Util.getMillis() - saidAt < 2600) {
+			line(hd, said, saidError ? RED : Hd.LIGHT, w, y);
+		} else if (holding()) {
+			line(hd, edit != null ? "Clic droit : terminer"
+				: "Clic droit : " + (hover == null || hover.kind() == Kind.CENTRE ? "vue du ciel" : hover.name()), Hd.LIGHT, w, y);
+		} else if (edit != null) {
+			line(hd, edit.what().name() + " : casse, pose, puis reprends la main", Hd.LIGHT, w, y);
 		}
-		boolean fresh = Util.getMillis() - saidAt < 2200;
-		line(hd, fresh ? said : title == null ? "" : title, fresh && saidError ? RED : Hd.LIGHT, w, hd.px(h) - hd.u(74));
-		HdStyle st = HdStyle.PETIT.size(10);
-		int icon = hd.u(7);
-		int gap = hd.u(3);
-		int apart = hd.u(11);
-		int total = -apart;
-		for (int i = 0; i < keys.length; i += 2) {
-			total += icon + gap + hd.width(st, (String) keys[i + 1]) + apart;
-		}
-		int x = hd.px(w) / 2 - total / 2;
-		int y = hd.px(h) - hd.u(60);
-		int lh = hd.lineHeight(st);
-		hd.fill(x - hd.u(5), y - hd.u(1), x + total + hd.u(5), y + lh + hd.u(1), 0x80140A0C);
-		for (int i = 0; i < keys.length; i += 2) {
-			mouse(hd, x, y + (lh - hd.u(9)) / 2, (int) keys[i]);
-			x += icon + gap;
-			hd.text(st, (String) keys[i + 1], x, y, Hd.LIGHT);
-			x += hd.width(st, (String) keys[i + 1]) + apart;
-		}
+	}
+
+	/** Le dernier message, tant qu'il est récent, pour la vue du ciel ; null sinon. */
+	public static String fresh() {
+		return Util.getMillis() - saidAt < 3500 && !said.isEmpty() ? said : null;
+	}
+
+	public static boolean freshIsError() {
+		return saidError;
 	}
 
 	private static void line(Hd hd, String text, int color, int w, int y) {
 		HdStyle st = HdStyle.FORT;
 		String t = hd.ellipsize(st, text, hd.px(w) - hd.u(40));
 		hd.textShadow(st, t, hd.px(w) / 2 - hd.width(st, t) / 2, y, color, 0xE0140A0C);
-	}
-
-	/** Une souris de sept unités sur neuf, le bouton utile en or. */
-	private static void mouse(Hd hd, int x, int y, int button) {
-		int u = Math.max(1, hd.u(1));
-		int body = 0xFFD8CDB8;
-		int dark = 0xFF2A1E22;
-		hd.fill(x, y, x + 7 * u, y + 9 * u, dark);
-		hd.fill(x + u, y + 4 * u, x + 6 * u, y + 8 * u, body);
-		hd.fill(x + u, y + u, x + 3 * u, y + 3 * u, button == LEFT ? 0xFFFFB52E : body);
-		hd.fill(x + 4 * u, y + u, x + 6 * u, y + 3 * u, button == RIGHT ? 0xFFFFB52E : body);
-		if (button == WHEEL) {
-			hd.fill(x + 3 * u, y + u, x + 4 * u, y + 5 * u, 0xFFFFB52E);
-		}
 	}
 }
