@@ -1,5 +1,10 @@
 [
   {
+    "date": "23 déc. 2026",
+    "title": "Version 0.17.0 : le livre, la place en 3D et les visages des rôles",
+    "text": "Tous les écrans de la partie tiennent maintenant dans un livre ouvert sur deux pages ; la place du village est sculptée en 3D ; les 30 rôles ont leur statuette et leur personnage ; la partie finie se rejoue nuit par nuit à la veillée. Le launcher est plus simple, avec des invitations à la place des adresses à recopier. Le serveur et les joueurs passent à la 0.17.0 ensemble ; le launcher se met à jour tout seul."
+  },
+  {
     "date": "7 déc. 2026",
     "title": "Version 0.16.0 : tout à l'écran, plus fluide et plus lisible",
     "text": "Tout se fait maintenant par des écrans en français, sans chat ni commande ; plusieurs parties tournent ensemble sans à-coups ; le texte se règle en taille et le launcher s'installe tout seul. Le serveur et les joueurs passent à la 0.16.0 ensemble ; le launcher se met à jour tout seul."
