@@ -269,6 +269,20 @@ final class Atelier {
 			}
 			return;
 		}
+		if (path.startsWith("/atelier/costume/")) {
+			// L'apparence d'un rôle à la révélation finale (skin 64 × 64) : la page en dessine le personnage de face.
+			String name = path.substring("/atelier/costume/".length()).replace(".png", "");
+			try (InputStream in = name.matches("[a-z]{2,30}")
+				? Atelier.class.getResourceAsStream("/assets/valcombe/textures/entity/role/" + name + ".png") : null) {
+				if (in == null) {
+					send(ex, 404, "text/plain", "Introuvable".getBytes(StandardCharsets.UTF_8));
+					return;
+				}
+				ex.getResponseHeaders().set("Cache-Control", "max-age=3600");
+				send(ex, 200, "image/png", in.readAllBytes());
+			}
+			return;
+		}
 		if (!path.equals("/atelier") && !path.equals("/atelier/")) {
 			send(ex, 404, "text/plain", "Introuvable".getBytes(StandardCharsets.UTF_8));
 			return;
@@ -332,9 +346,25 @@ final class Atelier {
 			switch (path) {
 				case "donnees" -> json(ex, onServer(() -> catalogue(owner), 5));
 				// ---------------------------------------------------------------- Rôles et scénarios
-				case "role" -> text(ex, 200, logged(owner, onServer(() -> creations.saveRole(GSON.fromJson(body, RoleDef.class)), 5)));
+				case "role" -> text(ex, 200, logged(owner, onServer(() -> {
+					RoleDef d = GSON.fromJson(body, RoleDef.class);
+					if (isNew(body) && creations.roles().stream().anyMatch(x -> x.id.equalsIgnoreCase(d.id.strip()))) {
+						throw new GameException("Un rôle porte déjà l'identifiant « " + d.id + " » : changez le nom, ou l'identifiant "
+							+ "dans les options avancées.");
+					}
+					return creations.saveRole(d);
+				}, 5)));
+				// La fiche en cours d'écriture : ce qui l'empêche d'être jouée, et le costume qu'elle porterait. Rien n'est enregistré.
+				case "role/verifier" -> json(ex, onServer(() -> checkRole(GSON.fromJson(body, RoleDef.class)), 5));
 				case "role/supprimer" -> text(ex, 200, logged(owner, onServer(() -> creations.deleteRole(body.trim()), 5)));
-				case "scenario" -> text(ex, 200, logged(owner, onServer(() -> creations.saveScenario(GSON.fromJson(body, ScenarioDef.class)), 5)));
+				case "scenario" -> text(ex, 200, logged(owner, onServer(() -> {
+					ScenarioDef d = GSON.fromJson(body, ScenarioDef.class);
+					if (isNew(body) && creations.scenarios().stream().anyMatch(x -> x.id.equalsIgnoreCase(d.id.strip()))) {
+						throw new GameException("Un scénario porte déjà l'identifiant « " + d.id + " » : changez le nom, ou l'identifiant.");
+					}
+					return creations.saveScenario(d);
+				}, 5)));
+				case "scenario/verifier" -> json(ex, onServer(() -> checkScenario(GSON.fromJson(body, ScenarioDef.class)), 5));
 				case "scenario/supprimer" -> text(ex, 200, logged(owner, onServer(() -> creations.deleteScenario(body.trim()), 5)));
 				case "groupes" -> text(ex, 200, logged(owner, onServer(() -> creations.saveGroups(body), 5)));
 				case "edition" -> {
@@ -475,6 +505,35 @@ final class Atelier {
 			ValcombeMod.LOG.warn("Atelier : requête refusée", e);
 			text(ex, 400, "Requête illisible : " + e.getMessage());
 		}
+	}
+
+	/** La page crée cette fiche (« nouveau ») : elle ne doit pas en remplacer une autre sans qu'on le sache. */
+	private static boolean isNew(String body) {
+		JsonObject o = object(body);
+		return o.has("nouveau") && o.get("nouveau").getAsBoolean();
+	}
+
+	/** Ce qui manque à un rôle pour être joué (null : rien), et le costume qu'il porterait à la révélation (null : aucun). */
+	static String checkRole(RoleDef d) {
+		if (d == null) {
+			throw new GameException("Fiche vide.");
+		}
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("probleme", d.problem());
+		m.put("costume", d.worn());
+		return GSON.toJson(m);
+	}
+
+	/** Ce qui manque à un scénario pour être joué (null : rien), et les nombres de joueurs auxquels il se joue. */
+	static String checkScenario(ScenarioDef d) {
+		if (d == null) {
+			throw new GameException("Fiche vide.");
+		}
+		String problem = d.problem();
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("probleme", problem);
+		m.put("joueurs", problem == null ? d.playable() : List.of());
+		return GSON.toJson(m);
 	}
 
 	/** Routes qui reçoivent un fichier entier (paquet de créations, construction) : elles seules acceptent 40 Mo. */
@@ -734,6 +793,9 @@ final class Atelier {
 			builtin.add(m);
 		}
 		out.put("integres", builtin);
+		// Les costumes de la révélation finale : un par rôle intégré, le Voyageur compris.
+		out.put("costumes", Arrays.stream(Role.values()).filter(r -> !r.custom())
+			.map(r -> Map.of("id", r.costume(), "nom", r.displayName, "camp", r.type.name())).toList());
 		out.put("roles", creations.roles());
 		out.put("groupes", creations.groups());
 		List<Map<String, Object>> sc = new ArrayList<>();

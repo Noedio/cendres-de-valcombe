@@ -166,6 +166,7 @@ public class RoleSheetPage extends AtelierPage {
 		List<String[]> rows = new ArrayList<>();
 		rows.add(new String[] {"Première nuit", str(r, "premiereNuit")});
 		rows.add(new String[] {"Autres nuits", str(r, "autresNuits")});
+		rows.add(new String[] {"Costume", str(r, "costumeNom").isEmpty() ? "aucun, il garde son apparence" : str(r, "costumeNom")});
 		rows.add(new String[] {"Scénarios", in.isEmpty() ? "aucun ne le cite" : String.join(", ", in)});
 		rows.add(new String[] {"Identifiant", "« " + id + " »"});
 		AtelierKit.details(hd, rows, x, y, w, limit);

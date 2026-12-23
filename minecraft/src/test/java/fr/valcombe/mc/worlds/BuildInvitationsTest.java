@@ -58,6 +58,7 @@ class BuildInvitationsTest {
 		i.invite("Bob", BOB, "atelier-structures", "Yoann", NOW);
 		assertTrue(i.invited(BOB, "Bob", "atelier-carte-7"), "tous les ateliers, même un nouveau");
 		assertEquals(List.of("Bob"), i.guests("atelier-structures"), "sans doublon");
+		assertEquals(List.of("Bob"), i.everywhere(), "l'écran des invités le dit, et retire la bonne invitation");
 		// Retirer « tous » laisse l'invitation à l'atelier structures.
 		assertEquals(1, i.remove("Bob", BOB, BuildInvitations.ALL));
 		assertFalse(i.invited(BOB, "Bob", "atelier-carte-7"));

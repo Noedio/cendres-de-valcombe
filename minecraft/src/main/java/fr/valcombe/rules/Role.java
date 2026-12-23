@@ -152,6 +152,8 @@ public enum Role {
 	public String customId;
 	/** Pouvoir d'un rôle créé (modèle de la bibliothèque), sinon null. */
 	public Ability ability;
+	/** Costume d'un rôle créé à la révélation finale (un rôle intégré, « goule »), null s'il garde son apparence. */
+	private String borrowed;
 	/** Clés de tri du réveil : le rang pour les rôles intégrés, une position intercalée pour les rôles créés. */
 	public double firstKey;
 	public double otherKey;
@@ -199,6 +201,11 @@ public enum Role {
 		return custom() || icon.startsWith("e_") ? icon + "_" + (evil() ? "mal" : "bien") : name().toLowerCase(java.util.Locale.ROOT);
 	}
 
+	/** Le costume porté à la révélation finale (« goule »), ou null si le joueur garde son apparence. */
+	public String costume() {
+		return custom() ? borrowed : name().toLowerCase(java.util.Locale.ROOT);
+	}
+
 	/** Les rôles existants : les rôles intégrés et les rôles créés chargés (sans le Voyageur, hors script). */
 	public static List<Role> all() {
 		return Arrays.stream(values()).filter(r -> r.active && r != VOYAGEUR).toList();
@@ -234,6 +241,7 @@ public enum Role {
 				r.active = false;
 				r.customId = null;
 				r.ability = null;
+				r.borrowed = null;
 			}
 		}
 		for (RoleDef d : defs) {
@@ -248,6 +256,7 @@ public enum Role {
 			r.text = d.texte == null ? "" : d.texte;
 			r.icon = d.embleme == null || d.embleme.isBlank() ? "e_etoile" : d.embleme;
 			r.ability = d.pouvoir == null ? new Ability() : d.pouvoir;
+			r.borrowed = d.worn();
 			r.choose = r.ability.choose();
 			r.notSelf = r.ability.notSelf();
 			boolean wakes = r.ability.wakes();

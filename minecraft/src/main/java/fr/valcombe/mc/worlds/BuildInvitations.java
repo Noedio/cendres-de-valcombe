@@ -285,6 +285,11 @@ public final class BuildInvitations {
 		return List.copyOf(names);
 	}
 
+	/** Les joueurs invités dans tous les ateliers à la fois ({@link #ALL}). */
+	public synchronized List<String> everywhere() {
+		return invites.stream().filter(i -> ALL.equals(i.monde())).map(Invite::joueur).distinct().toList();
+	}
+
 	/** Toutes les invitations, dans l'ordre où elles ont été faites. */
 	public synchronized List<Invite> list() {
 		return List.copyOf(invites);

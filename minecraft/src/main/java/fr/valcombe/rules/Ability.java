@@ -65,6 +65,38 @@ public final class Ability {
 	/** Cibles possibles pour la paire, le détecteur, le tir et les représailles. */
 	public static final List<String> TARGETS = List.of("citadin", "etranger", "sbire", "demon", "mauvais");
 
+	/** Le rôle intégré qui a ce pouvoir (le premier effet), pour lui emprunter son costume ; null si aucun ne l'a. */
+	Role lookalike() {
+		return switch (type == null ? "aucun" : type) {
+			case "paire" -> switch (pairType()) {
+				case ETRANGER -> Role.GREFFIER;
+				case SBIRE, DEMON -> Role.INQUISITEUR;
+				default -> Role.COMMERE;
+			};
+			case "voisins" -> Role.VEILLEUSE;
+			case "compte" -> Role.SONNEUR;
+			case "detecteur" -> Role.ASTROLOGUE;
+			case "adjacents" -> Role.AUBERGISTE;
+			case "distance" -> Role.CARTOGRAPHE;
+			case "execute" -> Role.EMBAUMEUR;
+			case "decouvrir" -> Role.FAUCONNIER;
+			case "grimoire" -> Role.MOUCHARD;
+			case "protection" -> Role.CHAPELAIN;
+			case "mise_a_mort" -> Role.GOULE;
+			case "poison" -> Role.ALCHIMISTE;
+			case "fausse_info" -> Role.FAUSSAIRE;
+			case "maitre" -> Role.ECUYER;
+			case "tir" -> Role.ARBALETRIER;
+			case "represailles" -> Role.PELERINE;
+			case "heritier" -> Role.HERITIERE;
+			case "semblant" -> Role.EXCOMMUNIE;
+			case "immunite" -> Role.TEMPLIER;
+			case "etrangers" -> Role.MARGRAVE;
+			case "martyr" -> Role.MARTYR;
+			default -> null;
+		};
+	}
+
 	/** Tous les effets du rôle : le premier, puis les supplémentaires. */
 	public List<Ability> all() {
 		List<Ability> out = new ArrayList<>();

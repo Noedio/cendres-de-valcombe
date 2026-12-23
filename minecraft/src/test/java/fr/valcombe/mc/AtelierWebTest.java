@@ -111,6 +111,41 @@ class AtelierWebTest {
 		assertTrue(n >= 25, "routes trouvées dans la page : " + n);
 	}
 
+	@Test
+	void laFicheEnCoursEstVerifieeSansEtreEnregistree() {
+		fr.valcombe.rules.RoleDef d = new fr.valcombe.rules.RoleDef();
+		d.id = "garde";
+		d.nom = "Le Garde";
+		d.texte = "Chaque nuit, désigne un joueur.";
+		d.pouvoir.type = "protection";
+		com.google.gson.JsonObject r = Atelier.parse(Atelier.checkRole(d));
+		assertTrue(r.get("probleme").getAsString().contains("se réveille"), r.toString());
+		assertEquals("chapelain", r.get("costume").getAsString());
+		d.autresNuits = "fin";
+		assertFalse(Atelier.parse(Atelier.checkRole(d)).has("probleme"), "une fiche jouable n'a pas de problème");
+		assertNull(fr.valcombe.rules.Role.parse("garde"), "rien n'est enregistré");
+
+		fr.valcombe.session.ScenarioDef s = new fr.valcombe.session.ScenarioDef();
+		s.id = "essai";
+		s.nom = "Essai";
+		assertTrue(Atelier.parse(Atelier.checkScenario(s)).get("probleme").getAsString().contains("ajoutez des rôles"));
+		s.roles = new java.util.ArrayList<>(fr.valcombe.rules.Role.classic().stream().map(x -> x.name().toLowerCase()).toList());
+		com.google.gson.JsonObject ok = Atelier.parse(Atelier.checkScenario(s));
+		assertFalse(ok.has("probleme"), ok.toString());
+		assertTrue(ok.getAsJsonArray("joueurs").size() >= 5, ok.toString());
+	}
+
+	/** Chaque costume que la page propose a son image, dans les ressources du jar que le serveur sert. */
+	@Test
+	void chaqueCostumeASonImage() {
+		for (fr.valcombe.rules.Role r : fr.valcombe.rules.Role.values()) {
+			if (!r.custom()) {
+				assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of("src/client/resources/assets/valcombe/textures/entity/role",
+					r.costume() + ".png")), "costume de " + r.name());
+			}
+		}
+	}
+
 	/**
 	 * Le logo et les emblèmes de la page viennent des ressources communes du mod : un serveur les sert, qu'il soit lancé
 	 * avec le jar publié ou en développement (runServer n'a pas les ressources du client sur son chemin). Chaque emblème

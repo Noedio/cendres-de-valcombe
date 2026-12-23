@@ -65,12 +65,13 @@ final class SessionView {
 		return m;
 	}
 
-	/** L'apparence que porte chaque joueur à la révélation : son vrai rôle. Les rôles créés n'en ont pas. */
+	/** L'apparence que porte chaque joueur à la révélation : son vrai rôle (un rôle créé emprunte le costume d'un rôle intégré). */
 	static Map<String, String> costumes(Game g) {
 		Map<String, String> m = new LinkedHashMap<>();
 		for (Game.Seat p : g.players()) {
-			if (!p.role().custom()) {
-				m.put(p.name, p.role().name().toLowerCase(java.util.Locale.ROOT));
+			String costume = p.role().costume();
+			if (costume != null) {
+				m.put(p.name, costume);
 			}
 		}
 		return m;

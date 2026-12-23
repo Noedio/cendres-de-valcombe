@@ -365,6 +365,9 @@ public final class Workshop {
 			m.put("texte", d.texte == null ? "" : d.texte);
 			m.put("premiereNuit", wake(d.premiereNuit));
 			m.put("autresNuits", wake(d.autresNuits));
+			String worn = d.worn();
+			m.put("costume", worn == null ? "" : worn);
+			m.put("costumeNom", worn == null ? "" : fr.valcombe.rules.Role.valueOf(worn.toUpperCase(java.util.Locale.ROOT)).displayName);
 			m.put("scenarios", scenarios.stream().filter(s -> s.roles != null && s.roles.contains(d.id)).map(s -> s.nom).toList());
 			out.add(m);
 		}

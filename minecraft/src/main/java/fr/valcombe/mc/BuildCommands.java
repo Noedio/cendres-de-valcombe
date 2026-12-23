@@ -263,6 +263,9 @@ final class BuildCommands {
 		String id = world == null ? null : resolveWorkshop(world, null);
 		ServerPlayer target = online(server, name);
 		int n = a.invitations().remove(name, target == null ? null : target.getUUID(), id);
+		if (n == 0 && id != null && a.invitations().everywhere().stream().anyMatch(name::equalsIgnoreCase)) {
+			throw new GameException(name + " est invité dans tous les ateliers à la fois : /vc atelier retirer " + name + " tous.");
+		}
 		if (n == 0) {
 			throw new GameException(name + " n'a pas d'invitation" + (id == null ? "" : " pour " + placeName(id)) + ". La liste : "
 				+ "/vc atelier liste.");

@@ -22,8 +22,62 @@ public final class RoleDef {
 	public Ability pouvoir = new Ability();
 	/** Jetons de rappel proposés au Conteur pour ce rôle (« protégé », « a choisi »…). */
 	public java.util.List<String> rappels = new java.util.ArrayList<>();
+	/**
+	 * Costume porté à la révélation finale : un rôle intégré (« goule »), {@link #NO_COSTUME} pour garder l'apparence du
+	 * joueur, ou vide pour celui qui va avec le pouvoir (voir {@link #worn}).
+	 */
+	public String costume = "";
 	/** Emplacement attribué (1 à 40), stable pour garder les sauvegardes lisibles. */
 	public int emplacement;
+
+	/** « Aucun costume » : le joueur garde son apparence à la révélation. */
+	public static final String NO_COSTUME = "aucun";
+
+	/** Le rôle intégré de ce nom (« goule »), ou null : un rôle créé n'a pas de costume à lui. */
+	private static Role builtin(String name) {
+		for (Role r : Role.values()) {
+			if (!r.slot && r.name().equalsIgnoreCase(name)) {
+				return r;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Le costume porté à la révélation finale (« goule »), ou null si le joueur garde son apparence. Sans choix, ou avec
+	 * un choix que cette version ne connaît pas : le rôle dont il a l'emblème, sinon celui dont il a le pouvoir, sinon un
+	 * habitant de son camp. Un rôle du mal n'est jamais habillé d'office en rôle du bien, ni l'inverse.
+	 */
+	public String worn() {
+		if (NO_COSTUME.equals(costume)) {
+			return null;
+		}
+		Role chosen = costume == null || costume.isBlank() ? null : builtin(costume);
+		if (chosen == null) {
+			boolean evil = type().evil();
+			for (Role r : Role.values()) {
+				if (!r.slot && r.icon.equals(embleme) && r.evil() == evil) {
+					chosen = r;
+					break;
+				}
+			}
+			if (chosen == null && pouvoir != null) {
+				chosen = pouvoir.lookalike();
+				if (chosen != null && chosen.evil() != evil) {
+					chosen = null;
+				}
+			}
+			if (chosen == null) {
+				chosen = switch (type()) {
+					case CITADIN -> Role.VOYAGEUR;
+					case ETRANGER -> Role.EXCOMMUNIE;
+					case SBIRE -> Role.FAUSSAIRE;
+					case DEMON -> Role.GOULE;
+				};
+			}
+		}
+		return chosen.name().toLowerCase(Locale.ROOT);
+	}
 
 	public RoleType type() {
 		try {

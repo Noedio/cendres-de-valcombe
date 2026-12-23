@@ -229,6 +229,7 @@ public final class Travel implements WorldManager.Fallback, WorldManager.Listene
 				v.put("invite", !op && access.invited(p, e));
 				if (op) {
 					v.put("invites", access.invitations().guests(e.id()));
+					v.put("invitesPartout", access.invitations().everywhere());
 				}
 			}
 			return v;
