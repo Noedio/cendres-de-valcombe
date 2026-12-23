@@ -1,7 +1,7 @@
 """Génère les textures originales du mod (aucune dépendance externe).
 
 Lancer depuis le dossier minecraft :  python tools/make_assets.py
-(puis tools/make_models.py et tools/make_tools.py, qui reprennent cette palette et ces emblèmes).
+(puis tools/make_models.py, qui reprend cette palette et ces emblèmes).
 
 Dessins en haute résolution (moteur tools/dessin.py) : les coordonnées restent
 celles des anciennes textures (32 unités pour les emblèmes, 16 pour

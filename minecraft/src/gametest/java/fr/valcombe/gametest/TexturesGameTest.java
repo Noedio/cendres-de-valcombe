@@ -26,7 +26,7 @@ import net.minecraft.world.item.Items;
  * - les textures d'interface sont chargées à leur taille réelle (Theme.TOKEN_TEX, ICON_TEX, HUD_TEX,
  *   MARKER_TEX) avec le filtrage lisse demandé par leur .png.mcmeta ;
  * - les textures d'objets (jetons 3D, icônes de rôles, objets du jeu, outils de l'éditeur) sont
- *   entrées dans un atlas à 128 px, sans texture manquante ;
+ *   entrées dans un atlas, sans texture manquante ;
  * - une planche (capture « valcombe-textures-hd ») montre jetons, marqueurs, astres et objets
  *   aux tailles où l'interface les dessine, pour juger du rendu à l'œil.
  */
@@ -59,7 +59,7 @@ public class TexturesGameTest implements FabricClientGameTest {
 		check(err == null, err);
 	}
 
-	/** Texture d'objet : présente dans un atlas du jeu, à 128 px. */
+	/** Texture d'objet : présente dans un atlas du jeu, en 32, 64 ou 128 px. */
 	private static void checkItem(ClientGameTestContext ctx, String path) {
 		String err = ctx.computeOnClient(mc -> {
 			Identifier id = Identifier.fromNamespaceAndPath("valcombe", path);
@@ -73,7 +73,7 @@ public class TexturesGameTest implements FabricClientGameTest {
 			if (found.isEmpty()) {
 				return path + " : absente des atlas";
 			}
-			return found.stream().allMatch(s -> s.endsWith(" 128×128")) ? null : path + " : " + found;
+			return found.stream().allMatch(s -> s.matches(".* (32×32|64×64|128×128)")) ? null : path + " : " + found;
 		});
 		check(err == null, err);
 	}
@@ -187,7 +187,7 @@ public class TexturesGameTest implements FabricClientGameTest {
 			checkGui(ctx, "marker_" + m, Theme.MARKER_TEX);
 		}
 		for (String p : new String[] { "item/scene/dos", "item/scene/role_goule", "item/scene/role_sorciere", "item/scene/tranche",
-				"item/scene/crane", "item/objets/plume", "item/objets/cuir", "item/outils/trone", "item/outils/structure" }) {
+				"item/objets/crane_mort", "item/objets/plume", "item/objets/grimoire", "item/outils/trone", "item/outils/structure" }) {
 			checkItem(ctx, p);
 		}
 		ctx.setScreen(Planche::new);

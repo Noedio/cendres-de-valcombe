@@ -91,8 +91,9 @@ class Cubes(dict):
 
 POSES = {'tete': (lambda P: np.stack([P[..., 0]*1.6+8, (P[..., 1]+1)*1.6, P[..., 2]*1.6+8], -1)),
          'main': (lambda P: np.stack([P[..., 0]+8, 6.5-P[..., 2], P[..., 1]+9], -1))}
-def modele(R, role, piece, cubes, bascule=0):
-    """Une face par rectangle visible, toutes les couleurs dans une texture d'un pixel par cube."""
+def modele(R, role, piece, cubes, bascule=0, pose=None, plus=None):
+    """Une face par rectangle visible, toutes les couleurs dans une texture d'un pixel par cube.
+    pose, plus : pour les objets de mains.py, la place des cubes dans le modèle et le reste du fichier (parent, display)."""
     h = np.random.default_rng(zlib.crc32((role+piece).encode())); K = np.array(list(cubes)); bas, haut = K.min(0), K.max(0)
     teinte = {}
     for k, (c, n) in cubes.items():
@@ -119,7 +120,7 @@ def modele(R, role, piece, cubes, bascule=0):
             places.append((x, y)); x += r[8]; ligne = max(ligne, r[7])
         if y+ligne <= cote: break
         cote *= 2
-    im = np.zeros((cote, cote, 3), np.uint8); E = []; pose = POSES['tete' if piece == 'tete' else 'main']
+    im = np.zeros((cote, cote, 3), np.uint8); E = []; pose = pose or POSES['tete' if piece == 'tete' else 'main']
     axes = pose(np.eye(3))-pose(np.zeros((1, 3)))
     for (a, sens, p, b, c, u, v, H, l), (tx, ty) in zip(rects, places):
         for i in range(H):
@@ -153,11 +154,12 @@ def modele(R, role, piece, cubes, bascule=0):
         for e in E:
             F = next(iter(e['faces'].values())); r = 16/n if e in couches else cote/n; F['uv'] = [q*r for q in F['uv']]
         im = t
+    for e in E: F = next(iter(e['faces'].values())); F['uv'] = [round(float(q), 5) for q in F['uv']]
     M = {'textures': {'t': f'valcombe:item/personnage/{role}_{piece}', 'particle': f'valcombe:item/personnage/{role}_{piece}'}, 'elements': E}
     if bascule:                                             # l'objet pivote autour de la main
         t = np.radians(bascule); w = np.array([0, -1.5, 1.]); r = np.array([w[0], w[1]*np.cos(t)-w[2]*np.sin(t), w[1]*np.sin(t)+w[2]*np.cos(t)]); M['display'] = {k: {'rotation': [bascule, 0, 0], 'translation': (w-r).round(3).tolist()} for k in ('thirdperson_righthand', 'thirdperson_lefthand')}
+    if plus is not None: return M | plus, im
     ecrit = lambda f, o: json.dump(o, open(f'{R}/{f}', 'w'), separators=(',', ':'))
-    for e in E: F = next(iter(e['faces'].values())); F['uv'] = [round(float(q), 5) for q in F['uv']]
     ecrit(f'models/item/personnage_{role}_{piece}.json', M); ecrit(f'items/personnage_{role}_{piece}.json', {'model': {'type': 'minecraft:model', 'model': f'valcombe:item/personnage_{role}_{piece}'}})
     Image.fromarray(im).save(f'{R}/textures/item/personnage/{role}_{piece}.png', optimize=True); return len(E)
 

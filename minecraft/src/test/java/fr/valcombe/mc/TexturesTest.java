@@ -21,7 +21,7 @@ import fr.valcombe.rules.Role;
 import org.junit.jupiter.api.Test;
 
 /**
- * Textures du mod (dessinées par tools/make_assets.py, make_models.py et make_tools.py) :
+ * Textures du mod (dessinées par tools/make_assets.py, make_models.py et les scripts de tools/figurines) :
  * tailles haute résolution attendues par le code d'interface (Theme.TOKEN_TEX, ICON_TEX, HUD_TEX,
  * MARKER_TEX), filtrage lisse des textures d'interface, et aucune texture manquante.
  */
@@ -113,9 +113,9 @@ class TexturesTest {
 		int n = 0;
 		for (String dir : List.of("item/scene", "item/objets", "item/outils")) {
 			for (Path p : list(ASSETS.resolve("textures/" + dir), "*.png")) {
-				// Les visages des jetons sont réduits depuis une photo ; le reste est en vrais pixels, 32 par objet ou 16 par bloc.
+				// Les visages des jetons sont réduits depuis une photo ; le reste a un pixel par cube ou par case du dessin.
 				int cote = p.getFileName().toString().matches("role_(?!e_).*") ? 128 : header(p)[0];
-				assertTrue(cote == 128 || cote == 32 || cote == 16, "taille inattendue : " + p);
+				assertTrue(cote == 128 || cote == 64 || cote == 32, "taille inattendue : " + p);
 				assertSize(p, cote, cote);
 				// Les textures d'objets vont dans l'atlas des objets : pas de .mcmeta de texture seule
 				assertFalse(Files.exists(p.resolveSibling(p.getFileName() + ".mcmeta")), "mcmeta inattendu : " + p);

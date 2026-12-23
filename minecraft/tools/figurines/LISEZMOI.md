@@ -17,7 +17,13 @@ Dans le jeu, un `item_display` dont l'objet porte `minecraft:item_model` = `valc
 
 Dans le jeu : `valcombe:objet_<nom>`, et `valcombe:trone` pour le trône.
 
-`Figurines.java` lit tous ces maillages. Les icônes plates (lune, marqueurs, outils) viennent de `../make_assets.py`, `../make_tools.py` et `../make_models.py`, réduites en gros pixels par `Toile.en_pixels`.
+`Figurines.java` lit tous ces maillages. Les icônes plates de l'interface (lune, marqueurs, emblèmes) viennent de `../make_assets.py`, réduites en gros pixels par `Toile.en_pixels`.
+
+## Objets en main, lutrin et coiffes des morts
+
+    python3 -B mains.py [objet…]                  grimoire, bâton, plume, équerre, les 8 outils de l'Atelier, lutrin, crânes et chapeaux
+
+Ce sont des modèles d'objets ordinaires, sans code, comme les pièces des personnages.
 
 ## Personnages joueurs
 
