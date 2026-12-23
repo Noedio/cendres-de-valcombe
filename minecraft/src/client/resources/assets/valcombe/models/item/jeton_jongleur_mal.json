@@ -1,0 +1,8 @@
+{
+ "parent": "valcombe:item/jeton_disque",
+ "textures": {
+  "front": "valcombe:item/scene/role_jongleur_mal",
+  "back": "valcombe:item/scene/dos",
+  "particle": "valcombe:item/scene/dos"
+ }
+}

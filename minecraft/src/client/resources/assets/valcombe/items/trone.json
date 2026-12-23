@@ -1,26 +1,6 @@
 {
  "model": {
-  "type": "minecraft:range_dispatch",
-  "property": "valcombe:distance",
-  "entries": [
-   {
-    "threshold": 0,
-    "model": {
-     "type": "minecraft:model",
-     "model": "valcombe:item/objet_trone"
-    }
-   },
-   {
-    "threshold": 9,
-    "model": {
-     "type": "minecraft:model",
-     "model": "valcombe:item/objet_trone_petit"
-    }
-   }
-  ],
-  "fallback": {
-   "type": "minecraft:model",
-   "model": "valcombe:item/objet_trone"
-  }
+  "type": "minecraft:model",
+  "model": "valcombe:item/objet_trone"
  }
 }

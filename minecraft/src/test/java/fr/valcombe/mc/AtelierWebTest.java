@@ -74,14 +74,13 @@ class AtelierWebTest {
 	@Test
 	void lesOngletsSuiventLAtelierEnJeu() throws IOException {
 		String html = page();
-		// Même vocabulaire et même ordre que l'Atelier en jeu : Cartes, Structures, Parties, Rôles et scénarios.
+		// Même vocabulaire et même ordre que l'Atelier en jeu : Cartes, Structures, Parties, puis les rôles et les scénarios.
 		Matcher m = Pattern.compile("<button data-tab=\"([a-z]+)\"").matcher(html);
 		StringBuilder tabs = new StringBuilder();
 		while (m.find()) {
 			tabs.append(m.group(1)).append(' ');
 		}
-		assertEquals("cartes structures parties rs ", tabs.toString());
-		assertTrue(html.contains("Rôles <span class=\"long\">et scénarios</span>"));
+		assertEquals("cartes structures parties roles scenarios partage ", tabs.toString());
 		// Pas d'éditeur de blocs ni de plan dans le navigateur : les cartes et les structures se bâtissent en jeu.
 		for (String gone : List.of("planView", "carte/repere", "structure/poser", "\"construction\"", "edition/annuler")) {
 			assertFalse(html.contains(gone), "reste de l'ancienne page : " + gone);
@@ -111,26 +110,54 @@ class AtelierWebTest {
 		assertTrue(n >= 25, "routes trouvées dans la page : " + n);
 	}
 
+	@Test
+	void laFicheEnCoursEstVerifieeSansEtreEnregistree() {
+		fr.valcombe.rules.RoleDef d = new fr.valcombe.rules.RoleDef();
+		d.id = "garde";
+		d.nom = "Le Garde";
+		d.texte = "Chaque nuit, désigne un joueur.";
+		d.pouvoir.type = "protection";
+		com.google.gson.JsonObject r = Atelier.parse(Atelier.checkRole(d));
+		assertTrue(r.get("probleme").getAsString().contains("se réveille"), r.toString());
+		assertEquals("chapelain", r.get("apparence").getAsString());
+		d.autresNuits = "fin";
+		assertFalse(Atelier.parse(Atelier.checkRole(d)).has("probleme"), "une fiche jouable n'a pas de problème");
+		assertNull(fr.valcombe.rules.Role.parse("garde"), "rien n'est enregistré");
+
+		fr.valcombe.session.ScenarioDef s = new fr.valcombe.session.ScenarioDef();
+		s.id = "essai";
+		s.nom = "Essai";
+		assertTrue(Atelier.parse(Atelier.checkScenario(s)).get("probleme").getAsString().contains("ajoutez des rôles"));
+		s.roles = new java.util.ArrayList<>(fr.valcombe.rules.Role.classic().stream().map(x -> x.name().toLowerCase()).toList());
+		com.google.gson.JsonObject ok = Atelier.parse(Atelier.checkScenario(s));
+		assertFalse(ok.has("probleme"), ok.toString());
+		assertTrue(ok.getAsJsonArray("joueurs").size() >= 5, ok.toString());
+	}
+
 	/**
-	 * Le logo et les emblèmes de la page viennent des ressources communes du mod : un serveur les sert, qu'il soit lancé
-	 * avec le jar publié ou en développement (runServer n'a pas les ressources du client sur son chemin). Chaque emblème
-	 * nommé dans la page, et celui de chaque rôle, est là.
+	 * Les images et les polices de la page viennent des ressources communes du mod : un serveur les sert, qu'il soit lancé
+	 * avec le jar publié ou en développement (runServer n'a pas les ressources du client sur son chemin). Chaque rôle du
+	 * jeu a sa statuette et son jeton.
 	 */
 	@Test
-	void lesEmblemesDeLaPageSontDansLesRessourcesCommunes() throws IOException {
-		java.nio.file.Path common = java.nio.file.Path.of("src/main/resources/assets/valcombe/textures/gui/roles");
-		Matcher m = Pattern.compile("/atelier/embleme/([a-z_0-9]+)\\.png").matcher(page());
+	void lesImagesDeLaPageSontDansLesRessourcesCommunes() throws IOException {
+		Matcher m = Pattern.compile("/atelier/((?:embleme|statuette|image|police)/[a-z_0-9]+\\.[a-z0-9]+)").matcher(page());
 		int n = 0;
 		while (m.find()) {
 			n++;
-			assertTrue(java.nio.file.Files.exists(common.resolve(m.group(1) + ".png")), "emblème absent des ressources communes : " + m.group(1));
+			assertNotNull(Atelier.pageFile("/atelier/" + m.group(1)), "fichier de la page absent : " + m.group(1));
 		}
-		assertTrue(n >= 2, "emblèmes nommés dans la page (logo compris) : " + n);
-		for (fr.valcombe.rules.Role r : fr.valcombe.rules.Role.all()) {
-			assertTrue(java.nio.file.Files.exists(common.resolve(r.icon + ".png")), "emblème du rôle " + r.name() + " : " + r.icon);
+		assertTrue(n >= 5, "logo, papier et polices nommés dans la page : " + n);
+		for (fr.valcombe.rules.Role r : fr.valcombe.rules.Role.values()) {
+			if (!r.custom()) {
+				assertNotNull(Atelier.pageFile("/atelier/statuette/" + r.costume() + ".webp"), "statuette de " + r.name());
+				assertNotNull(Atelier.pageFile("/atelier/embleme/" + r.icon + ".png"), "jeton de " + r.name());
+			}
 		}
-		assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of("src/client/resources/assets/valcombe/textures/gui/roles")),
-			"les emblèmes ne sont plus en double dans les ressources du client");
+		// Rien d'autre ne sort du jar par là.
+		for (String bad : List.of("/atelier/image/../logo.png", "/atelier/image/autre.png", "/atelier/statuette/goule.png", "/atelier/embleme/", "/atelier")) {
+			assertNull(Atelier.pageFile(bad), bad);
+		}
 	}
 
 	/** La vignette d'une structure se fond dans son cadre : le cadre prolonge la scène peinte par le serveur. */

@@ -168,10 +168,10 @@ public class HdToken extends AbstractButton implements HdTooltipped {
 			String disc = team == null ? "token_neutral" : team.equals("EVIL") ? "token_evil" : "token_good";
 			hd.image(Theme.tex(disc), x, y, size, size, -1);
 			if (roleId != null) {
-				int is = size * 22 / 32;
+				// Le buste occupe tout le jeton : coupé en bas par le cadre, il passe devant en haut (chapeau, cornes).
 				Role r = Role.parse(roleId);
 				String icon = r != null ? r.icon : roleId.toLowerCase(Locale.ROOT);
-				hd.image(Theme.tex("roles/" + icon), cx - is / 2, cy - is / 2, is, is, -1);
+				hd.image(Theme.tex("roles/" + icon), x, y, size, size, -1);
 			}
 			if (roleId == null && team == null && !name.isEmpty()) {
 				// Un joueur dont on ne voit pas le rôle : son visage, au milieu du jeton.

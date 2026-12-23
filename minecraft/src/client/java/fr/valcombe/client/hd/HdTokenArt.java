@@ -39,10 +39,10 @@ public final class HdTokenArt {
 		String disc = team == null ? "token_neutral" : team.equals("EVIL") ? "token_evil" : "token_good";
 		hd.image(Theme.tex(disc), x, y, size, size, tint);
 		if (roleId != null) {
-			int is = size * 22 / 32;
+			// Le buste occupe tout le jeton : coupé en bas par le cadre, il passe devant en haut (chapeau, cornes).
 			Role r = Role.parse(roleId);
 			String icon = r != null ? r.icon : roleId.toLowerCase(Locale.ROOT);
-			hd.image(Theme.tex("roles/" + icon), cx - is / 2, cy - is / 2, is, is, tint);
+			hd.image(Theme.tex("roles/" + icon), x, y, size, size, tint);
 		}
 		if (!alive) {
 			hd.image(Theme.tex("token_dead"), x, y, size, size, tint);

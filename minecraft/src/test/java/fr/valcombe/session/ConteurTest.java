@@ -10,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import fr.valcombe.rules.Game;
 import fr.valcombe.rules.GameException;
 import fr.valcombe.rules.Rng;
+import fr.valcombe.rules.Role;
+import fr.valcombe.rules.RoleDef;
+import fr.valcombe.rules.RoleType;
 import fr.valcombe.rules.Step;
 import fr.valcombe.rules.Team;
 
@@ -220,6 +223,48 @@ class ConteurTest {
 			h.tasks.poll().run();
 		}
 		assertFalse(s.view("J1", false).containsKey("costumes"), "chacun retrouve son apparence à la remise en état");
+	}
+
+	@Test
+	void costumeDesRolesCrees() {
+		try {
+			// Sans choix : l'emblème d'un rôle du même camp, sinon le pouvoir, sinon un habitant du camp.
+			RoleDef d = CustomRolesTest.def("garde", RoleType.CITADIN, "protection", "jamais", "avant:goule");
+			assertEquals("chapelain", d.worn());
+			d.embleme = "veilleuse";
+			assertEquals("veilleuse", d.worn());
+			d.embleme = "goule";
+			assertEquals("chapelain", d.worn(), "un rôle du bien n'est pas habillé en Démon par son emblème");
+			d.camp = "SBIRE";
+			d.embleme = "e_lune";
+			assertEquals("faussaire", d.worn(), "ni un Sbire en Chapelain par son pouvoir");
+			// Un choix l'emporte ; un choix inconnu (paquet d'une autre version) retombe sur l'automatique.
+			d.costume = "astrologue";
+			assertEquals("astrologue", d.worn());
+			d.costume = "dragon";
+			assertEquals("faussaire", d.worn());
+			d.costume = RoleDef.NO_COSTUME;
+			assertNull(d.worn());
+			// Chaque pouvoir de la bibliothèque, dans chaque camp, donne un costume du bon côté.
+			for (RoleType camp : RoleType.values()) {
+				for (String type : fr.valcombe.rules.Ability.MODELS.keySet()) {
+					Role worn = Role.parse(CustomRolesTest.def("essai", camp, type, "fin", "fin").worn());
+					assertEquals(camp.evil(), worn.evil(), camp + " " + type);
+				}
+			}
+			// Dans une partie : le rôle créé porte son costume à la révélation, ou garde son apparence.
+			RoleDef dressed = CustomRolesTest.def("ogre", RoleType.DEMON, "mise_a_mort", "jamais", "apres:goule");
+			dressed.emplacement = 1;
+			Role.defineCustom(List.of(dressed));
+			Role ogre = Role.parse("ogre");
+			assertEquals("goule", ogre.costume());
+			dressed.costume = RoleDef.NO_COSTUME;
+			Role.defineCustom(List.of(dressed));
+			assertNull(Role.parse("ogre").costume());
+			assertEquals("sonneur", Role.SONNEUR.costume());
+		} finally {
+			Role.defineCustom(List.of());
+		}
 	}
 
 	@Test

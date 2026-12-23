@@ -69,16 +69,15 @@ public enum Role {
 	// Rôles de la table (la liste de règles des joueurs), absents des Cendres et des Brumes
 	FLEURISTE("La Fleuriste", RoleType.CITADIN, 0, 7, 0, false,
 		"Chaque nuit sauf la première, tu apprends si au moins un joueur du camp des Démons (Sbire ou Démon) a levé "
-			+ "la main pendant le dernier Conseil.", "e_rose"),
+			+ "la main pendant le dernier Conseil."),
 	JONGLEUR("Le Jongleur", RoleType.CITADIN, 0, 7, 5, false,
-		"La deuxième nuit, tu prêtes un rôle à cinq joueurs. Tu apprends combien de tes cinq hypothèses sont justes.",
-		"e_masque"),
+		"La deuxième nuit, tu prêtes un rôle à cinq joueurs. Tu apprends combien de tes cinq hypothèses sont justes."),
 	BAVARD("Le Bavard", RoleType.ETRANGER, 0, 0, 0, false,
 		"À la fin de chaque Conseil, tu dois confier au Conteur le rôle que tu prêtes à un joueur. Si tu as vu juste, "
-			+ "tu meurs la nuit suivante.", "e_cloche"),
+			+ "tu meurs la nuit suivante."),
 	SORCIERE("La Sorcière", RoleType.SBIRE, 3, 1, 1, false,
 		"Chaque nuit, maudis un joueur : s'il est accusé au Conseil du lendemain, il meurt à la fin du Conseil, après les "
-			+ "votes. Quand il ne reste que trois vivants, ton pouvoir s'éteint.", "e_serpent"),
+			+ "votes. Quand il ne reste que trois vivants, ton pouvoir s'éteint."),
 	// Voyageur : joueur arrivé en cours de partie (hors script, jamais tiré au sort).
 	VOYAGEUR("Le Voyageur", RoleType.CITADIN, 0, 0, 0, false,
 		"Tu arrives à Valcombe en cours de partie, dans le camp que le Conteur t'a donné. Tu votes et tu peux "
@@ -142,7 +141,7 @@ public enum Role {
 	public int choose;
 	public boolean notSelf;
 	public String text;
-	/** Emblème du rôle (pictogramme du mod : textures/gui/roles/<icon>.png). */
+	/** Le rôle intégré dont il a la statuette et le jeton (textures/gui/roles/<icon>.png) : lui-même, ou celui qu'un rôle créé emprunte. */
 	public String icon;
 	/** Emplacement de rôle créé (PERSO_xx). */
 	public final boolean slot;
@@ -152,16 +151,13 @@ public enum Role {
 	public String customId;
 	/** Pouvoir d'un rôle créé (modèle de la bibliothèque), sinon null. */
 	public Ability ability;
+	/** Costume d'un rôle créé à la révélation finale (un rôle intégré, « goule »), null s'il garde son apparence. */
+	private String borrowed;
 	/** Clés de tri du réveil : le rang pour les rôles intégrés, une position intercalée pour les rôles créés. */
 	public double firstKey;
 	public double otherKey;
 
 	Role(String displayName, RoleType type, int firstNight, int otherNights, int choose, boolean notSelf, String text) {
-		this(displayName, type, firstNight, otherNights, choose, notSelf, text, null);
-	}
-
-	/** icon : emblème de la bibliothèque (« e_rose »…) pour un rôle intégré sans jeton dessiné à lui. */
-	Role(String displayName, RoleType type, int firstNight, int otherNights, int choose, boolean notSelf, String text, String icon) {
 		this.displayName = displayName;
 		this.type = type;
 		this.firstNight = firstNight;
@@ -169,7 +165,7 @@ public enum Role {
 		this.choose = choose;
 		this.notSelf = notSelf;
 		this.text = text;
-		this.icon = icon != null ? icon : name().toLowerCase(java.util.Locale.ROOT);
+		this.icon = name().toLowerCase(java.util.Locale.ROOT);
 		this.slot = false;
 		this.active = true;
 		this.firstKey = firstNight;
@@ -181,7 +177,7 @@ public enum Role {
 		this.displayName = "?";
 		this.type = RoleType.CITADIN;
 		this.text = "";
-		this.icon = "e_etoile";
+		this.icon = "voyageur";
 		this.slot = true;
 		this.active = false;
 	}
@@ -193,10 +189,15 @@ public enum Role {
 
 	/**
 	 * Suffixe des modèles du mod pour ce rôle (« jeton_ » + suffixe, « icone_ » + suffixe) : le rôle intégré
-	 * a le sien ; un rôle créé, ou un rôle intégré qui emprunte un emblème, prend l'emblème aux couleurs du camp.
+	 * a le sien ; un rôle créé prend celui de sa statuette, aux couleurs de son camp.
 	 */
 	public String modelSuffix() {
-		return custom() || icon.startsWith("e_") ? icon + "_" + (evil() ? "mal" : "bien") : name().toLowerCase(java.util.Locale.ROOT);
+		return custom() ? icon + "_" + (evil() ? "mal" : "bien") : name().toLowerCase(java.util.Locale.ROOT);
+	}
+
+	/** Le costume porté à la révélation finale (« goule »), ou null si le joueur garde son apparence. */
+	public String costume() {
+		return custom() ? borrowed : name().toLowerCase(java.util.Locale.ROOT);
 	}
 
 	/** Les rôles existants : les rôles intégrés et les rôles créés chargés (sans le Voyageur, hors script). */
@@ -234,6 +235,7 @@ public enum Role {
 				r.active = false;
 				r.customId = null;
 				r.ability = null;
+				r.borrowed = null;
 			}
 		}
 		for (RoleDef d : defs) {
@@ -246,8 +248,9 @@ public enum Role {
 			r.displayName = d.nom == null || d.nom.isBlank() ? d.id : d.nom;
 			r.type = d.type();
 			r.text = d.texte == null ? "" : d.texte;
-			r.icon = d.embleme == null || d.embleme.isBlank() ? "e_etoile" : d.embleme;
+			r.icon = d.look();
 			r.ability = d.pouvoir == null ? new Ability() : d.pouvoir;
+			r.borrowed = d.worn();
 			r.choose = r.ability.choose();
 			r.notSelf = r.ability.notSelf();
 			boolean wakes = r.ability.wakes();

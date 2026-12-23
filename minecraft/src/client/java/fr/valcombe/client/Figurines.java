@@ -3,11 +3,7 @@ package fr.valcombe.client;
 import java.util.Arrays;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.UnbakedModelDeserializer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
@@ -15,8 +11,6 @@ import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.ItemOwner;
-import net.minecraft.world.item.ItemStack;
 
 import org.joml.Vector3f;
 
@@ -24,12 +18,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.Transparency;
-import com.mojang.serialization.MapCodec;
 
 /**
- * Les statuettes des rôles : des modèles faits de triangles libres (« fabric:type » : « valcombe:maillage »), dont la
- * lumière est déjà peinte dans la texture, et la distance au joueur (« valcombe:distance »), qui choisit entre le
- * modèle détaillé et le modèle allégé.
+ * Les statuettes des rôles et les objets de la partie : des modèles faits de triangles libres (« fabric:type » : « valcombe:maillage »), dont la
+ * lumière est déjà peinte dans la texture.
  */
 public final class Figurines {
 	private Figurines() {
@@ -37,7 +29,6 @@ public final class Figurines {
 
 	public static void init() {
 		UnbakedModelDeserializer.register(Identifier.fromNamespaceAndPath("valcombe", "maillage"), (json, context) -> read(json));
-		RangeSelectItemModelProperties.ID_MAPPER.put(Identifier.fromNamespaceAndPath("valcombe", "distance"), Distance.MAP_CODEC);
 	}
 
 	private record Mesh(TextureSlots.Data textureSlots, UnbakedGeometry geometry) implements UnbakedModel {
@@ -86,21 +77,5 @@ public final class Figurines {
 			r[i] = a.get(i).getAsInt();
 		}
 		return r;
-	}
-
-	/** Distance en blocs entre la caméra et l'objet affiché ; 0 dans un inventaire ou un écran. */
-	private record Distance() implements RangeSelectItemModelProperty {
-		static final MapCodec<Distance> MAP_CODEC = MapCodec.unit(new Distance());
-
-		@Override
-		public float get(ItemStack stack, ClientLevel level, ItemOwner owner, int seed) {
-			var camera = Minecraft.getInstance().getCameraEntity();
-			return owner == null || camera == null ? 0 : (float) Math.sqrt(owner.position().distanceToSqr(camera.getEyePosition()));
-		}
-
-		@Override
-		public MapCodec<Distance> type() {
-			return MAP_CODEC;
-		}
 	}
 }

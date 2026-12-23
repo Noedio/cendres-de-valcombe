@@ -583,6 +583,23 @@ class Toile:
                 self.B[i] = autre.B[j] * m + self.B[i] * k
                 self.A[i] = a * m + self.A[i] * k
 
+    def en_pixels(self, cases, agrandi=1):
+        """Le même dessin en gros pixels, comme les textures du jeu : bord franc, peu de tons, `cases` pixels de large.
+        agrandi : chaque case devient un carré de ce côté (textures d'interface, filtrées en douceur par le jeu)."""
+        k = self.w // cases
+        t = Toile(cases * agrandi, self.h // k * agrandi)
+        for y in range(self.h // k):
+            for x in range(cases):
+                ici = [(y * k + j) * self.w + x * k + i for j in range(k) for i in range(k)]
+                a = sum(self.A[i] for i in ici)
+                if a < 0.42 * k * k:
+                    continue
+                c = [round(sum(v[i] for i in ici) / a / 4) * 4 for v in (self.R, self.G, self.B)]
+                for j in range(agrandi):
+                    for i in range(agrandi):
+                        t.pixel(x * agrandi + i, y * agrandi + j, c)
+        return t
+
     # -- écriture --------------------------------------------------------------
     def png(self):
         rows = []

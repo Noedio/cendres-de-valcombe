@@ -4,155 +4,175 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#120c0f">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eee2c5">
 <title>Atelier de Valcombe</title>
+<link rel="icon" href="/atelier/image/logo.png">
 <style>
-	/* L'Atelier de Valcombe : cire, or et parchemin sombre, comme les écrans du jeu. */
+	/* L'Atelier de Valcombe : les pages du livre du jeu. Du papier, de l'encre, et la couleur gardée pour les figures. */
+	@font-face { font-family: "Alegreya Sans"; src: url(/atelier/police/alegreya_sans.ttf); font-weight: 400; font-display: swap; }
+	@font-face { font-family: "Alegreya Sans"; src: url(/atelier/police/alegreya_sans_medium.ttf); font-weight: 500 700; font-display: swap; }
+	@font-face { font-family: "Cinzel"; src: url(/atelier/police/cinzel.ttf); font-weight: 400 900; font-display: swap; }
 	:root {
-		--bg: #120c0f;
-		--bg-2: #170f13;
-		--panel: #1e1418;
-		--panel-2: #281b20;
-		--panel-3: #33232a;
-		--line: #3f2b32;
-		--line-2: #5a3e47;
-		--ink: #f2e7cf;
-		--muted: #bba98d;
-		--faint: #8f7d6b;
-		--gold: #d9b45a;
-		--gold-2: #f0d48c;
-		--wine: #7a2433;
-		--wine-2: #9b3346;
-		--good: #5a8fd6;
-		--evil: #d0484a;
-		--ok: #7cc48d;
-		--warn: #e9a95e;
-		--radius: 14px;
-		--serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-		--sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-		--gutter: clamp(12px, 3vw, 28px);
+		--paper: #eee2c5;
+		--sheet: #f6eed8;
+		--ink: #2a1a16;
+		--soft: #69523f;
+		--line: #c5b088;
+		--wine: #7c1f2d;
+		--good: #2f5f9e;
+		--evil: #9c2529;
+		--warn: #8a4a10;
+		--ok: #2f6136;
+		--text: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+		--gutter: clamp(16px, 4vw, 40px);
 	}
 	* { box-sizing: border-box; }
-	html { background: var(--bg); -webkit-text-size-adjust: 100%; }
-	body {
-		margin: 0; color: var(--ink); background:
-			radial-gradient(1200px 500px at 15% -10%, rgba(122, 36, 51, .22), transparent 60%),
-			radial-gradient(900px 400px at 100% 0%, rgba(217, 180, 90, .07), transparent 55%), var(--bg);
-		background-attachment: fixed;
-		font: 16px/1.5 var(--sans); min-height: 100vh;
-	}
-	h1, h2, h3, .serif { font-family: var(--serif); font-weight: normal; }
-	h2 { margin: 0 0 12px; color: var(--gold); font-size: 1.25rem; letter-spacing: .01em; }
-	h3 { font-family: var(--sans); font-size: .78rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
-	code { color: var(--gold-2); font-size: .92em; }
-	a { color: var(--gold-2); }
+	html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; background: var(--paper) url(/atelier/image/papier.png); }
+	body { margin: 0; min-height: 100vh; color: var(--ink); font: 18px/1.45 var(--text); }
+	h1, h2, h3 { font-weight: 500; line-height: 1.2; margin: 0; }
+	h2 { font-size: 1.7rem; }
+	h3 { font-size: 1.12rem; margin: 26px 0 8px; }
+	p { margin: 0 0 10px; }
+	code { font-size: .9em; }
 	.hidden { display: none !important; }
-	.hint { color: var(--muted); font-size: .9rem; }
-	.faint { color: var(--faint); }
+	.hint { color: var(--soft); font-size: .94rem; }
 
-	/* ---------------------------------------------------------------- En-tête et onglets */
-	.top {
-		position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-		background: linear-gradient(rgba(18, 12, 15, .94), rgba(18, 12, 15, .86)); border-bottom: 1px solid var(--line);
-	}
-	.top-in { max-width: 1280px; margin: 0 auto; padding: 10px var(--gutter) 0; }
-	.brand-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-	.brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px; }
-	.seal { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center;
-		background: radial-gradient(circle at 35% 30%, #a83a4c, var(--wine) 60%, #4d1520); box-shadow: inset 0 0 0 2px rgba(240, 212, 140, .55), 0 2px 8px rgba(0, 0, 0, .5); }
-	.seal img { width: 28px; height: 28px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .5)); }
-	.brand h1 { margin: 0; font-size: 1.45rem; color: var(--gold-2); line-height: 1.15; }
-	.brand .sub { font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.aim { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-	.aim label { margin: 0; color: var(--muted); font-size: .85rem; }
-	.aim select { width: auto; min-width: 200px; max-width: 64vw; }
-	.tabs { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
-	.tabs::-webkit-scrollbar { display: none; }
-	.tabs button {
-		flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
-		background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; color: var(--muted);
-		font: 600 .98rem var(--sans); padding: 8px 16px;
-	}
-	.tabs button svg { width: 20px; height: 20px; flex: none; opacity: .85; }
-	.tabs button:hover { color: var(--ink); background: rgba(255, 255, 255, .03); }
-	.tabs button.on { color: var(--gold-2); border-bottom-color: var(--gold); background: linear-gradient(transparent, rgba(217, 180, 90, .08)); }
-	main { max-width: 1280px; margin: 0 auto; padding: 18px var(--gutter) 64px; }
+	/* ---------------------------------------------------------------- En-tête */
+	.top { border-bottom: 1px solid var(--line); }
+	.top-in { max-width: 1180px; margin: 0 auto; padding: 12px var(--gutter) 0; display: flex; align-items: center; gap: 4px 28px; flex-wrap: wrap; }
+	.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+	.brand img { width: 60px; height: 60px; display: block; }
+	.brand h1 { font-family: "Cinzel", Georgia, serif; font-size: 1.28rem; font-weight: 700; }
+	.tabs { display: flex; gap: 22px; align-self: flex-end; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
+	.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 0 9px; color: var(--soft); font-size: 1.08rem; white-space: nowrap; }
+	.tabs button:hover:not(:disabled) { color: var(--ink); background: none; border-color: var(--line); }
+	.tabs button.on, .tabs button.on:hover:not(:disabled) { color: var(--ink); border-bottom-color: var(--wine); }
+	.where { max-width: 1180px; margin: 0 auto; padding: 10px var(--gutter) 0; display: flex; gap: 6px 14px; align-items: center; color: var(--soft); font-size: .94rem; flex-wrap: wrap; }
+	.where select { width: auto; min-height: 34px; padding: 2px 6px; font-size: .94rem; }
+	.where .link { margin-left: auto; }
+	main { max-width: 1180px; margin: 0 auto; padding: 22px var(--gutter) 60px; }
 
 	/* ---------------------------------------------------------------- Contrôles */
-	button {
-		font: 500 .95rem var(--sans); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-2);
-		border-radius: 10px; padding: 9px 15px; min-height: 44px; cursor: pointer; touch-action: manipulation;
-		transition: background .15s, border-color .15s, transform .05s;
-	}
-	button:hover:not(:disabled) { background: var(--panel-3); border-color: #7a5862; }
-	button:active:not(:disabled) { transform: translateY(1px); }
-	button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-	button.main { background: linear-gradient(#8d2b3c, var(--wine)); border-color: #b0475a; color: #fff4dc; }
-	button.main:hover:not(:disabled) { background: linear-gradient(#a1344a, #86283a); }
-	button.gold { background: linear-gradient(#e4c171, #c99d3f); border-color: #f0d48c; color: #2a1a0c; font-weight: 600; }
-	button.danger { border-color: #8e3a3c; color: #ffcfcf; }
-	button.danger:hover:not(:disabled) { background: #3a1a1d; }
-	button.ghost { background: none; }
-	button:disabled { opacity: .45; cursor: not-allowed; }
-	button.icon { min-width: 44px; padding: 0; display: inline-grid; place-items: center; font-size: 1.3rem; line-height: 1; }
-	input, select, textarea {
-		font: 16px var(--sans); color: var(--ink); background: #170f12; border: 1px solid var(--line-2); border-radius: 10px;
-		padding: 9px 11px; width: 100%; min-height: 44px;
-	}
-	input[type=checkbox] { width: 20px; height: 20px; min-height: 0; accent-color: var(--gold); }
-	input[type=file] { padding: 8px; }
-	textarea { min-height: 72px; resize: vertical; }
-	label { display: block; color: var(--muted); font-size: .88rem; margin: 12px 0 5px; }
-	label.check { display: flex; gap: 10px; align-items: center; color: var(--ink); font-size: .95rem; margin: 6px 0; }
-	label.check input { width: 20px; flex: none; }
-	.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
-	.bar > select { width: auto; flex: 0 1 260px; min-width: 180px; }
-	.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; }
+	button { font: 500 1rem var(--text); color: var(--ink); background: var(--sheet); border: 1px solid #a98f63; border-radius: 4px; padding: 8px 16px; min-height: 42px; cursor: pointer; touch-action: manipulation; }
+	button:hover:not(:disabled) { background: #fffaea; border-color: var(--ink); }
+	button.main { background: var(--wine); border-color: var(--wine); color: #fff6e2; }
+	button.main:hover:not(:disabled) { background: #651622; border-color: #651622; }
+	button.danger { color: var(--evil); }
+	button:disabled { opacity: .5; cursor: not-allowed; }
+	button.icon { min-width: 42px; padding: 0; font-size: 1.5rem; line-height: 1; background: none; border: 0; }
+	button.link { background: none; border: 0; color: var(--wine); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; min-height: 34px; }
+	button.link:hover:not(:disabled) { background: none; color: var(--ink); }
+	:is(button, input, select, textarea, summary):focus-visible { outline: 3px solid #c98f2e; outline-offset: 2px; }
+	input, select, textarea { font: 1rem var(--text); color: var(--ink); background: var(--sheet); border: 1px solid #a98f63; border-radius: 4px; padding: 8px 10px; width: 100%; min-height: 42px; }
+	input::placeholder, textarea::placeholder { color: #8f7a5e; }
+	input[type=checkbox] { width: 19px; height: 19px; min-height: 0; accent-color: var(--wine); flex: none; }
+	textarea { min-height: 78px; resize: vertical; display: block; }
+	label { display: block; font-weight: 500; margin: 18px 0 5px; }
+	label.check { display: flex; gap: 10px; align-items: center; font-weight: 400; margin: 9px 0; }
+	.bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+	.bar > select { width: auto; flex: 0 1 280px; min-width: 180px; }
+	.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 18px; }
+	.head { display: flex; gap: 12px 20px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
+	.head h2 { margin-right: auto; }
+	.head input { width: 230px; }
+	.tag { font-size: .88rem; font-weight: 500; color: var(--soft); }
+	.tag.blue { color: var(--good); }
+	.tag.warn { color: var(--warn); }
+	.tag.gold { color: var(--wine); }
+	.tag.ok { color: var(--ok); }
+	.why { color: var(--warn); font-size: .94rem; margin-top: 8px; }
+	.empty { grid-column: 1 / -1; padding: 22px 0; color: var(--soft); }
+	.empty strong { display: block; color: var(--ink); font-weight: 500; font-size: 1.15rem; }
+	.msg { min-height: 1.4em; white-space: pre-wrap; }
+	.msg.err { color: var(--evil); }
+	.msg.ok { color: var(--ok); }
+	.msg.todo { color: var(--warn); }
+	.lock { color: var(--warn); margin-bottom: 10px; }
+	details > summary { cursor: pointer; padding: 11px 0; min-height: 44px; font-weight: 500; }
+	details > summary span { color: var(--soft); font-weight: 400; margin-left: 8px; }
+	details.fold { border-top: 1px solid var(--line); }
+	details.fold:last-of-type { border-bottom: 1px solid var(--line); }
+	details.fold > div { padding: 0 0 20px; }
+	details.fold h3:first-child { margin-top: 6px; }
 
-	/* ---------------------------------------------------------------- Bandeaux, puces, compteurs */
-	.lede { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
-	.lede h2 { margin: 0; font-size: 1.5rem; }
-	.lede p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
-	.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; }
-	.search { position: relative; flex: 1 1 220px; max-width: 360px; }
-	.search input { padding-left: 38px; }
-	.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--faint); }
-	.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-	.chip-btn { min-height: 40px; padding: 6px 14px; border-radius: 999px; background: transparent; font-size: .9rem; }
-	.chip-btn.on { background: rgba(217, 180, 90, .14); border-color: var(--gold); color: var(--gold-2); }
-	.tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 9px; font-size: .78rem; line-height: 1.5;
-		background: rgba(255, 255, 255, .06); border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
-	.tag.gold { color: #2a1a0c; background: var(--gold); border-color: var(--gold-2); font-weight: 600; }
-	.tag.wine { color: #ffe3e3; background: var(--wine); border-color: var(--wine-2); }
-	.tag.blue { color: #dbe9ff; background: #233a5c; border-color: #3a5f93; }
-	.tag.ok { color: #d7f3dd; background: #1f3a27; border-color: #356b45; }
-	.tag.warn { color: #ffe2bf; background: #4a2d12; border-color: #8a5a2a; }
-	.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: currentColor; }
-	.count { color: var(--faint); font-size: .88rem; margin-left: auto; }
-	.empty { border: 1px dashed var(--line-2); border-radius: var(--radius); padding: 28px 20px; text-align: center; color: var(--muted); background: rgba(255, 255, 255, .015); }
-	.empty strong { display: block; color: var(--ink); font-family: var(--serif); font-size: 1.15rem; font-weight: normal; margin-bottom: 4px; }
-	.note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line);
-		background: rgba(217, 180, 90, .06); color: var(--muted); font-size: .9rem; margin: 0 0 16px; }
-	.note svg { width: 20px; height: 20px; flex: none; color: var(--gold); margin-top: 1px; }
+	/* ---------------------------------------------------------------- Rôles : une étagère de statuettes */
+	.shelf-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 26px 14px; }
+	.fig { background: none; border: 0; padding: 0 0 6px; text-align: center; font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+	.fig:hover:not(:disabled) { background: none; }
+	.fig img { width: 140px; height: 240px; display: block; transition: transform .15s; }
+	.fig:hover img { transform: translateY(-4px); }
+	.fig b { font-weight: 500; font-size: 1.12rem; margin-top: 8px; line-height: 1.2; }
+	.fig small { color: var(--soft); font-size: .94rem; }
+	.fig.new img { filter: grayscale(1) sepia(.5) brightness(1.25) contrast(.55); opacity: .5; }
+	.fig.new:hover img { opacity: .75; }
+	.fig.new b { color: var(--wine); text-decoration: underline; text-underline-offset: 3px; }
 
-	/* ---------------------------------------------------------------- Vignettes et tuiles */
-	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 16px; }
-	.tile {
-		display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; border-radius: var(--radius);
-		background: var(--panel); border: 1px solid var(--line); min-height: 0; font: inherit; color: inherit; cursor: pointer;
-		box-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 6px 18px rgba(0, 0, 0, .25);
-	}
-	.tile:hover:not(:disabled) { border-color: #7a5862; background: var(--panel); transform: translateY(-1px); }
-	.tile .body { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-	.tile .name { font-family: var(--serif); font-size: 1.08rem; color: var(--ink); line-height: 1.25; }
-	.tile .meta { font-size: .84rem; color: var(--muted); }
-	.tile .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
-	.thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; display: grid; place-items: center;
-		background: radial-gradient(120% 90% at 50% 20%, #2f2026, #1a1115 70%); border-bottom: 1px solid var(--line); }
-	.thumb::before { content: ""; position: absolute; inset: 0; opacity: .5;
-		background-image: linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px);
-		background-size: 22px 22px; }
+	.sheet { display: grid; grid-template-columns: 290px minmax(0, 620px); gap: 0 56px; justify-content: center; align-items: start; }
+	.stand { position: sticky; top: 20px; text-align: center; }
+	.stand img { width: 280px; height: 480px; display: block; margin: 0 auto 6px; }
+	.name-in { font-size: 1.9rem; font-weight: 500; background: none; border: 0; border-bottom: 1px solid #a98f63; border-radius: 0; padding: 4px 0; min-height: 0; }
+	.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
+	.seg button { border-radius: 0; margin-left: -1px; padding: 8px 4px; font-weight: 400; }
+	.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+	.seg button:last-child { border-radius: 0 4px 4px 0; }
+	.seg button.on { background: var(--good); border-color: var(--good); color: #fff; }
+	.seg button.on.evil { background: var(--evil); border-color: var(--evil); }
+	.under { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+	.foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; margin-top: 24px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--paper) url(/atelier/image/papier.png); }
+	.foot .msg { flex: 1 1 180px; min-height: 0; }
+	.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 6px; }
+	.looks .fig img { width: 91px; height: 156px; }
+	.looks .fig b { font-size: .98rem; font-weight: 400; }
+	.looks .fig.on b { color: var(--wine); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+	/* ---------------------------------------------------------------- Scénarios : une distribution */
+	.plays { border-top: 1px solid var(--line); }
+	.play { display: flex; align-items: center; gap: 10px 24px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 4px; font-weight: 400; }
+	.play:hover:not(:disabled) { background: rgba(255, 250, 234, .6); }
+	.play > span:first-child { flex: 1 1 260px; }
+	.play b { display: block; font-weight: 500; font-size: 1.25rem; }
+	.play small { color: var(--soft); font-size: .96rem; }
+	.troupe { display: flex; padding-left: 14px; }
+	.disc { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 48% 40%, #3f608f, #14203a 72%); box-shadow: inset 0 0 0 3px var(--good), 0 0 0 1.5px #b98a3e; display: block; }
+	.disc.SBIRE, .disc.DEMON { background: radial-gradient(circle at 48% 40%, #7c2b2f, #250a0d 72%); box-shadow: inset 0 0 0 3px var(--evil), 0 0 0 1.5px #b98a3e; }
+	.disc img { width: 100%; height: 100%; display: block; }
+	.troupe .disc { margin-left: -14px; }
+	.wide { max-width: 940px; margin: 0 auto; }
+	.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 14px 4px; }
+	.cast label { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-weight: 400; font-size: .98rem; line-height: 1.15; cursor: pointer; position: relative; }
+	.cast input { position: absolute; opacity: 0; width: 72px; height: 72px; }
+	.cast .disc { width: 72px; height: 72px; }
+	.cast input:not(:checked) ~ .disc { filter: grayscale(1); opacity: .34; }
+	.cast input:not(:checked) ~ span:last-child { color: #8a7355; }
+	.cast label:hover .disc { filter: none; opacity: 1; }
+	.cast input:focus-visible ~ .disc { outline: 3px solid #c98f2e; outline-offset: 3px; }
+	.camp { font-weight: 500; font-size: 1.12rem; margin: 22px 0 10px; }
+	.camp span { color: var(--soft); font-weight: 400; }
+	.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 14px; }
+	.pick label.check { margin: 4px 0; }
+	.meter { height: 16px; display: flex; margin: 12px 0 8px; background: var(--line); }
+	.meter .g { background: var(--good); }
+	.meter .e { background: var(--evil); }
+	.weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 18px; font-size: .94rem; margin-top: 8px; }
+	.weights .hi { color: var(--evil); font-weight: 500; }
+	.order { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+	.order .line { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+	.order .line span { flex: 1; }
+	.order .line button { padding: 0 10px; min-height: 32px; font-size: .8rem; }
+	.repart { border-collapse: collapse; }
+	.repart th, .repart td { padding: 2px 8px 2px 0; text-align: left; font-weight: 400; }
+	.repart input { width: 66px; min-height: 36px; padding: 4px 6px; }
+	.repart tr.bad td:first-child { color: var(--evil); font-weight: 500; }
+
+	/* ---------------------------------------------------------------- Cartes, structures, parties */
+	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 28px 22px; }
+	.tile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; padding: 0; background: none; border: 0; border-radius: 0; font-weight: 400; width: 100%; }
+	.tile:hover:not(:disabled) { background: none; }
+	.tile:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+	.tile .name { font-weight: 500; font-size: 1.12rem; margin-top: 9px; }
+	.tile .meta, .tile .tags { color: var(--soft); font-size: .96rem; display: flex; gap: 0 12px; flex-wrap: wrap; }
+	.thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #d8c69c; border-radius: 3px; }
 	/* L'image remplit le cadre sans le déborder : les vignettes du serveur sont carrées (512 × 512), le cadre ne l'est pas. */
 	.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
 	.thumb.carte img { object-fit: cover; }
@@ -161,474 +181,346 @@
 	   carrée : plus de bandes. Les rayons de l'ellipse sont en part de la largeur et de la hauteur du cadre, pour que ce
 	   soit un cercle de 0,75 fois la hauteur : 0,75 × 10 / 16 = 46,875 % de la largeur en 16:10. */
 	.thumb.structure { background: radial-gradient(ellipse 46.875% 75% at 50% 42%, #4a3e4c, #1e1820); }
-	.thumb.structure::before { display: none; }
 	.detail-top .thumb.structure { background: radial-gradient(ellipse 56.25% 75% at 50% 42%, #4a3e4c, #1e1820); }
 	.thumb img.pixel { image-rendering: pixelated; }
 	.thumb.ready img { opacity: 1; }
-	.thumb .wait { position: absolute; width: 34px; height: 34px; color: var(--line-2); }
-	.thumb.ready .wait { display: none; }
-	.thumb .over { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 5px; flex-wrap: wrap; z-index: 1; }
-	.shelf { margin-bottom: 26px; }
-	.shelf-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
-	.shelf-head h3 { margin: 0; font-family: var(--serif); text-transform: none; letter-spacing: .01em; font-size: 1.15rem; color: var(--gold); font-weight: normal; }
-
-	/* ---------------------------------------------------------------- Parties */
-	.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-	.game { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-	.game.aimed { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(217, 180, 90, .35), 0 8px 24px rgba(0, 0, 0, .3); }
-	.game .thumb { aspect-ratio: 21 / 8; }
-	.game .head { padding: 12px 14px 0; display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
-	.game .head .name { font-family: var(--serif); font-size: 1.2rem; }
-	.game dl { margin: 10px 14px 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: .9rem; }
-	.game dt { color: var(--faint); }
-	.game dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
-	.game .actions { padding: 12px 14px 14px; margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-	.game .why { margin: 10px 14px 0; font-size: .85rem; color: var(--warn); }
-	.status { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-2); white-space: nowrap; }
-	.status.ouverte { color: #cfe8d5; border-color: #356b45; background: #1b3022; }
-	.status.en-cours { color: #ffe0e0; border-color: var(--wine-2); background: #3a1820; }
-	.status.en-pause { color: #ffe9c2; border-color: #8a5a2a; background: #3b2611; }
-	.status.suspendue { color: #dbe4f7; border-color: #3a5f93; background: #1c2a40; }
+	.shelf { margin-bottom: 40px; }
+	.shelf h3 { font-size: 1.3rem; margin: 0 0 14px; }
+	.game { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 26px; padding: 22px 0; border-top: 1px solid var(--line); align-items: start; }
+	.game .name { font-size: 1.35rem; font-weight: 500; }
+	.game .status { font-weight: 500; margin-left: 10px; color: var(--ok); }
+	.game .status.en-cours { color: var(--evil); }
+	.game .status.en-pause { color: var(--warn); }
+	.game .status.suspendue { color: var(--good); }
+	.game .more { display: flex; flex-wrap: wrap; gap: 0 20px; }
+	.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; margin: 0; }
+	.facts dt { color: var(--soft); }
+	.facts dd { margin: 0; overflow-wrap: anywhere; }
 
 	/* ---------------------------------------------------------------- Fenêtres */
-	dialog {
-		border: 1px solid var(--line-2); border-radius: 18px; padding: 0; color: var(--ink); background: var(--panel);
-		width: min(760px, calc(100vw - 24px)); max-height: min(92vh, 980px); box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
-	}
+	dialog { border: 1px solid #a98f63; border-radius: 6px; padding: 0; color: var(--ink); background: var(--sheet); width: min(780px, calc(100vw - 24px)); max-height: min(92vh, 980px); box-shadow: 0 18px 60px rgba(42, 26, 22, .45); }
 	dialog.small { width: min(520px, calc(100vw - 24px)); }
-	dialog::backdrop { background: rgba(8, 5, 6, .72); backdrop-filter: blur(3px); }
+	dialog::backdrop { background: rgba(42, 26, 22, .55); }
+	dialog :is(input, select, textarea) { background: #fffaea; }
 	.sheet-in { display: flex; flex-direction: column; max-height: inherit; }
-	.sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--line); }
-	.sheet-head h2 { margin: 0; flex: 1; min-width: 0; font-size: 1.35rem; }
-	.sheet-body { overflow: auto; padding: 16px 20px 20px; -webkit-overflow-scrolling: touch; }
-	.sheet-foot { padding: 12px 20px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-	.detail-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-	.detail-top .thumb { border-radius: 12px; border: 1px solid var(--line); aspect-ratio: 4 / 3; }
-	.detail-top .thumb img { object-fit: contain; }
+	.sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 12px 6px 24px; }
+	.sheet-head h2 { flex: 1; min-width: 0; font-size: 1.45rem; }
+	.sheet-body { overflow: auto; padding: 8px 24px 24px; -webkit-overflow-scrolling: touch; }
 	.sheet-body:focus { outline: none; }
-	.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: .95rem; }
-	.facts dt { color: var(--faint); }
-	.facts dd { margin: 0; }
-	.checks { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; font-size: .92rem; }
-	.checks li { display: flex; gap: 8px; align-items: flex-start; }
-	.checks li::before { content: "✔"; color: var(--ok); flex: none; width: 1.2em; text-align: center; }
-	.checks li.no::before { content: "!"; color: #2a1a0c; background: var(--warn); border-radius: 50%; width: 1.2em; height: 1.2em; font-size: .78em; display: grid; place-items: center; margin-top: .2em; font-weight: 700; }
-	.action { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 12px; background: var(--bg-2); }
-	.action .t { font-weight: 600; margin-bottom: 2px; }
-	.action .bar { margin-top: 10px; }
-	.action select { width: auto; flex: 1 1 220px; }
-	.why { color: var(--warn); font-size: .88rem; margin-top: 8px; }
+	.sheet-foot { padding: 4px 24px 20px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+	.detail-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+	.detail-top .thumb { aspect-ratio: 4 / 3; }
+	.checks { padding: 0; margin: 10px 0 0; list-style: none; }
+	.checks li.no { color: var(--warn); }
+	.action { border-top: 1px solid var(--line); padding: 14px 0; margin-top: 16px; }
+	.action + .action { margin-top: 0; }
+	.action .t { font-weight: 500; }
+	.action .bar { margin-top: 8px; }
 	.choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-	.choice button { text-align: left; padding: 14px; min-height: 92px; display: block; }
-	.choice button b { display: block; font-family: var(--serif); font-weight: normal; font-size: 1.12rem; color: var(--gold-2); margin-bottom: 4px; }
-	.choice button span { color: var(--muted); font-size: .88rem; }
-	.choice button.on { border-color: var(--gold); background: rgba(217, 180, 90, .1); }
+	.choice button { text-align: left; padding: 12px 14px; font-weight: 400; }
+	.choice button b { display: block; font-weight: 500; font-size: 1.1rem; }
+	.choice button.on { border-color: var(--wine); box-shadow: inset 0 0 0 1px var(--wine); }
+	.journal { margin: 0; padding: 0; list-style: none; }
+	.journal li { padding: 7px 0; border-top: 1px solid var(--line); }
+	.toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; opacity: 0; pointer-events: none; max-width: min(680px, calc(100vw - 24px)); padding: 12px 20px; border-radius: 4px; background: #24421f; color: #f4f7e6; transition: opacity .2s; white-space: pre-wrap; }
+	.toast.show { opacity: 1; pointer-events: auto; }
+	.toast.err { background: #7a1a1e; }
+	.toast.busy { background: var(--ink); }
 
-	/* ---------------------------------------------------------------- Message, activité */
-	.toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); z-index: 50; opacity: 0; pointer-events: none;
-		max-width: min(680px, calc(100vw - 24px)); padding: 12px 16px; border-radius: 12px; border: 1px solid #356b45; background: #15281b; color: #dff5e4;
-		box-shadow: 0 16px 40px rgba(0, 0, 0, .55); transition: opacity .2s, transform .2s; white-space: pre-wrap; font-size: .95rem; }
-	.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-	.toast.err { border-color: #8e3a3c; background: #2e1416; color: #ffd9d9; }
-	.toast.busy { border-color: var(--line-2); background: var(--panel-2); color: var(--ink); }
-	.people { display: flex; gap: 6px; flex-wrap: wrap; }
-	.person { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: .88rem; }
-	.person i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .72rem; font-weight: 700; color: #2a1a0c; background: var(--gold); }
-	.journal { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .9rem; color: var(--muted); }
-	.journal li { padding: 8px 10px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); }
-	#activityBtn .n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--gold); color: #2a1a0c; font-size: .75rem; font-weight: 700; padding: 0 5px; }
-
-	/* ---------------------------------------------------------------- Rôles et scénarios (formulaires d'édition) */
-	.subtabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); margin-bottom: 16px; flex-wrap: wrap; }
-	.subtabs button { min-height: 40px; border: 0; background: none; color: var(--muted); padding: 6px 16px; }
-	.subtabs button.on { background: var(--panel-3); color: var(--gold-2); }
-	.cols { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
-	.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
-	.list { display: flex; flex-direction: column; gap: 6px; }
-	.item { display: flex; gap: 10px; align-items: center; text-align: left; width: 100%; }
-	.item.sel { outline: 2px solid var(--gold); background: var(--panel-3); }
-	.item .sub { color: var(--muted); font-size: .82rem; }
-	.token { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #e8d9b5; border: 3px solid var(--good); }
-	.token.EVIL, .token.SBIRE, .token.DEMON { border-color: var(--evil); }
-	.token img { width: 27px; height: 27px; }
-	.big { width: 88px; height: 88px; border-width: 5px; }
-	.big img { width: 62px; height: 62px; }
-	.emblems { display: grid; grid-template-columns: repeat(auto-fill, 46px); gap: 6px; }
-	.emblems button { padding: 4px; min-height: 0; width: 46px; height: 46px; background: #e8d9b5; border-color: #b9a77c; }
-	.emblems button:hover:not(:disabled) { background: #f3e7c8; }
-	.emblems button.on { outline: 3px solid var(--gold); outline-offset: 1px; }
-	.emblems img { width: 34px; height: 34px; display: block; }
-	.preview { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding: 12px; border: 1px dashed var(--line-2); border-radius: 12px; }
-	.preview .t { color: var(--muted); }
-	.msg { margin-top: 10px; min-height: 1.4em; white-space: pre-wrap; }
-	.msg.err { color: #ffb0b0; }
-	.msg.ok { color: #a6dfb0; }
-	.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; }
-	.pick label.check { font-size: .92rem; margin: 3px 0; }
-	.pick img { width: 24px; height: 24px; background: #e8d9b5; border-radius: 50%; padding: 2px; }
-	.camp { color: var(--gold); margin: 14px 0 4px; font-family: var(--serif); font-size: 1.05rem; }
-	.meter { height: 14px; border-radius: 7px; overflow: hidden; display: flex; background: var(--panel-2); margin: 8px 0; }
-	.meter .g { background: var(--good); }
-	.meter .e { background: var(--evil); }
-	.order { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-	.order .line { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: .92rem; }
-	.order .line span { flex: 1; }
-	.order .line button { padding: 2px 10px; min-height: 34px; }
-	.repart { border-collapse: collapse; font-size: .9rem; }
-	.repart th, .repart td { padding: 2px 6px; text-align: center; }
-	.repart input { width: 60px; min-height: 36px; padding: 4px 6px; }
-	.repart tr.bad td:first-child { color: #ff8a80; }
-	.weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 14px; font-size: .88rem; margin-top: 8px; }
-	.weights .hi { color: #ffd27a; }
-	.lock { background: #4a2a10; border: 1px solid var(--gold); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
-	.aimed-note { font-size: .9rem; color: var(--muted); margin: 6px 0 0; }
-
-	@media (max-width: 860px) {
-		.cols { grid-template-columns: 1fr; }
+	@media (max-width: 900px) {
+		.tabs { margin-left: 0; width: 100%; }
+		.sheet { grid-template-columns: 1fr; }
+		.stand { position: static; display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 12px; }
+		.stand img { width: 112px; height: 192px; margin: 0; }
 		.detail-top { grid-template-columns: 1fr; }
-		.detail-top .thumb { aspect-ratio: 16 / 9; }
-		.detail-top .thumb.structure { background: radial-gradient(ellipse 42.1875% 75% at 50% 42%, #4a3e4c, #1e1820); }
 	}
-	@media (max-width: 560px) {
-		.brand h1 { font-size: 1.2rem; }
-		.seal { width: 38px; height: 38px; }
-		.aim select { min-width: 0; max-width: none; flex: 1; }
-		.aim { width: 100%; }
-		.tabs button { padding: 8px 10px; font-size: .9rem; }
-		.tabs button .long, .tabs button svg { display: none; }
-		.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-		.tile .body { padding: 9px 10px 11px; }
-		.tile .name { font-size: .98rem; }
-		dialog { width: 100vw; max-width: 100vw; max-height: 94vh; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+	@media (max-width: 600px) {
+		.brand img { width: 46px; height: 46px; }
+		.seg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+		.seg button, .seg button:first-child, .seg button:last-child { margin: 0; border-radius: 4px; }
+		.shelf-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.fig img { width: 112px; height: 192px; }
+		.cast { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); }
+		.cast .disc { width: 62px; height: 62px; }
+		.play { flex-wrap: wrap; }
+		.game { grid-template-columns: 1fr; }
+		.head input { width: 100%; }
+		.foot .msg { flex-basis: 100%; }
+		.foot .main { margin-left: auto; }
+		dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 6px 6px 0 0; }
 	}
 	@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-	<symbol id="i-map" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z M9 4v13.5 M15 6.5V20"/></symbol>
-	<symbol id="i-cube" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3 20 7.5v9L12 21l-8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9"/></symbol>
-	<symbol id="i-games" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
-	<symbol id="i-mask" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 5c5 2 11 2 16 0 1 7-2 13-8 14C6 18 3 12 4 5z M8.5 10.5c1 .8 2 .8 3 0 M12.5 10.5c1 .8 2 .8 3 0 M9.5 15c1.6 1.2 3.4 1.2 5 0"/></symbol>
-	<symbol id="i-search" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M15.5 15.5 20 20"/></symbol>
-	<symbol id="i-info" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.01"/></symbol>
-	<symbol id="i-wait" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 3 20 7.5v9L12 21l-8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9"/></symbol>
-</svg>
-
 <header class="top">
 	<div class="top-in">
-		<div class="brand-row">
-			<div class="brand">
-				<div class="seal"><img src="/atelier/embleme/e_cloche.png" alt=""></div>
-				<div style="min-width:0">
-					<h1>Atelier de Valcombe</h1>
-					<div class="sub" id="state">Connexion…</div>
-				</div>
-			</div>
-			<div class="aim">
-				<label for="aimSel">Partie visée</label>
-				<select id="aimSel" aria-label="Partie visée par la page"></select>
-				<button id="activityBtn" class="ghost" type="button" aria-haspopup="dialog">Activité <span class="n" id="presentN">1</span></button>
-			</div>
-		</div>
+		<div class="brand"><img src="/atelier/image/logo.png" alt=""><h1>Atelier de Valcombe</h1></div>
 		<nav class="tabs" role="tablist">
-			<button data-tab="cartes" class="on" role="tab"><svg><use href="#i-map"/></svg>Cartes</button>
-			<button data-tab="structures" role="tab"><svg><use href="#i-cube"/></svg>Structures</button>
-			<button data-tab="parties" role="tab"><svg><use href="#i-games"/></svg>Parties</button>
-			<button data-tab="rs" role="tab"><svg><use href="#i-mask"/></svg><span>Rôles <span class="long">et scénarios</span></span></button>
+			<button data-tab="cartes" role="tab">Cartes</button>
+			<button data-tab="structures" role="tab">Structures</button>
+			<button data-tab="parties" role="tab">Parties</button>
+			<button data-tab="roles" role="tab">Rôles</button>
+			<button data-tab="scenarios" role="tab">Scénarios</button>
+			<button data-tab="partage" role="tab">Partage</button>
 		</nav>
 	</div>
 </header>
+<div class="where">
+	<span id="state">Connexion…</span>
+	<select id="aimSel" class="hidden" aria-label="Partie visée par la page"></select>
+	<button id="activityBtn" class="link" type="button" aria-haspopup="dialog">Activité</button>
+</div>
 
 <main>
-<!-- Cartes -->
-<section id="tab-cartes">
-	<div class="lede">
-		<div>
-			<h2>Bibliothèque de cartes</h2>
-			<p>Chaque carte se bâtit dans son atelier, dans le jeu, avec WorldEdit et les outils de repères : elle s'y enregistre toute seule. D'ici, on l'envoie à une partie, on l'ouvre dans un atelier, on la copie.</p>
-		</div>
-		<button class="gold" id="newMap" type="button">Nouvelle carte</button>
-	</div>
-	<div class="toolbar">
-		<div class="search"><svg><use href="#i-search"/></svg><input id="mapSearch" type="search" placeholder="Chercher une carte" aria-label="Chercher une carte"></div>
-		<div class="chips" id="mapFilters">
-			<button class="chip-btn on" data-f="toutes" type="button">Toutes</button>
-			<button class="chip-btn" data-f="atelier" type="button">En atelier</button>
-			<button class="chip-btn" data-f="generees" type="button">Villages générés</button>
-			<button class="chip-btn" data-f="main" type="button">Faites à la main</button>
-		</div>
-		<span class="count" id="mapCount"></span>
+<section id="tab-cartes" class="hidden">
+	<div class="head">
+		<h2>Cartes</h2>
+		<input id="mapSearch" type="search" placeholder="Chercher une carte" aria-label="Chercher une carte">
+		<button class="main" id="newMap" type="button">Nouvelle carte</button>
 	</div>
 	<div class="grid" id="mapGrid"></div>
 </section>
 
-<!-- Structures -->
 <section id="tab-structures" class="hidden">
-	<div class="lede">
-		<div>
-			<h2>Catalogue de structures</h2>
-			<p>Maisons, monuments et décor. Dans l'atelier des structures, chacune a sa parcelle : on la modifie sur place, puis « Enregistrer » à son pupitre. Une structure fournie modifiée remplace l'originale partout.</p>
-		</div>
-		<div class="bar" style="margin:0">
-			<button id="stImportBtn" type="button">Importer un fichier</button>
-			<button class="gold" id="stGo" type="button">Aller à l'atelier des structures</button>
-		</div>
-	</div>
-	<div class="toolbar">
-		<div class="search"><svg><use href="#i-search"/></svg><input id="stSearch" type="search" placeholder="Chercher une structure" aria-label="Chercher une structure"></div>
-		<div class="chips" id="stFilters">
-			<button class="chip-btn on" data-f="toutes" type="button">Toutes</button>
-			<button class="chip-btn" data-f="maisons" type="button">Maisons et salles</button>
-			<button class="chip-btn" data-f="place" type="button">Pour la place</button>
-			<button class="chip-btn" data-f="decor" type="button">Décor</button>
-			<button class="chip-btn" data-f="perso" type="button">Vos structures</button>
-		</div>
-		<span class="count" id="stCount"></span>
+	<div class="head">
+		<h2>Structures</h2>
+		<input id="stSearch" type="search" placeholder="Chercher une structure" aria-label="Chercher une structure">
+		<button id="stImportBtn" type="button">Importer un fichier</button>
+		<button class="main" id="stGo" type="button">Aller à l'atelier</button>
 	</div>
 	<div id="stShelves"></div>
 </section>
 
-<!-- Parties -->
 <section id="tab-parties" class="hidden">
-	<div class="lede">
-		<div>
-			<h2>Parties du serveur</h2>
-			<p>Chaque partie a son monde, sa carte, son Conteur et ses joueurs. La partie visée reçoit les scénarios choisis ici et les parties d'essai ; une carte s'envoie à n'importe laquelle, entre deux parties.</p>
-		</div>
-		<button class="gold" id="newGame" type="button">Créer une partie d'essai</button>
+	<div class="head">
+		<h2>Parties</h2>
+		<button class="main" id="newGame" type="button">Créer une partie d'essai</button>
 	</div>
-	<div class="games" id="gameGrid"></div>
+	<div id="gameGrid"></div>
 </section>
 
-<!-- Rôles et scénarios -->
-<section id="tab-rs" class="hidden">
-	<div class="subtabs" role="tablist">
-		<button data-sub="roles" class="on" type="button">Rôles</button>
-		<button data-sub="scenarios" type="button">Scénarios</button>
-		<button data-sub="partage" type="button">Partage</button>
-	</div>
-<!-- Rôles -->
-<div id="sub-roles">
-	<div class="cols">
-		<div class="card">
-			<h2>Rôles créés</h2>
-			<div class="list" id="roleList"></div>
-			<div class="bar"><button class="main" id="newRole">Nouveau rôle</button></div>
-			<p class="hint">Les 25 rôles intégrés restent disponibles dans les scénarios. Un rôle créé peut reprendre n'importe quel emblème, et porter jusqu'à trois effets.</p>
+<section id="tab-roles" class="hidden">
+	<div id="roleHome">
+		<div class="head">
+			<h2>Vos rôles</h2>
+			<input id="roleSearch" class="hidden" type="search" placeholder="Chercher un rôle" aria-label="Chercher un rôle créé">
 		</div>
-		<div class="card">
-			<h2 id="roleTitle">Nouveau rôle</h2>
-			<div class="lock hidden" id="roleLock"></div>
-			<label>Partir d'un exemple (facultatif)</label>
-			<select id="rExemple">
-				<option value="">Choisir un exemple…</option>
-				<option value="guetteur">Le Guetteur : combien de mauvais parmi deux joueurs (Citadin)</option>
-				<option value="lanterniere">La Lanternière : protège un joueur chaque nuit (Citadin)</option>
-				<option value="fossoyeur">Le Fossoyeur : apprend le rôle de l'exécuté (Citadin)</option>
-				<option value="voyant">Le Voyant : pouvoir libre joué par le Conteur (Citadin)</option>
-				<option value="ermite">L'Ermite : aucun pouvoir, un rôle d'ambiance (Étranger)</option>
-				<option value="herboriste">L'Herboriste : empoisonne un joueur chaque nuit (Sbire)</option>
-				<option value="ogre">L'Ogre : tue un joueur chaque nuit (Démon)</option>
-				<option value="veneur">Le Veneur : un tir de jour, une fois par partie (Citadin)</option>
-				<option value="apothicaire">L'Apothicaire : protège une seule fois dans la partie (Citadin)</option>
-				<option value="geolier">Le Geôlier : compte les mauvais et protège (Citadin, deux effets)</option>
-			</select>
-			<label>Ou partir d'un rôle intégré, pour en faire une variante</label>
-			<select id="rIntegre"><option value="">Choisir un rôle intégré…</option></select>
-			<div class="row">
-				<div><label>Nom</label><input id="rNom" maxlength="40" placeholder="Le Passeur"></div>
-				<div><label>Identifiant (fichier, partage)</label><input id="rId" maxlength="30" placeholder="passeur"></div>
-				<div><label>Camp</label>
-					<select id="rCamp">
-						<option value="CITADIN">Citadin (bien)</option>
-						<option value="ETRANGER">Étranger (bien)</option>
-						<option value="SBIRE">Sbire (mal)</option>
-						<option value="DEMON">Démon (mal)</option>
-					</select></div>
+		<div class="shelf-roles" id="roleList"></div>
+	</div>
+	<div id="roleEditor" class="hidden">
+		<div class="lock hidden" id="roleLock"></div>
+		<button type="button" class="link" id="roleBack">Retour à vos rôles</button>
+		<div class="sheet">
+			<div class="stand">
+				<img id="pFig" alt="">
+				<button type="button" id="lookBtn">Changer de statuette</button>
 			</div>
-			<label>Texte du rôle (ce que lit le joueur)</label>
-			<textarea id="rTexte" maxlength="300" placeholder="Chaque nuit, désigne un joueur : tu apprends s'il est mauvais."></textarea>
-			<label>Emblème</label>
-			<div class="emblems" id="rEmblemes"></div>
-			<label>Pouvoir</label>
-			<select id="rType"></select>
-			<div class="row">
-				<div id="fCible"><label>Ce qu'il cherche</label>
-					<select id="rCible">
-						<option value="demon">le Démon</option>
-						<option value="mauvais">un joueur mauvais</option>
-						<option value="sbire">un Sbire</option>
-						<option value="etranger">un Étranger</option>
-						<option value="citadin">un Citadin</option>
-					</select></div>
-				<div id="fNombre"><label>Joueurs à désigner</label><input id="rNombre" type="number" min="0" max="3" value="1"></div>
-				<div id="fEtrangers"><label>Étrangers en plus (ou en moins)</label><input id="rEtrangers" type="number" min="-2" max="2" value="1"></div>
+			<div>
+				<input id="rNom" class="name-in" maxlength="40" placeholder="Nom du rôle" aria-label="Nom du rôle">
+				<div class="seg" id="rCamps" role="group" aria-label="Camp"></div>
+				<div id="fModele"><label for="rModele">Partir d'un modèle</label><select id="rModele"><option value="">Aucun</option></select></div>
+				<label for="rType">Pouvoir</label>
+				<select id="rType"></select>
+				<div class="row">
+					<div id="fCible"><label for="rCible">Ce qu'il cherche</label>
+						<select id="rCible">
+							<option value="demon">le Démon</option>
+							<option value="mauvais">un joueur mauvais</option>
+							<option value="sbire">un Sbire</option>
+							<option value="etranger">un Étranger</option>
+							<option value="citadin">un Citadin</option>
+						</select></div>
+					<div id="fNombre"><label for="rNombre">Joueurs à désigner</label><input id="rNombre" type="number" min="0" max="3" value="1"></div>
+					<div id="fEtrangers"><label for="rEtrangers">Étrangers en plus (ou en moins)</label><input id="rEtrangers" type="number" min="-2" max="2" value="1"></div>
+				</div>
+				<div id="fQuestion"><label for="rQuestion">Ce que le Conteur fait ou répond</label>
+					<textarea id="rQuestion" maxlength="300" placeholder="Le Conteur lui dit si ce joueur a menti aujourd'hui."></textarea>
+					<p class="hint" style="margin:6px 0 0">Demande un Conteur humain.</p></div>
+				<label for="rTexte">Ce que lit le joueur</label>
+				<textarea id="rTexte" maxlength="300"></textarea>
+				<div class="under"><span class="hint" id="texteHint"></span><button type="button" class="link" id="rRedire">Réécrire d'après le pouvoir</button></div>
+				<details class="fold" id="roleMore" style="margin-top:18px"><summary>Réglages fins</summary><div>
+					<label class="check" id="fPiste"><input type="checkbox" id="rPiste"> Fausse piste : un joueur du bien passe pour le Démon</label>
+					<label class="check" id="fSoi"><input type="checkbox" id="rSoi"> Peut se désigner lui-même</label>
+					<label class="check" id="fUneFois"><input type="checkbox" id="rUneFois"> Une seule fois par partie, la nuit de son choix</label>
+					<div id="fAussi">
+						<div id="aussiList"></div>
+						<button type="button" class="link" id="addAussi">Ajouter un second effet</button>
+					</div>
+					<div class="row" id="fReveil">
+						<div><label for="rPremiere">Réveil, première nuit</label><select id="rPremiere"></select></div>
+						<div><label for="rAutres">Réveil, autres nuits</label><select id="rAutres"></select></div>
+					</div>
+					<label for="rRappels">Rappels pour le Conteur, séparés par des virgules</label>
+					<input id="rRappels" maxlength="260" placeholder="protégé, a choisi">
+					<label for="rId">Identifiant du fichier</label>
+					<input id="rId" maxlength="30" placeholder="passeur">
+				</div></details>
+				<div id="roleUse" class="hidden">
+					<p id="roleIn" style="margin:16px 0 6px"></p>
+					<select id="roleSc" aria-label="Ajouter à un scénario"></select>
+				</div>
+				<div class="foot">
+					<div class="msg" id="roleMsg" role="status"></div>
+					<button class="link" id="delRole" type="button">Supprimer</button>
+					<button class="link" id="copyRole" type="button">Dupliquer</button>
+					<button class="main" id="saveRole" type="button">Enregistrer</button>
+				</div>
 			</div>
-			<label class="check" id="fPiste"><input type="checkbox" id="rPiste"> Fausse piste : un joueur du bien passe pour le Démon</label>
-			<label class="check" id="fSoi"><input type="checkbox" id="rSoi"> Peut se désigner lui-même</label>
-			<label class="check" id="fUneFois"><input type="checkbox" id="rUneFois"> Une seule fois par partie : chaque nuit, le joueur peut garder son pouvoir pour plus tard</label>
-			<div id="fQuestion"><label>Pouvoir libre : ce que le Conteur fait ou répond</label>
-				<textarea id="rQuestion" maxlength="300" placeholder="Le Conteur lui dit si ce joueur a menti aujourd'hui."></textarea>
-				<p class="hint">Avec un Conteur humain, il écrit la réponse avant l'envoi. Le Conteur automatique ne sait pas jouer ce pouvoir.</p></div>
-			<div id="fAussi">
-				<label>Effets supplémentaires (deux au plus) : ils s'ajoutent au pouvoir, sur les mêmes joueurs désignés</label>
-				<div id="aussiList"></div>
-				<div class="bar" style="margin-top:6px"><button type="button" id="addAussi">Ajouter un effet</button></div>
-			</div>
-			<label>Jetons de rappel pour le Conteur (séparés par des virgules, six au plus)</label>
-			<input id="rRappels" maxlength="260" placeholder="protégé, a choisi">
-			<div class="row" id="fReveil">
-				<div><label>Réveil, première nuit</label><select id="rPremiere"></select></div>
-				<div><label>Réveil, autres nuits</label><select id="rAutres"></select></div>
-			</div>
-			<div class="preview">
-				<div class="token big" id="pTok"><img id="pImg" src="/atelier/embleme/e_etoile.png" alt=""></div>
-				<div><div id="pNom" style="font-size:1.15rem"></div><div class="t" id="pCamp"></div><div id="pTexte"></div></div>
-			</div>
-			<div class="bar">
-				<button class="main" id="saveRole">Enregistrer</button>
-				<button class="danger" id="delRole">Supprimer</button>
-			</div>
-			<div class="msg" id="roleMsg"></div>
 		</div>
 	</div>
-</div>
+</section>
 
-<!-- Scénarios -->
-<div id="sub-scenarios" class="hidden">
-	<div class="cols">
-		<div class="card">
+<section id="tab-scenarios" class="hidden">
+	<div id="scHome">
+		<div class="head">
 			<h2>Scénarios</h2>
-			<div class="list" id="scList"></div>
-			<div class="bar"><button class="main" id="newSc">Nouveau scénario</button></div>
+			<button class="main" id="newSc" type="button">Nouveau scénario</button>
 		</div>
-		<div class="card">
-			<h2 id="scTitle">Nouveau scénario</h2>
-			<div class="lock hidden" id="scLock"></div>
-			<div class="row">
-				<div><label>Nom</label><input id="sNom" maxlength="50" placeholder="La Nuit des Masques"></div>
-				<div><label>Identifiant</label><input id="sId" maxlength="30" placeholder="nuit-des-masques"></div>
-				<div><label>Carte</label><select id="sCarte"></select></div>
-			</div>
-			<label>Résumé (salon)</label>
-			<input id="sDesc" maxlength="160" placeholder="Un bal masqué où personne n'est ce qu'il prétend.">
-			<label>Texte d'ouverture (lu à tous au début)</label>
+		<div class="plays" id="scList"></div>
+	</div>
+	<div id="scEditor" class="hidden wide">
+		<div class="lock hidden" id="scLock"></div>
+		<button type="button" class="link" id="scBack">Retour aux scénarios</button>
+		<input id="sNom" class="name-in" maxlength="50" placeholder="Nom du scénario" aria-label="Nom du scénario">
+		<input id="sDesc" style="margin-top:14px" maxlength="160" placeholder="Une phrase pour donner envie (facultatif)" aria-label="Résumé du scénario">
+		<div class="bar" style="margin-top:22px">
+			<h2 style="font-size:1.35rem;margin-right:auto">Qui joue ? <span class="hint" id="counts"></span></h2>
+			<select id="sBase" aria-label="Reprendre une distribution du jeu">
+				<option value="">Reprendre une distribution…</option>
+				<option value="cendres">Les Cendres de Valcombe</option>
+				<option value="brumes">Les Brumes de Valcombe</option>
+				<option value="table">La Table de Valcombe</option>
+			</select>
+			<button id="clearRoles" class="link" type="button">Tout retirer</button>
+		</div>
+		<div id="sRoles"></div>
+		<div style="margin-top:28px">
+		<details class="fold"><summary>Carte et texte d'ouverture</summary><div>
+			<label for="sCarte">Carte</label><select id="sCarte"></select>
+			<label for="sOuv">Texte lu à tous au début</label>
 			<textarea id="sOuv" maxlength="600" placeholder="Ce soir, Valcombe donne son bal d'hiver…"></textarea>
-			<h3>Rôles</h3>
-			<div class="bar" style="margin-top:0">
-				<button id="fromCendres">Partir des Cendres</button>
-				<button id="fromBrumes">Partir des Brumes</button>
-				<button id="fromTable">Partir de la Table</button>
-				<button id="clearRoles">Tout décocher</button>
-				<span class="hint" id="counts"></span>
-			</div>
-			<div class="bar">
-				<button id="grpBy">Ranger par : camp</button>
-				<select id="sGroupe" aria-label="Groupe de rôles"></select>
-				<button id="grpAdd">Cocher le groupe</button>
-				<button id="grpRemove">Décocher le groupe</button>
-				<button id="grpSave">Ranger la sélection dans un groupe…</button>
-				<button id="grpDelete">Supprimer le groupe</button>
-			</div>
-			<div id="sRoles"></div>
-			<h3>Réglages</h3>
+			<label for="sId">Identifiant du fichier</label><input id="sId" maxlength="30" placeholder="nuit-des-masques">
+		</div></details>
+		<details class="fold"><summary>Règles et durées<span id="nRegles"></span></summary><div>
+			<h3>Le jour</h3>
 			<div class="row">
-				<div><label>Durée du Conseil (s, 0 : le Conteur passe aux votes)</label><input id="sConsDur" type="number" min="0" max="1800" value="0"></div>
-				<div><label>Défense de l'accusé (s)</label><input id="sDef" type="number" min="5" max="180" value="20"></div>
-				<div><label>Aiguille (s par trône)</label><input id="sHor" type="number" min="0.5" max="5" step="0.1" value="1.5"></div>
-				<div><label>Coiffe des morts</label><select id="sCoiffe"><option value="chapeau">Chapeau</option><option value="crane">Crâne</option><option value="aucun">Aucune</option></select></div>
-				<div><label>Discussion libre chaque jour (min)</label><input id="sDisc" type="number" min="0" max="30" value="0"></div>
+				<div><label for="sDisc">Discussion libre (min)</label><input id="sDisc" type="number" min="0" max="30" value="0"></div>
+				<div><label for="sConsDur">Conseil (s, 0 : au choix du Conteur)</label><input id="sConsDur" type="number" min="0" max="1800" value="0"></div>
+				<div><label for="sDef">Défense de l'accusé (s)</label><input id="sDef" type="number" min="5" max="180" value="20"></div>
+				<div><label for="sHor">Aiguille (s par trône)</label><input id="sHor" type="number" min="0.5" max="5" step="0.1" value="1.5"></div>
+				<div><label for="sAccMax">Accusations par jour (0 : sans limite)</label><input id="sAccMax" type="number" min="0" max="20" value="0"></div>
 			</div>
-			<div class="row">
-				<label class="check"><input type="checkbox" id="sConseil" checked> Conseil : toutes les accusations, puis un vote par accusé (sans défense)</label>
-				<label class="check"><input type="checkbox" id="sMaisons" checked> La nuit, chacun chez soi</label>
-				<label class="check"><input type="checkbox" id="sImmo" checked> Immobiles la nuit</label>
-				<label class="check"><input type="checkbox" id="sSombre" checked> Écran noir la nuit</label>
-				<label class="check"><input type="checkbox" id="sMuette" checked> Micros coupés la nuit</label>
-				<label class="check"><input type="checkbox" id="sEffets" checked> Effets complets</label>
-			</div>
-			<h3>Règles spéciales</h3>
-			<div class="row">
-				<label class="check"><input type="checkbox" id="sJ1"> Pas d'accusation le premier jour</label>
-				<label class="check"><input type="checkbox" id="sAnn"> Annonces de rôle interdites</label>
-				<label class="check"><input type="checkbox" id="sApa"> Conversations privées interdites</label>
-				<label class="check"><input type="checkbox" id="sChu"> Chuchotements écrits interdits</label>
-				<label class="check"><input type="checkbox" id="sSansVote"> Les morts n'ont pas de vote de fantôme</label>
-				<label class="check"><input type="checkbox" id="sReveal"> Le rôle d'un mort est révélé à tous</label>
-				<label class="check"><input type="checkbox" id="sMajAbs"> Exécution à la majorité absolue des vivants</label>
-				<label class="check"><input type="checkbox" id="sMalMaj"> Le mal gagne dès qu'il est majoritaire</label>
-				<label class="check"><input type="checkbox" id="sHeirAll"> L'Héritière devient le Démon même à moins de 5 vivants</label>
-				<label class="check"><input type="checkbox" id="sEvilInfo"> Le mal se connaît dès 5 joueurs (au lieu de 7)</label>
-				<div><label>Accusations par jour (0 : sans limite)</label><input id="sAccMax" type="number" min="0" max="20" value="0"></div>
-			</div>
-			<h3>Rôles toujours en jeu</h3>
-			<p class="hint">Cochez les rôles qui doivent être distribués à chaque partie (dans la limite des places de leur camp). Les autres sont tirés au sort.</p>
+			<label class="check"><input type="checkbox" id="sConseil" checked> Conseil : toutes les accusations, puis un vote par accusé (sans défense)</label>
+			<label class="check"><input type="checkbox" id="sJ1"> Pas d'accusation le premier jour</label>
+			<label class="check"><input type="checkbox" id="sMajAbs"> Exécution à la majorité absolue des vivants</label>
+			<label class="check"><input type="checkbox" id="sAnn"> Annonces de rôle interdites</label>
+			<label class="check"><input type="checkbox" id="sApa"> Conversations privées interdites</label>
+			<label class="check"><input type="checkbox" id="sChu"> Chuchotements écrits interdits</label>
+			<h3>La nuit</h3>
+			<label class="check"><input type="checkbox" id="sMaisons" checked> Chacun chez soi</label>
+			<label class="check"><input type="checkbox" id="sImmo" checked> Immobiles</label>
+			<label class="check"><input type="checkbox" id="sSombre" checked> Écran noir</label>
+			<label class="check"><input type="checkbox" id="sMuette" checked> Micros coupés</label>
+			<h3>Les morts</h3>
+			<label class="check"><input type="checkbox" id="sReveal"> Leur rôle est révélé à tous</label>
+			<label class="check"><input type="checkbox" id="sSansVote"> Pas de vote de fantôme</label>
+			<label for="sCoiffe">Leur coiffe</label><select id="sCoiffe" style="max-width:220px"><option value="chapeau">Chapeau</option><option value="crane">Crâne</option><option value="aucun">Aucune</option></select>
+			<h3>Le mal</h3>
+			<label class="check"><input type="checkbox" id="sMalMaj"> Il gagne dès qu'il est majoritaire</label>
+			<label class="check"><input type="checkbox" id="sHeirAll"> L'Héritière devient le Démon même à moins de 5 vivants</label>
+			<label class="check"><input type="checkbox" id="sEvilInfo"> Il se connaît dès 5 joueurs (au lieu de 7)</label>
+			<h3>Figures neutres et décor</h3>
+			<label class="check"><input type="checkbox" id="fSentinelle"> La Sentinelle : un Étranger de plus ou de moins</label>
+			<label class="check"><input type="checkbox" id="fDoyen"> Le Doyen : les aguerris se taisent 2 minutes chaque jour</label>
+			<label class="check"><input type="checkbox" id="fSablier"> Le Sablier : une journée dure 10 minutes au plus</label>
+			<label class="check"><input type="checkbox" id="sEffets" checked> Effets complets</label>
+		</div></details>
+		<details class="fold"><summary>Tirage et ordre de la nuit<span id="nTirage"></span></summary><div>
+			<h3>Toujours en jeu</h3>
 			<div class="pick" id="sImposes"></div>
-			<h3>Répartition des camps</h3>
-			<label class="check"><input type="checkbox" id="sRepOn"> Répartition propre à ce scénario (sinon, la répartition habituelle)</label>
+			<h3>Nombre de chaque camp</h3>
+			<label class="check"><input type="checkbox" id="sRepOn"> Répartition propre à ce scénario</label>
 			<div id="sRepart" class="hidden"></div>
-			<h3>Ordre de la nuit</h3>
-			<p class="hint">Les rôles du scénario qui se réveillent, dans l'ordre. Les flèches déplacent un réveil ; « Ordre habituel » annule vos changements.</p>
+			<h3>Ordre des réveils</h3>
 			<div class="order">
-				<div><div class="camp">Première nuit</div><div id="oPremiere"></div></div>
-				<div><div class="camp">Autres nuits</div><div id="oAutres"></div></div>
+				<div><div class="hint">Première nuit</div><div id="oPremiere"></div></div>
+				<div><div class="hint">Autres nuits</div><div id="oAutres"></div></div>
 			</div>
-			<div class="bar"><button type="button" id="oReset">Ordre habituel</button></div>
-			<h3>Figures neutres</h3>
-			<div class="row">
-				<label class="check"><input type="checkbox" id="fSentinelle"> La Sentinelle : un Étranger de plus ou de moins</label>
-				<label class="check"><input type="checkbox" id="fDoyen"> Le Doyen : les aguerris se taisent 2 minutes chaque jour</label>
-				<label class="check"><input type="checkbox" id="fSablier"> Le Sablier : une journée dure 10 minutes au plus</label>
-			</div>
-			<div class="bar">
-				<button class="main" id="saveSc">Enregistrer</button>
-				<button class="danger" id="delSc">Supprimer</button>
-			</div>
-			<h3>Tester et jouer</h3>
-			<p class="aimed-note" id="scAim"></p>
+			<button type="button" class="link" id="oReset">Revenir à l'ordre habituel</button>
+		</div></details>
+		<details class="fold"><summary>Groupes de rôles</summary><div>
 			<div class="bar" style="margin-top:0">
-				<label style="margin:0">Joueurs (5 à 16)</label><input id="tJoueurs" type="number" min="5" max="16" value="8" style="width:80px">
-				<button id="simulate">Simuler 200 parties</button>
-				<button id="trial">Partie d'essai</button>
-				<button class="main" id="useSc">Choisir pour la prochaine partie</button>
+				<select id="sGroupe" aria-label="Groupe de rôles"></select>
+				<button id="grpAdd" type="button">Ajouter au scénario</button>
+				<button id="grpRemove" type="button">Retirer</button>
 			</div>
-			<div id="simOut" class="hidden">
-				<div class="meter"><div class="g" id="simG"></div><div class="e" id="simE"></div></div>
-				<div id="simText"></div>
-				<div class="weights" id="simRoles"></div>
+			<div class="bar" style="margin-top:4px;gap:4px 20px">
+				<button id="grpSave" class="link" type="button">Faire un groupe des rôles choisis</button>
+				<button id="grpBy" class="link" type="button">Ranger les rôles par groupe</button>
+				<button id="grpDelete" class="link" type="button">Supprimer ce groupe</button>
 			</div>
-			<p class="hint">La simulation fait jouer des joueurs fictifs avec le Conteur automatique : ils annoncent un rôle (le mal bluffe), accusent et votent selon leur camp, sans finesse. Elle montre si un script penche nettement d'un côté ou s'il bloque. Enregistrez avant de choisir ou d'essayer.</p>
-			<div class="msg" id="scMsg"></div>
+		</div></details>
+		</div>
+		<div id="simOut" class="hidden" style="margin-top:20px">
+			<div class="meter"><div class="g" id="simG"></div><div class="e" id="simE"></div></div>
+			<div id="simText"></div>
+			<details><summary>Rôle par rôle</summary><div class="weights" id="simRoles"></div></details>
+		</div>
+		<div class="foot">
+			<div class="msg" id="scMsg" role="status"></div>
+			<button class="link" id="delSc" type="button">Supprimer</button>
+			<button class="link" id="copySc" type="button">Dupliquer</button>
+			<button id="trySc" type="button">Essayer ou jouer</button>
+			<button class="main" id="saveSc" type="button">Enregistrer</button>
 		</div>
 	</div>
-</div>
+</section>
 
-<!-- Partage -->
-<div id="sub-partage" class="hidden">
-	<div class="cols">
-		<div class="card">
-			<h2>Exporter</h2>
-			<p class="hint">Un fichier <code>.valcombe</code> à envoyer à un autre hôte. Un scénario emporte ses rôles créés et sa carte, un groupe ses rôles créés ; vos structures voyagent aussi.</p>
-			<div id="expList"></div>
-			<div class="bar"><button class="main" id="export">Télécharger le fichier</button></div>
-		</div>
-		<div class="card">
-			<h2>Importer</h2>
-			<p class="hint">Les créations de même identifiant sont remplacées, comme les groupes de même nom.</p>
-			<input type="file" id="impFile" accept=".valcombe,.json">
-			<div class="bar"><button class="main" id="import">Importer</button></div>
-			<div class="msg" id="shareMsg"></div>
-		</div>
+<section id="tab-partage" class="hidden">
+	<div class="wide">
+		<h2>Recevoir des créations</h2>
+		<p class="hint">Un fichier .valcombe. Ce qui porte le même identifiant est remplacé.</p>
+		<div class="bar"><input type="file" id="impFile" accept=".valcombe,.json" aria-label="Fichier à importer" style="flex:1 1 260px"><button id="import" type="button">Importer</button></div>
+		<h2 style="margin-top:40px">En envoyer</h2>
+		<p class="hint">Un scénario emporte ses rôles et sa carte.</p>
+		<div id="expList"></div>
+		<div class="foot"><div class="msg" id="shareMsg" role="status"></div><button class="main" id="export" type="button">Télécharger le fichier</button></div>
 	</div>
-</div>
 </section>
 </main>
+
+<!-- Choix de la statuette d'un rôle -->
+<dialog id="looks" aria-labelledby="looksTitle">
+	<div class="sheet-in">
+		<div class="sheet-head"><h2 id="looksTitle">Sa statuette</h2><button class="icon" type="button" data-close aria-label="Fermer">×</button></div>
+		<div class="sheet-body" tabindex="-1" autofocus>
+			<p class="hint">Elle donne son jeton, sa statuette et son costume à la révélation finale.</p>
+			<button type="button" class="link" id="lookAuto">Reprendre celle qui va avec le pouvoir</button>
+			<div class="looks" id="lookList"></div>
+		</div>
+	</div>
+</dialog>
+
+<!-- Essayer un scénario ou y jouer -->
+<dialog id="playSc" class="small" aria-labelledby="playTitle">
+	<div class="sheet-in">
+		<div class="sheet-head"><h2 id="playTitle">Essayer ou jouer</h2><button class="icon" type="button" data-close aria-label="Fermer">×</button></div>
+		<div class="sheet-body">
+			<p class="hint" id="scAim"></p>
+			<label for="tJoueurs">Nombre de joueurs pour l'essai</label><input id="tJoueurs" type="number" min="5" max="16" value="8" style="width:100px">
+			<div class="action"><button id="simulate" type="button">Simuler 200 parties</button><p class="hint" style="margin:6px 0 0">Dit quel camp gagne le plus souvent, avec des joueurs fictifs.</p></div>
+			<div class="action"><button id="trial" type="button">Lancer une partie d'essai</button><p class="hint" style="margin:6px 0 0">Dans le jeu, avec des joueurs fictifs.</p></div>
+			<div class="action"><button id="useSc" class="main" type="button">Choisir pour la prochaine partie</button></div>
+		</div>
+	</div>
+</dialog>
 
 <!-- Fiche d'une carte ou d'une structure -->
 <dialog id="detail" aria-labelledby="detailTitle">
 	<div class="sheet-in">
-		<div class="sheet-head"><h2 id="detailTitle"></h2><button class="icon ghost" type="button" data-close aria-label="Fermer">×</button></div>
+		<div class="sheet-head"><h2 id="detailTitle"></h2><button class="icon" type="button" data-close aria-label="Fermer">×</button></div>
 		<div class="sheet-body" id="detailBody" tabindex="-1" autofocus></div>
 	</div>
 </dialog>
@@ -636,7 +528,7 @@
 <!-- Question, confirmation ou petit formulaire -->
 <dialog id="ask" class="small" aria-labelledby="askTitle">
 	<form method="dialog" class="sheet-in" id="askForm">
-		<div class="sheet-head"><h2 id="askTitle"></h2><button class="icon ghost" type="button" data-close aria-label="Fermer">×</button></div>
+		<div class="sheet-head"><h2 id="askTitle"></h2><button class="icon" type="button" data-close aria-label="Fermer">×</button></div>
 		<div class="sheet-body" id="askBody"></div>
 		<div class="sheet-foot"><button type="button" data-close>Annuler</button><button class="main" id="askOk" type="submit">Valider</button></div>
 	</form>
@@ -645,10 +537,9 @@
 <!-- Activité : qui est là, ce qui a changé -->
 <dialog id="activity" class="small" aria-labelledby="activityTitle">
 	<div class="sheet-in">
-		<div class="sheet-head"><h2 id="activityTitle">Dans l'Atelier</h2><button class="icon ghost" type="button" data-close aria-label="Fermer">×</button></div>
+		<div class="sheet-head"><h2 id="activityTitle">Dans l'Atelier</h2><button class="icon" type="button" data-close aria-label="Fermer">×</button></div>
 		<div class="sheet-body" tabindex="-1" autofocus>
-			<div class="people" id="presence"></div>
-			<p class="hint">Chaque opérateur ouvre son propre lien avec <code>/vc atelier</code> : on prépare la soirée à plusieurs, en même temps. La page se met à jour toute seule, et un rôle ou un scénario ouvert par quelqu'un d'autre est signalé.</p>
+			<p id="presence"></p>
 			<h3>Dernières modifications</h3>
 			<ul class="journal" id="journal"></ul>
 		</div>
@@ -663,7 +554,11 @@ const token = location.hash.slice(1);
 let data = null;
 let editingRole = null;
 let editingSc = null;
-let emblem = "e_etoile";
+/** Ancien pictogramme d'un rôle enregistré : gardé tel quel, il ne sert plus. */
+let emblem = "";
+/** La statuette choisie ; vide : celle qui va avec le pouvoir. */
+let costume = "";
+let roleCamp = "CITADIN";
 const CAMPS = { CITADIN: "Citadin", ETRANGER: "Étranger", SBIRE: "Sbire", DEMON: "Démon" };
 const BRUMES_ONLY = ["sonneur", "cartographe", "faussaire"];
 // Rôles ajoutés pour la table des joueurs : ni dans les Cendres, ni dans les Brumes.
@@ -704,14 +599,37 @@ function norm(s) {
 
 function evil(camp) { return camp === "SBIRE" || camp === "DEMON"; }
 
-function tokenHtml(icon, camp, big) {
-	const t = document.createElement("div");
-	t.className = "token " + camp + (big ? " big" : "");
-	const img = document.createElement("img");
-	img.src = "/atelier/embleme/" + icon + ".png";
+/** La statuette entière d'un rôle du jeu. */
+function figure(role) {
+	return "/atelier/statuette/" + role + ".webp";
+}
+
+/** Le jeton d'un rôle : le buste de sa statuette, aux couleurs de son camp. */
+function disc(role, camp) {
+	const img = el("img");
+	img.src = "/atelier/embleme/" + role + ".png";
 	img.alt = "";
-	t.appendChild(img);
-	return t;
+	img.loading = "lazy";
+	return el("span", "disc " + camp, img);
+}
+
+/** Une statuette et son nom, à cliquer. */
+function figButton(role, name, sub, fn, cls) {
+	const img = el("img");
+	img.src = figure(role);
+	img.alt = "";
+	img.loading = "lazy";
+	const b = button("", fn, "fig" + (cls ? " " + cls : ""));
+	b.append(img, el("b", "", name));
+	if (sub) b.appendChild(el("small", "", sub));
+	return b;
+}
+
+/** La liste d'un onglet, ou la fiche qu'on y a ouverte. */
+function showSheet(kind, open) {
+	$(kind + "Home").classList.toggle("hidden", open);
+	$(kind + "Editor").classList.toggle("hidden", !open);
+	window.scrollTo(0, 0);
 }
 
 /** Un élément, ses classes et son texte (ou ses enfants). */
@@ -866,8 +784,8 @@ function received(text) {
 	data = JSON.parse(text);
 	const aim = data.partie;
 	const g = aim && (data.parties || []).find(p => p.id === aim.id);
-	$("state").textContent = !aim ? "Aucune partie sur ce serveur"
-		: aim.nom + " · " + (g ? g.statutNom.toLowerCase() + (g.scenario ? " · scénario « " + g.scenario + " »" : "") : "");
+	$("state").textContent = !aim ? "Aucune partie sur ce serveur" : (data.parties || []).length > 1 ? "Partie visée"
+		: aim.nom + (g ? ", " + g.statutNom.toLowerCase() + (g.scenario ? ", scénario « " + g.scenario + " »" : "") : "");
 	$("tJoueurs").min = data.joueursMin;
 	$("tJoueurs").max = data.joueursMax;
 }
@@ -900,6 +818,7 @@ function renderAll(periodic) {
 	renderGames();
 	renderDetail();
 	renderRoles();
+	if (!periodic) renderRoleUse();
 	// Les rôles cochés dans le scénario ouvert sont gardés, même pas encore enregistrés : seule la liste est refaite.
 	renderScenarios(false);
 	if (!periodic) {
@@ -913,32 +832,32 @@ function renderAll(periodic) {
 
 // ---------------------------------------------------------------- Rôles et scénarios
 const EXEMPLES = {
-	guetteur: { nom: "Le Guetteur", camp: "CITADIN", embleme: "e_oeil", premiereNuit: "jamais", autresNuits: "apres:veilleuse",
+	guetteur: { resume: "Compte les mauvais parmi deux joueurs.", nom: "Le Guetteur", camp: "CITADIN", premiereNuit: "jamais", autresNuits: "apres:veilleuse",
 		texte: "Chaque nuit sauf la première, désigne deux joueurs : tu apprends combien d'entre eux sont mauvais.",
 		pouvoir: { type: "compte", nombre: 2 } },
-	lanterniere: { nom: "La Lanternière", camp: "CITADIN", embleme: "e_lanterne", premiereNuit: "jamais", autresNuits: "avant:goule",
+	lanterniere: { resume: "Protège un joueur chaque nuit.", nom: "La Lanternière", camp: "CITADIN", premiereNuit: "jamais", autresNuits: "avant:goule",
 		texte: "Chaque nuit sauf la première, désigne un autre joueur : le Démon ne peut pas le tuer cette nuit.",
 		pouvoir: { type: "protection" } },
-	fossoyeur: { nom: "Le Fossoyeur", camp: "CITADIN", embleme: "e_cle", premiereNuit: "jamais", autresNuits: "fin",
+	fossoyeur: { resume: "Apprend le rôle de l'exécuté.", nom: "Le Fossoyeur", camp: "CITADIN", premiereNuit: "jamais", autresNuits: "fin",
 		texte: "Chaque nuit sauf la première, tu apprends le rôle du joueur exécuté dans la journée.",
 		pouvoir: { type: "execute" } },
-	voyant: { nom: "Le Voyant", camp: "CITADIN", embleme: "e_etoile", premiereNuit: "fin", autresNuits: "fin",
+	voyant: { resume: "Pouvoir libre : le Conteur répond.", nom: "Le Voyant", camp: "CITADIN", premiereNuit: "fin", autresNuits: "fin",
 		texte: "Chaque nuit, désigne un joueur : le Conteur te dit s'il a menti aujourd'hui.",
 		pouvoir: { type: "libre", nombre: 1, question: "Dire au joueur si le joueur désigné a menti aujourd'hui (oui ou non)." } },
-	ermite: { nom: "L'Ermite", camp: "ETRANGER", embleme: "e_lanterne", premiereNuit: "jamais", autresNuits: "jamais",
+	ermite: { resume: "Sans pouvoir.", nom: "L'Ermite", camp: "ETRANGER", premiereNuit: "jamais", autresNuits: "jamais",
 		texte: "Tu n'as aucun pouvoir. Tu vis à l'écart, et personne ne te croit.", pouvoir: { type: "aucun" } },
-	herboriste: { nom: "L'Herboriste", camp: "SBIRE", embleme: "e_fiole", premiereNuit: "debut", autresNuits: "debut",
+	herboriste: { resume: "Empoisonne un joueur chaque nuit.", nom: "L'Herboriste", camp: "SBIRE", premiereNuit: "debut", autresNuits: "debut",
 		texte: "Chaque nuit, désigne un joueur : son pouvoir ne fonctionne pas cette nuit et demain.",
 		pouvoir: { type: "poison" } },
-	ogre: { nom: "L'Ogre", camp: "DEMON", embleme: "e_corbeau", premiereNuit: "jamais", autresNuits: "apres:goule",
+	ogre: { resume: "Tue un joueur chaque nuit.", nom: "L'Ogre", camp: "DEMON", premiereNuit: "jamais", autresNuits: "apres:goule",
 		texte: "Chaque nuit sauf la première, désigne un joueur : il meurt.", pouvoir: { type: "mise_a_mort" } },
-	veneur: { nom: "Le Veneur", camp: "CITADIN", embleme: "e_oeil", premiereNuit: "jamais", autresNuits: "jamais",
+	veneur: { resume: "Un tir de jour, une fois.", nom: "Le Veneur", camp: "CITADIN", premiereNuit: "jamais", autresNuits: "jamais",
 		texte: "Une fois par partie, de jour, désigne publiquement un joueur : si c'est un Sbire, il meurt.",
 		pouvoir: { type: "tir", cible: "sbire" }, rappels: ["a tiré"] },
-	apothicaire: { nom: "L'Apothicaire", camp: "CITADIN", embleme: "e_fiole", premiereNuit: "jamais", autresNuits: "avant:goule",
+	apothicaire: { resume: "Protège une seule fois.", nom: "L'Apothicaire", camp: "CITADIN", premiereNuit: "jamais", autresNuits: "avant:goule",
 		texte: "Une seule fois dans la partie, la nuit, désigne un joueur : le Démon ne peut pas le tuer cette nuit.",
 		pouvoir: { type: "protection", soiAutorise: true, uneFois: true }, rappels: ["protégé", "remède utilisé"] },
-	geolier: { nom: "Le Geôlier", camp: "CITADIN", embleme: "e_cle", premiereNuit: "jamais", autresNuits: "avant:goule",
+	geolier: { resume: "Compte les mauvais et protège.", nom: "Le Geôlier", camp: "CITADIN", premiereNuit: "jamais", autresNuits: "avant:goule",
 		texte: "Chaque nuit sauf la première, désigne deux joueurs : tu apprends combien sont mauvais, et le premier est protégé du Démon.",
 		pouvoir: { type: "compte", nombre: 2, aussi: [{ type: "protection" }] }, rappels: ["protégé"] },
 };
@@ -948,133 +867,200 @@ function renderLocks() {
 	const others = key => (data.editions[key] || "").split(", ").filter(n => n && n !== data.moi);
 	const r = editingRole ? others("role:" + editingRole) : [];
 	$("roleLock").classList.toggle("hidden", r.length === 0);
-	$("roleLock").textContent = "✎ " + r.join(", ") + " modifie aussi ce rôle : le dernier enregistrement l'emporte.";
+	$("roleLock").textContent = r.join(", ") + " modifie aussi ce rôle : le dernier enregistrement l'emporte.";
 	const sc = editingSc ? others("scenario:" + editingSc) : [];
 	$("scLock").classList.toggle("hidden", sc.length === 0);
-	$("scLock").textContent = "✎ " + sc.join(", ") + " modifie aussi ce scénario : le dernier enregistrement l'emporte.";
+	$("scLock").textContent = sc.join(", ") + " modifie aussi ce scénario : le dernier enregistrement l'emporte.";
 }
-
-/** Remplit le formulaire avec une fiche modèle (exemple ou rôle intégré), comme un nouveau rôle. */
-function loadTemplate(ex, id, message) {
-	editRole(null);
-	const p = Object.assign({ cible: "demon", nombre: 1, faussePiste: false, etrangers: 1, question: "", soiAutorise: false,
-		uneFois: false, aussi: [] }, ex.pouvoir);
-	$("rNom").value = ex.nom;
-	$("rId").value = id || slug(ex.nom);
-	$("rCamp").value = ex.camp;
-	$("rTexte").value = ex.texte;
-	emblem = ex.embleme;
-	fillPower(p);
-	$("rRappels").value = (ex.rappels || []).join(", ");
-	$("rPremiere").value = ex.premiereNuit;
-	$("rAutres").value = ex.autresNuits;
-	renderRoles();
-	msg("roleMsg", message, true);
-}
-
-$("rExemple").onchange = () => {
-	const ex = EXEMPLES[$("rExemple").value];
-	if (!ex) return;
-	$("rIntegre").value = "";
-	loadTemplate(ex, null, "Exemple chargé : adaptez-le (nom, texte, pouvoir), puis enregistrez.");
-};
-
-$("rIntegre").onchange = () => {
-	const t = (data.modelesIntegres || []).find(x => x.id === $("rIntegre").value);
-	if (!t) return;
-	$("rExemple").value = "";
-	loadTemplate(t, t.id, "Rôle intégré copié : changez son nom, son texte ou ses effets, puis enregistrez. L'original reste disponible.");
-};
 
 // ---------------------------------------------------------------- Rôles
-function allRoles() {
-	return data.integres.map(r => ({ id: r.id, nom: r.nom, camp: r.camp, embleme: r.embleme, builtin: true, premiere: r.premiere, autres: r.autres }))
-		.concat(data.roles.map(r => ({ id: r.id, nom: r.nom, camp: r.camp, embleme: r.embleme, builtin: false })));
+/** Les pouvoirs par famille, dans la liste de choix. Un modèle inconnu d'ici se range dans « Autres ». */
+const FAMILIES = [
+	["Apprendre quelque chose", ["voisins", "compte", "detecteur", "paire", "decouvrir", "execute", "adjacents", "distance", "grimoire"]],
+	["Agir la nuit sur un joueur", ["mise_a_mort", "protection", "poison", "fausse_info", "maitre"]],
+	["Agir le jour", ["tir", "represailles"]],
+	["Effet permanent", ["immunite", "semblant", "heritier", "etrangers", "martyr", "aucun"]],
+	["Sur mesure", ["libre"]],
+];
+const AIMED = ["paire", "detecteur", "tir", "represailles"];
+const SILENT = ["aucun", "immunite", "etrangers", "martyr", "tir", "represailles", "heritier", "semblant"];
+const CHOOSING = ["compte", "detecteur", "libre", "decouvrir", "protection", "mise_a_mort", "poison", "fausse_info", "maitre"];
+/** Le réveil habituel de chaque pouvoir (première nuit, autres nuits), comme les rôles du jeu qui l'ont. */
+const USUAL_WAKES = {
+	paire: ["fin", "jamais"], distance: ["fin", "jamais"], execute: ["jamais", "fin"], protection: ["jamais", "avant:goule"],
+	mise_a_mort: ["jamais", "apres:goule"], poison: ["debut", "debut"], fausse_info: ["debut", "debut"],
+};
+let extras = [];
+/** La fiche telle qu'elle était à l'ouverture (JSON) ; null quand aucune fiche n'est ouverte. */
+let roleSnap = null;
+/** Le texte et le réveil suivent le pouvoir tant qu'on ne les a pas changés à la main. */
+let ownText = false;
+let ownWakes = false;
+/** Le dernier texte tiré du pouvoir : tant qu'il ne change pas, celui de l'exemple choisi reste. */
+let lastSaid = "";
+let roleTimer = 0;
+let roleAsked = 0;
+
+/** Un identifiant libre tiré de ce nom : « passeur », puis « passeur-2 » s'il est déjà pris. */
+function freeId(name, taken) {
+	const base = slug(name);
+	const used = id => taken.some(x => x.id === id) || data.integres.some(x => x.id === id);
+	let id = base;
+	for (let n = 2; base && used(id); n++) id = base.slice(0, 26) + "-" + n;
+	return id;
 }
 
+/** « Le Passeur (copie) », sans dépasser la longueur permise. */
+function copyName(name, max) {
+	return name.slice(0, max - 8) + " (copie)";
+}
+
+function allRoles() {
+	return data.integres.map(r => ({ id: r.id, nom: r.nom, camp: r.camp, embleme: r.embleme, builtin: true, premiere: r.premiere, autres: r.autres }))
+		.concat(data.roles.map(r => ({ id: r.id, nom: r.nom, camp: r.camp, embleme: data.apparences[r.id], builtin: false })));
+}
+
+let rolesShown = "";
+
 function renderRoles() {
+	// Ne rien refaire tant que rien n'a changé : l'actualisation régulière ne referme pas une liste ouverte.
+	const q = norm($("roleSearch").value.trim());
+	const key = JSON.stringify([data.roles, data.apparences, data.scenarios.map(s => s.roles), editingRole, q]);
+	if (key === rolesShown) return;
+	rolesShown = key;
+	$("roleSearch").classList.toggle("hidden", data.roles.length < 7);
 	const list = $("roleList");
 	list.innerHTML = "";
-	if (!data.roles.length) list.innerHTML = '<p class="hint">Aucun rôle créé pour l\'instant.</p>';
-	for (const r of data.roles) {
-		const b = document.createElement("button");
-		b.className = "item" + (editingRole === r.id ? " sel" : "");
-		b.appendChild(tokenHtml(r.embleme, r.camp));
-		const d = document.createElement("div");
-		d.innerHTML = "<div></div><div class='sub'></div>";
-		d.children[0].textContent = r.nom;
-		const more = (r.pouvoir.aussi || []).length;
-		d.children[1].textContent = CAMPS[r.camp] + " · " + (data.modeles[r.pouvoir.type] || r.pouvoir.type)
-			+ (more ? " (+ " + more + " effet" + (more > 1 ? "s" : "") + ")" : "") + (r.pouvoir.uneFois ? " · une fois" : "");
-		b.appendChild(d);
-		b.onclick = () => editRole(r);
-		list.appendChild(b);
+	if (!q) {
+		const fresh = figButton("voyageur", "Nouveau rôle", "\u00a0", newRole, "new");
+		fresh.id = "newRole";
+		list.appendChild(fresh);
 	}
-	const types = $("rType");
-	if (!types.options.length) {
-		for (const [k, v] of Object.entries(data.modeles)) types.add(new Option(v, k));
+	const found = data.roles.filter(r => !q || norm(r.nom + " " + CAMPS[r.camp] + " " + r.texte).includes(q));
+	if (data.roles.length && !found.length) list.appendChild(el("p", "empty", "Aucun rôle ne correspond."));
+	for (const r of found) {
+		const n = data.scenarios.filter(s => s.roles.includes(r.id)).length;
+		list.appendChild(figButton(data.apparences[r.id], r.nom, CAMPS[r.camp] + (n ? ", " + plural(n, "scénario", "scénarios") : ""), () => openRole(r, r.id)));
 	}
-	const em = $("rEmblemes");
-	em.innerHTML = "";
-	for (const e of data.emblemes) {
-		const b = document.createElement("button");
-		b.type = "button";
-		b.title = e;
-		b.className = e === emblem ? "on" : "";
-		const img = document.createElement("img");
-		img.src = "/atelier/embleme/" + e + ".png";
-		img.alt = e;
-		b.appendChild(img);
-		b.onclick = () => { emblem = e; renderRoles(); preview(); };
-		em.appendChild(b);
-	}
-	for (const [sel, rank] of [["rPremiere", "premiere"], ["rAutres", "autres"]]) {
-		const s = $(sel);
+	renderWakes();
+}
+
+/** Les moments de réveil : repères fixes, rôles du jeu, puis les autres rôles créés. */
+function renderWakes() {
+	for (const [id, rank, field] of [["rPremiere", "premiere", "premiereNuit"], ["rAutres", "autres", "autresNuits"]]) {
+		const s = $(id);
 		const keep = s.value;
 		s.innerHTML = "";
 		s.add(new Option("Ne se réveille pas", "jamais"));
 		s.add(new Option("Au début de la nuit", "debut"));
 		s.add(new Option("À la fin de la nuit", "fin"));
-		for (const r of data.integres.filter(x => x[rank] > 0).sort((a, b) => a[rank] - b[rank])) {
-			s.add(new Option("Avant : " + r.nom, "avant:" + r.id));
-			s.add(new Option("Après : " + r.nom, "apres:" + r.id));
-		}
-		// Un rôle créé peut aussi servir de repère (sauf celui qu'on modifie).
-		const field = rank === "premiere" ? "premiereNuit" : "autresNuits";
-		for (const r of data.roles.filter(x => x.id !== editingRole && x[field] && x[field] !== "jamais")) {
-			s.add(new Option("Avant : " + r.nom + " (créé)", "avant:" + r.id));
-			s.add(new Option("Après : " + r.nom + " (créé)", "apres:" + r.id));
-		}
-		if (keep) s.value = keep;
+		const near = (title, list) => {
+			if (!list.length) return;
+			const g = el("optgroup");
+			g.label = title;
+			for (const r of list) g.append(new Option("Avant : " + r.nom, "avant:" + r.id), new Option("Après : " + r.nom, "apres:" + r.id));
+			s.appendChild(g);
+		};
+		near("Par rapport à un rôle du jeu", data.integres.filter(x => x[rank] > 0).sort((a, b) => a[rank] - b[rank]));
+		near("Par rapport à un rôle créé", data.roles.filter(x => x.id !== editingRole && x[field] && x[field] !== "jamais"));
+		setWake(id, keep || "jamais");
 	}
-	const integ = $("rIntegre");
-	if (integ.options.length <= 1) {
-		for (const t of data.modelesIntegres || []) {
-			integ.add(new Option(t.nom.replace(" (variante)", "") + " · " + CAMPS[t.camp], t.id));
-		}
-	}
-	updateFields();
-	preview();
 }
 
-const AIMED = ["paire", "detecteur", "tir", "represailles"];
-const SILENT = ["aucun", "immunite", "etrangers", "martyr", "tir", "represailles", "heritier", "semblant"];
-const CHOOSING = ["compte", "detecteur", "libre", "decouvrir", "protection", "mise_a_mort", "poison", "fausse_info", "maitre"];
-let extras = [];
+/** Choisit un réveil ; un repère qui n'existe plus se remplace par la fin de la nuit, comme le fait le jeu. */
+function setWake(id, value) {
+	$(id).value = value;
+	if ($(id).selectedIndex < 0) $(id).value = "fin";
+}
 
+/** Ce qui ne change pas d'un rôle à l'autre : modèles, camps, pouvoirs, statuettes. Fait une fois. */
+function buildRoleForm() {
+	if ($("rCamps").children.length) return;
+	const models = el("optgroup");
+	models.label = "Idées de rôles";
+	for (const [id, ex] of Object.entries(EXEMPLES)) models.appendChild(new Option(ex.nom + " : " + ex.resume, id));
+	const variants = el("optgroup");
+	variants.label = "Variantes des rôles du jeu";
+	for (const t of data.modelesIntegres || []) variants.appendChild(new Option(t.nom.replace(" (variante)", ""), t.id));
+	$("rModele").append(models, variants);
+	for (const [c, nom] of Object.entries(CAMPS)) {
+		const b = button(nom, () => { setCamp(c); roleChanged(); });
+		b.dataset.camp = c;
+		$("rCamps").appendChild(b);
+	}
+	const placed = FAMILIES.flatMap(f => f[1]);
+	const rest = Object.keys(data.modeles).filter(k => !placed.includes(k));
+	for (const [title, models] of FAMILIES.concat(rest.length ? [["Autres", rest]] : [])) {
+		const g = el("optgroup");
+		g.label = title;
+		for (const k of models) if (data.modeles[k]) g.appendChild(new Option(data.modeles[k], k));
+		$("rType").appendChild(g);
+	}
+	const pick = id => { costume = id; $("looks").close(); roleChanged(); };
+	$("lookAuto").onclick = () => pick("");
+	for (const c of data.costumes) {
+		const b = figButton(c.id, c.nom, "", () => pick(c.id));
+		b.dataset.costume = c.id;
+		$("lookList").appendChild(b);
+	}
+}
+
+$("lookBtn").onclick = () => $("looks").showModal();
+
+function setCamp(c) {
+	roleCamp = c;
+	const type = $("rType");
+	// Les pouvoirs réservés à un camp : grisés pour les autres.
+	const only = { mise_a_mort: ["DEMON"], heritier: ["SBIRE"], etrangers: ["SBIRE", "DEMON"] };
+	for (const o of type.options) o.disabled = !!only[o.value] && !only[o.value].includes(c);
+	// Un Démon tue ; un rôle qui change de camp ne garde pas un pouvoir qui n'est plus permis.
+	const wanted = c === "DEMON" && !["mise_a_mort", "libre"].includes(type.value) && !extras.some(e => e.type === "mise_a_mort") ? "mise_a_mort"
+		: type.selectedOptions[0] && type.selectedOptions[0].disabled ? "aucun" : type.value;
+	if (wanted !== type.value) { type.value = wanted; powerChanged(); }
+}
+
+/** Le pouvoir a changé : ses réglages, et le réveil qui va avec. */
+function powerChanged() {
+	const main = [$("rType").value].concat(extras.map(e => e.type)).find(t => !SILENT.includes(t));
+	const never = $("rPremiere").value === "jamais" && $("rAutres").value === "jamais";
+	if (main && (!ownWakes || never)) {
+		const [first, others] = USUAL_WAKES[main] || ["fin", "fin"];
+		setWake("rPremiere", first);
+		setWake("rAutres", others);
+	}
+}
+
+/** Remplit la fiche avec un point de départ (exemple ou variante d'un rôle du jeu), comme un nouveau rôle. */
+function loadTemplate(ex) {
+	openRole({ nom: ex.nom, camp: ex.camp, texte: ex.texte, premiereNuit: ex.premiereNuit, autresNuits: ex.autresNuits,
+		pouvoir: ex.pouvoir, rappels: ex.rappels || [], costume: "" }, null, true);
+	ownWakes = false;
+	$("rNom").focus();
+	$("rNom").select();
+}
+
+$("rModele").onchange = async () => {
+	const id = $("rModele").value;
+	const t = EXEMPLES[id] || (data.modelesIntegres || []).find(x => x.id === id);
+	if (t) loadTemplate(t);
+};
+
+/** Montre ou cache les réglages selon le pouvoir choisi. */
 function updateFields() {
 	const t = $("rType").value;
-	$("fCible").classList.toggle("hidden", !AIMED.includes(t));
-	$("fNombre").classList.toggle("hidden", !["compte", "detecteur", "libre"].includes(t));
-	$("fEtrangers").classList.toggle("hidden", t !== "etrangers");
-	$("fPiste").classList.toggle("hidden", !(t === "detecteur" && $("rCible").value === "demon"));
-	$("fSoi").classList.toggle("hidden", t !== "protection");
-	$("fQuestion").classList.toggle("hidden", t !== "libre");
-	$("fUneFois").classList.toggle("hidden", !CHOOSING.includes(t) || t === "mise_a_mort");
-	$("fAussi").classList.toggle("hidden", t === "aucun" || t === "libre");
+	const show = (id, on) => $(id).classList.toggle("hidden", !on);
+	show("fCible", AIMED.includes(t));
+	show("fNombre", ["compte", "detecteur", "libre"].includes(t));
+	show("fEtrangers", t === "etrangers");
+	show("fPiste", t === "detecteur" && $("rCible").value === "demon");
+	show("fSoi", t === "protection");
+	show("fQuestion", t === "libre");
+	show("fUneFois", CHOOSING.includes(t) && t !== "mise_a_mort" && roleCamp !== "DEMON");
+	show("fAussi", t !== "aucun" && t !== "libre");
 	const wakes = [t].concat(extras.map(e => e.type)).some(x => !SILENT.includes(x));
-	$("fReveil").classList.toggle("hidden", !wakes);
-	$("addAussi").disabled = extras.length >= 2;
+	show("fReveil", wakes);
+	$("addAussi").classList.toggle("hidden", extras.length >= 2);
+	$("addAussi").textContent = extras.length ? "Ajouter un troisième effet" : "Ajouter un second effet";
 }
 
 /** Les lignes des effets supplémentaires : un modèle, et ses réglages quand il en a. */
@@ -1082,48 +1068,40 @@ function renderExtras() {
 	const box = $("aussiList");
 	box.innerHTML = "";
 	extras.forEach((e, i) => {
-		const row = document.createElement("div");
-		row.className = "row";
-		const type = document.createElement("select");
-		for (const [k, v] of Object.entries(data.modeles)) {
-			if (k !== "aucun" && k !== "libre") type.add(new Option(v, k));
-		}
+		const row = el("div", "row");
+		const cell = (label, input) => {
+			const l = el("label", "", label);
+			l.htmlFor = input.id = "aussi-" + i + "-" + row.children.length;
+			row.appendChild(el("div", "", [l, input]));
+			return input;
+		};
+		const type = cell("Effet " + (i + 2), el("select"));
+		for (const [k, v] of Object.entries(data.modeles)) if (k !== "aucun" && k !== "libre") type.add(new Option(v, k));
 		type.value = e.type;
-		type.onchange = () => { e.type = type.value; renderExtras(); };
-		const cell = el => { const d = document.createElement("div"); d.appendChild(el); return d; };
-		row.appendChild(cell(type));
+		type.onchange = () => { e.type = type.value; powerChanged(); renderExtras(); roleChanged(); };
 		if (AIMED.includes(e.type)) {
-			const c = document.createElement("select");
+			const c = cell("Ce qu'il cherche", el("select"));
 			for (const o of $("rCible").options) c.add(new Option(o.text, o.value));
 			c.value = e.cible || "demon";
 			c.onchange = () => { e.cible = c.value; };
-			row.appendChild(cell(c));
 		}
-		if (e.type === "etrangers") {
-			const n = document.createElement("input");
-			n.type = "number"; n.min = -2; n.max = 2; n.value = e.etrangers || 1;
-			n.oninput = () => { e.etrangers = parseInt(n.value || "0", 10); };
-			row.appendChild(cell(n));
-		}
-		if (e.type === "compte" || e.type === "detecteur") {
-			const n = document.createElement("input");
-			n.type = "number"; n.min = 1; n.max = 3; n.value = e.nombre || 1;
-			n.oninput = () => { e.nombre = parseInt(n.value || "1", 10); };
-			row.appendChild(cell(n));
-		}
-		const del = document.createElement("button");
-		del.type = "button";
-		del.textContent = "Retirer";
-		del.onclick = () => { extras.splice(i, 1); renderExtras(); };
-		row.appendChild(cell(del));
-		box.appendChild(row);
+		const number = (label, field, min, max) => {
+			const n = cell(label, el("input"));
+			n.type = "number"; n.min = min; n.max = max; n.value = e[field] || 1;
+			n.oninput = () => { e[field] = parseInt(n.value || "0", 10); };
+		};
+		if (e.type === "etrangers") number("Étrangers en plus (ou en moins)", "etrangers", -2, 2);
+		if (e.type === "compte" || e.type === "detecteur") number("Joueurs à désigner", "nombre", 1, 3);
+		box.append(row, button("Retirer cet effet", () => { extras.splice(i, 1); renderExtras(); roleChanged(); }, "link"));
 	});
-	updateFields();
 }
 
 $("addAussi").onclick = () => {
-	if (extras.length < 2) extras.push({ type: "immunite", cible: "demon", nombre: 1, etrangers: 1 });
+	const used = [$("rType").value].concat(extras.map(e => e.type));
+	extras.push({ type: ["immunite", "semblant", "voisins"].find(t => !used.includes(t)), cible: "demon", nombre: 1, etrangers: 1 });
+	powerChanged();
 	renderExtras();
+	roleChanged();
 };
 
 /** Affiche un pouvoir (et ses effets supplémentaires) dans le formulaire. */
@@ -1136,46 +1114,143 @@ function fillPower(p) {
 	$("rSoi").checked = !!p.soiAutorise;
 	$("rUneFois").checked = !!p.uneFois;
 	$("rQuestion").value = p.question || "";
-	extras = (p.aussi || []).map(e => ({ type: e.type, cible: e.cible || "demon", nombre: e.nombre || 1, etrangers: e.etrangers || 1 }));
+	extras = (p.aussi || []).map(e => ({ type: e.type, cible: e.cible || "demon", nombre: e.nombre || 1, etrangers: e.etrangers || 1,
+		faussePiste: !!e.faussePiste, soiAutorise: !!e.soiAutorise }));
 	renderExtras();
 }
 
-function preview() {
-	const camp = $("rCamp").value;
-	$("pTok").className = "token big " + camp;
-	$("pImg").src = "/atelier/embleme/" + emblem + ".png";
-	$("pNom").textContent = $("rNom").value || "Nom du rôle";
-	$("pCamp").textContent = CAMPS[camp] + (evil(camp) ? ", camp du mal" : ", camp du bien");
-	$("pTexte").textContent = $("rTexte").value;
+// ---------------------------------------------------------------- Le texte du rôle, écrit d'après son pouvoir
+const IS = { demon: "si c'est le Démon", mauvais: "s'il est mauvais", sbire: "si c'est un Sbire", etranger: "si c'est un Étranger", citadin: "si c'est un Citadin" };
+const ONE = { demon: "le Démon", mauvais: "mauvais", sbire: "un Sbire", etranger: "un Étranger", citadin: "un Citadin" };
+const COUNT = ["aucun joueur", "un joueur", "deux joueurs", "trois joueurs"];
+
+/** Ce que fait un effet, à la suite de « Chaque nuit, » (ou seul, pour un effet de jour ou permanent). */
+function sentence(p) {
+	const n = Math.max(1, Math.min(3, p.nombre || 1));
+	const who = "désigne " + COUNT[n] + " : ";
+	const e = Math.abs(p.etrangers || 1);
+	switch (p.type) {
+		case "voisins": return "tu apprends combien de tes deux voisins vivants sont mauvais.";
+		case "compte": return who + (n === 1 ? "tu apprends s'il est mauvais." : "tu apprends combien d'entre eux sont mauvais.");
+		case "detecteur": return who + (n === 1 ? "tu apprends " + IS[p.cible] + "." : "tu apprends si l'un d'eux est " + ONE[p.cible] + ".")
+			+ (p.faussePiste && p.cible === "demon" ? " Un joueur du bien passe pour le Démon à tes yeux." : "");
+		case "paire": return "on te montre deux joueurs : l'un d'eux est " + ONE[p.cible] + ", et tu apprends son rôle.";
+		case "decouvrir": return "désigne un joueur : tu apprends son rôle.";
+		case "execute": return "tu apprends le rôle du joueur exécuté dans la journée.";
+		case "adjacents": return "tu apprends combien de paires de joueurs mauvais sont assises côte à côte.";
+		case "distance": return "tu apprends à combien de sièges de toi se trouve le Démon.";
+		case "grimoire": return "tu consultes le grimoire du Conteur.";
+		case "mise_a_mort": return "désigne un joueur : il meurt.";
+		case "protection": return (p.soiAutorise ? "désigne un joueur, toi compris" : "désigne un autre joueur") + " : il ne peut pas mourir cette nuit.";
+		case "poison": return "désigne un joueur : son pouvoir ne fonctionne pas cette nuit et demain.";
+		case "fausse_info": return "désigne un joueur : s'il reçoit une information cette nuit, elle est fausse.";
+		case "maitre": return "choisis un maître (pas toi) : demain, tu ne peux voter que s'il vote aussi.";
+		case "tir": return "Une fois par partie, de jour, désigne un joueur devant tous : " + IS[p.cible] + ", il meurt.";
+		case "represailles": return "La première fois que tu es accusé, ton accusateur est exécuté " + IS[p.cible] + ".";
+		case "heritier": return "Si le Démon meurt et qu'il reste au moins 5 vivants, tu deviens le Démon.";
+		case "semblant": return "Tu peux passer pour un joueur de l'autre camp.";
+		case "immunite": return "Le Démon ne peut pas te tuer.";
+		case "etrangers": return (e > 1 ? "Deux Étrangers" : "Un Étranger") + " de " + (p.etrangers < 0 ? "moins" : "plus") + (e > 1 ? " sont" : " est") + " en jeu.";
+		case "martyr": return "Si tu meurs exécuté, ton équipe perd.";
+		case "aucun": return "Tu n'as aucun pouvoir.";
+		default: return "";
+	}
 }
 
-function editRole(r) {
-	editingRole = r ? r.id : null;
-	$("roleTitle").textContent = r ? "Modifier « " + r.nom + " »" : "Nouveau rôle";
-	$("rNom").value = r ? r.nom : "";
-	$("rId").value = r ? r.id : "";
-	$("rId").disabled = !!r;
-	$("rCamp").value = r ? r.camp : "CITADIN";
-	$("rTexte").value = r ? r.texte : "";
-	emblem = r ? r.embleme : "e_etoile";
-	fillPower(r ? r.pouvoir : {});
-	$("rRappels").value = r ? (r.rappels || []).join(", ") : "";
-	$("rPremiere").value = r ? r.premiereNuit : "jamais";
-	$("rAutres").value = r ? r.autresNuits : "jamais";
-	$("roleMsg").textContent = "";
-	if (r) { $("rExemple").value = ""; $("rIntegre").value = ""; }
+/** Un effet de plus, joué au même réveil sur les mêmes joueurs. */
+function sentenceMore(p, choosing) {
+	if (SILENT.includes(p.type)) return sentence(p);
+	const it = choosing > 1 ? "le premier désigné" : "ce joueur";
+	switch (p.type) {
+		case "protection": return "De plus, " + it + " ne peut pas mourir cette nuit.";
+		case "mise_a_mort": return "De plus, " + it + " meurt.";
+		case "poison": return "De plus, le pouvoir du joueur désigné ne fonctionne pas cette nuit et demain.";
+		case "fausse_info": return "De plus, " + it + " reçoit de fausses informations cette nuit.";
+		case "decouvrir": return "Tu apprends aussi le rôle du joueur désigné.";
+		case "compte": return choosing > 1 ? "Tu apprends aussi combien d'entre eux sont mauvais." : "Tu apprends aussi s'il est mauvais.";
+		case "detecteur": return choosing > 1 ? "Tu apprends aussi si l'un d'eux est " + ONE[p.cible] + "." : "Tu apprends aussi " + IS[p.cible] + ".";
+		case "maitre": return "De plus, " + it + " devient ton maître : demain, tu ne peux voter que s'il vote aussi.";
+		default: return "De plus, " + sentence(p);
+	}
+}
+
+/** Le texte du rôle d'après son pouvoir et ses réveils ; vide pour un pouvoir libre, qui s'écrit à la main. */
+function describe(f) {
+	const p = f.pouvoir;
+	if (p.type === "libre") return "";
+	const first = f.premiereNuit !== "jamais";
+	const others = f.autresNuits !== "jamais";
+	const when = p.uneFois ? "Une seule fois dans la partie, la nuit, " : first && others ? "Chaque nuit, "
+		: others ? "Chaque nuit sauf la première, " : "La première nuit, ";
+	const choosing = !CHOOSING.includes(p.type) ? 0 : ["compte", "detecteur"].includes(p.type) ? p.nombre : 1;
+	const main = SILENT.includes(p.type) ? sentence(p) : when + sentence(p);
+	// Un premier effet sans réveil, un second la nuit : c'est lui qui porte « Chaque nuit ».
+	const more = p.aussi.map(e => SILENT.includes(p.type) && !SILENT.includes(e.type) ? when + sentence(e) : sentenceMore(e, choosing));
+	return [main].concat(more).join(" ").slice(0, 300);
+}
+
+// ---------------------------------------------------------------- La fiche ouverte
+/** Un nouveau rôle : la fiche s'ouvre, déjà jouable dès qu'il a un nom. */
+function newRole() {
+	openRole({ nom: "", camp: "CITADIN", texte: "", premiereNuit: "fin", autresNuits: "fin", pouvoir: { type: "voisins" } }, null);
+	$("rNom").focus();
+}
+
+/** Revient à l'étagère des rôles. */
+function closeRole() {
+	editingRole = null;
+	roleSnap = null;
+	showSheet("role", false);
 	renderRoles();
+	renderLocks();
+	announceEditing();
+}
+
+/** Remplit la fiche. id : le rôle enregistré qu'on modifie, ou null pour un rôle à créer ; template : on vient d'en choisir le modèle. */
+function openRole(r, id, template) {
+	buildRoleForm();
+	editingRole = id;
+	showSheet("role", true);
+	$("fModele").classList.toggle("hidden", !!id);
+	if (!template) $("rModele").value = "";
+	$("roleMore").open = false;
+	renderRoles();
+	$("rNom").value = r.nom.replace(" (variante)", " bis");
+	$("rId").value = id || freeId($("rNom").value, data.roles);
+	$("rId").disabled = !!id;
+	emblem = r.embleme || "";
+	costume = r.costume || "";
+	fillPower(r.pouvoir || {});
+	setWake("rPremiere", r.premiereNuit || "jamais");
+	setWake("rAutres", r.autresNuits || "jamais");
+	roleCamp = r.camp;
+	setCamp(r.camp);
+	$("rRappels").value = (r.rappels || []).join(", ");
+	$("rTexte").value = r.texte || "";
+	ownWakes = !!id;
+	// Un point de départ garde son texte jusqu'à ce qu'on change son pouvoir ; un rôle enregistré garde le sien.
+	updateFields();
+	lastSaid = r.texte ? describe(roleForm()) : "";
+	ownText = (!!id || r.id !== undefined) && !!r.texte && r.texte !== lastSaid;
+	$("delRole").classList.toggle("hidden", !id);
+	$("copyRole").classList.toggle("hidden", !id);
+	// Un rôle à créer est à enregistrer dès le départ ; un rôle ouvert ne l'est qu'une fois changé.
+	roleSnap = id ? JSON.stringify(roleForm()) : "";
+	renderRoleUse();
+	roleChanged();
 	announceEditing();
 	renderLocks();
 }
 
 function roleForm() {
+	const shown = id => !$(id).classList.contains("hidden");
 	return {
 		id: $("rId").value.trim() || slug($("rNom").value),
 		nom: $("rNom").value.trim(),
-		camp: $("rCamp").value,
+		camp: roleCamp,
 		texte: $("rTexte").value.trim(),
 		embleme: emblem,
+		costume,
 		premiereNuit: $("rPremiere").value,
 		autresNuits: $("rAutres").value,
 		pouvoir: {
@@ -1186,38 +1261,131 @@ function roleForm() {
 			etrangers: parseInt($("rEtrangers").value || "0", 10),
 			question: $("rQuestion").value.trim(),
 			soiAutorise: $("rSoi").checked,
-			uneFois: $("rUneFois").checked && !$("fUneFois").classList.contains("hidden"),
-			aussi: $("fAussi").classList.contains("hidden") ? [] : extras.map(e => ({
-				type: e.type, cible: e.cible || "demon", nombre: e.nombre || 1, etrangers: e.etrangers || 0 })),
+			uneFois: $("rUneFois").checked && shown("fUneFois"),
+			aussi: shown("fAussi") ? extras.map(e => ({ type: e.type, cible: e.cible || "demon", nombre: e.nombre || 1, etrangers: e.etrangers || 0,
+				faussePiste: !!e.faussePiste, soiAutorise: !!e.soiAutorise })) : [],
 		},
 		rappels: $("rRappels").value.split(",").map(x => x.trim()).filter(x => x).slice(0, 6),
 	};
 }
 
-$("rNom").oninput = () => { if (!editingRole) $("rId").value = slug($("rNom").value); preview(); };
-$("rTexte").oninput = preview;
-$("rCamp").onchange = preview;
-$("rType").onchange = updateFields;
-$("rCible").onchange = updateFields;
-$("newRole").onclick = () => editRole(null);
-$("saveRole").onclick = async () => {
+function roleDirty() {
+	return !!data && roleSnap !== null && JSON.stringify(roleForm()) !== roleSnap;
+}
+
+async function leaveRole() {
+	return !roleDirty() || !!await ask({ title: "Quitter sans enregistrer ?", ok: "Abandonner les changements", danger: true,
+		text: "Les changements de « " + ($("rNom").value || "ce rôle") + " » seront perdus." });
+}
+
+/** Quelque chose a changé dans la fiche : champs utiles, texte, aperçu, puis ce qui l'empêche d'être jouée. */
+function roleChanged() {
+	if (!data || roleSnap === null) return;
+	updateFields();
+	const said = describe(roleForm());
+	if (!ownText && said !== lastSaid) $("rTexte").value = said;
+	lastSaid = said;
+	const same = !!said && $("rTexte").value === said;
+	$("texteHint").textContent = $("rTexte").value.length + " / 300" + (same ? ", écrit d'après le pouvoir" : "");
+	$("rRedire").classList.toggle("hidden", !said || same);
+	const f = roleForm();
+	for (const b of $("rCamps").children) {
+		b.className = b.dataset.camp === f.camp ? "on" + (evil(f.camp) ? " evil" : "") : "";
+		b.setAttribute("aria-pressed", b.dataset.camp === f.camp);
+	}
+	clearTimeout(roleTimer);
+	roleTimer = setTimeout(checkRole, 350);
+}
+
+/** La statuette du rôle ouvert, sur la fiche et dans la fenêtre où on la choisit. */
+function showLook(id) {
+	$("pFig").src = figure(id);
+	$("lookAuto").classList.toggle("hidden", !costume);
+	for (const b of $("lookList").children) b.classList.toggle("on", b.dataset.costume === id);
+}
+
+/** Demande au serveur ce qui manque à la fiche ouverte, et sa statuette. Rien n'est enregistré. */
+async function checkRole() {
+	if (roleSnap === null) return;
+	const asked = ++roleAsked;
 	const f = roleForm();
 	try {
-		msg("roleMsg", await api("role", f), true);
+		const r = JSON.parse(await api("role/verifier", f));
+		if (asked !== roleAsked || roleSnap === null) return;
+		showLook(r.apparence);
+		const problem = !f.nom ? "Donnez-lui un nom." : !f.texte ? "Écrivez ce que lira le joueur." : r.probleme;
+		$("saveRole").disabled = !!problem;
+		msg("roleMsg", problem || (roleDirty() ? "Pas encore enregistré." : "Enregistré."), !problem);
+		if (problem) $("roleMsg").className = "msg todo";
+	} catch (e) { if (asked === roleAsked) msg("roleMsg", e.message); }
+}
+
+/** Les scénarios où joue ce rôle, et ceux où l'ajouter. */
+function renderRoleUse() {
+	$("roleUse").classList.toggle("hidden", !editingRole);
+	if (!editingRole) return;
+	const inside = data.scenarios.filter(s => s.roles.includes(editingRole));
+	const free = data.scenarios.filter(s => !s.roles.includes(editingRole));
+	$("roleIn").textContent = inside.length ? "Joue dans " + inside.map(s => "« " + s.nom + " »").join(", ") + "." : "Dans aucun scénario pour l'instant.";
+	const s = $("roleSc");
+	s.innerHTML = "";
+	s.add(new Option("Ajouter à un scénario…", ""));
+	for (const x of free) s.add(new Option(x.nom, x.id));
+	s.classList.toggle("hidden", !free.length);
+}
+
+$("roleSc").onchange = async () => {
+	const s = data.scenarios.find(x => x.id === $("roleSc").value);
+	const role = editingRole;
+	if (!s || !role) return;
+	// Ce scénario est ouvert avec des changements : on y coche le rôle, sans enregistrer le reste à la place de l'opérateur.
+	if (editingSc === s.id && scDirty()) {
+		setChecked([role], true);
+		toast("Rôle ajouté à « " + s.nom + " », qui a d'autres changements à enregistrer.", true);
+		return;
+	}
+	const { joueurs, probleme, ...def } = s;
+	if (await act("scenario", { ...def, roles: s.roles.concat(role) }, "Ajout au scénario…") && editingSc === s.id) {
+		editSc(data.scenarios.find(x => x.id === s.id));
+	}
+};
+
+$("rNom").oninput = () => { if (!editingRole) $("rId").value = freeId($("rNom").value, data.roles); };
+$("rTexte").oninput = () => { ownText = !!$("rTexte").value.trim(); };
+$("rRedire").onclick = () => { ownText = false; lastSaid = ""; roleChanged(); };
+$("rType").onchange = powerChanged;
+$("rPremiere").onchange = $("rAutres").onchange = () => { ownWakes = true; };
+$("roleSearch").oninput = renderRoles;
+// Tout changement dans la fiche la fait relire, après le geste propre au champ.
+for (const kind of ["input", "change"]) {
+	$("roleEditor").addEventListener(kind, e => { if (!e.target.closest("#roleUse, #fModele")) roleChanged(); });
+}
+$("roleBack").onclick = async () => { if (await leaveRole()) closeRole(); };
+$("copyRole").onclick = async () => {
+	const r = data.roles.find(x => x.id === editingRole);
+	if (r && await leaveRole()) openRole({ ...r, nom: copyName(r.nom, 40) }, null);
+};
+$("saveRole").onclick = async () => {
+	const f = roleForm();
+	const fresh = !editingRole;
+	try {
+		await api("role", { ...f, nouveau: fresh });
 		editingRole = f.id;
 		await load();
 		const r = data.roles.find(x => x.id === f.id);
-		if (r) editRole(r);
-		msg("roleMsg", "Enregistré. Ajoutez-le à un scénario pour y jouer.", true);
+		if (r) openRole(r, r.id);
+		toast("« " + f.nom + " » est " + (fresh ? "créé." : "enregistré."), true);
 	} catch (e) { msg("roleMsg", e.message); }
 };
 $("delRole").onclick = async () => {
-	if (!editingRole || !confirm("Supprimer ce rôle ?")) return;
+	const uses = data.scenarios.filter(s => s.roles.includes(editingRole)).map(s => s.nom);
+	if (!editingRole || !await ask({ title: "Supprimer « " + $("rNom").value + " » ?", ok: "Supprimer", danger: true,
+		text: "Il disparaît du serveur." + (uses.length ? " Il manquera à : " + uses.join(", ") + "." : "") })) return;
 	try {
-		msg("roleMsg", await api("role/supprimer", editingRole), true);
-		editingRole = null;
+		const said = await api("role/supprimer", editingRole);
+		closeRole();
 		await load();
-		editRole(null);
+		toast(said, true);
 	} catch (e) { msg("roleMsg", e.message); }
 };
 
@@ -1225,18 +1393,17 @@ $("delRole").onclick = async () => {
 function renderScenarios(full = true) {
 	const list = $("scList");
 	list.innerHTML = "";
-	if (!data.scenarios.length) list.innerHTML = '<p class="hint">Aucun scénario pour l\'instant.</p>';
+	if (!data.scenarios.length) list.appendChild(el("p", "empty", "Aucun scénario pour l'instant."));
+	const known = new Map(allRoles().map(r => [r.id, r]));
 	for (const s of data.scenarios) {
-		const b = document.createElement("button");
-		b.className = "item" + (editingSc === s.id ? " sel" : "");
-		const d = document.createElement("div");
-		d.innerHTML = "<div></div><div class='sub'></div>";
-		d.children[0].textContent = s.nom + (data.scenarioActuel === s.id ? "  ★" : "");
 		const j = s.joueurs || [];
-		d.children[1].textContent = (j.length ? j[0] + " à " + j[j.length - 1] + " joueurs" : "injouable")
-			+ " · " + s.roles.length + " rôles" + (s.probleme ? " · ⚠ " + s.probleme : "");
-		b.appendChild(d);
-		b.onclick = () => editSc(s);
+		const b = button("", () => editSc(s), "play");
+		const cast = s.roles.map(id => known.get(id)).filter(r => r);
+		// Une petite troupe, avec toujours un Démon ou un Sbire dedans.
+		const some = cast.filter(r => !evil(r.camp)).slice(0, 5).concat(cast.filter(r => evil(r.camp)).slice(-2));
+		b.append(el("span", "", [el("b", "", s.nom), el("small", s.probleme ? "tag warn" : "", s.probleme
+			|| (data.scenarioActuel === s.id ? "Prochaine partie. " : "") + (j.length ? j[0] + " à " + j[j.length - 1] + " joueurs" : "") + ", " + s.roles.length + " rôles")]),
+			el("span", "troupe", some.map(r => disc(r.embleme, r.camp))));
 		list.appendChild(b);
 	}
 	const sel = $("sCarte");
@@ -1296,9 +1463,9 @@ async function saveGroups(g, okText) {
 		renderGroupSelect();
 		renderShare();
 		if (pickerBy === "groupe") renderRolePicker(currentPicked());
-		msg("scMsg", okText, true);
+		toast(okText, true);
 	} catch (e) {
-		msg("scMsg", e.message, false);
+		toast(e.message, false);
 	}
 }
 
@@ -1319,16 +1486,10 @@ function renderRolePicker(picked) {
 	}
 	for (const [title, list] of sections) {
 		if (!list.length) continue;
-		const h = document.createElement("div");
-		h.className = "camp";
-		h.textContent = title;
-		box.appendChild(h);
-		const grid = document.createElement("div");
-		grid.className = "pick";
+		box.appendChild(el("div", "camp", title));
+		const grid = el("div", "cast");
 		for (const r of list) {
-			const l = document.createElement("label");
-			l.className = "check";
-			const c = document.createElement("input");
+			const c = el("input");
 			c.type = "checkbox";
 			c.value = r.id;
 			c.checked = picked.includes(r.id);
@@ -1339,10 +1500,9 @@ function renderRolePicker(picked) {
 				});
 				counts();
 			};
-			const img = document.createElement("img");
-			img.src = "/atelier/embleme/" + r.embleme + ".png";
-			img.alt = "";
-			l.append(c, img, document.createTextNode(" " + r.nom + (r.builtin ? "" : " ✦")));
+			const l = el("label", "", [c, disc(r.embleme, r.camp), el("span", "", r.nom)]);
+			const said = r.builtin ? data.integres.find(x => x.id === r.id).texte : data.roles.find(x => x.id === r.id).texte;
+			l.title = said || "";
 			grid.appendChild(l);
 		}
 		box.appendChild(grid);
@@ -1354,9 +1514,10 @@ function counts() {
 	const picked = currentPicked();
 	const by = { CITADIN: 0, ETRANGER: 0, SBIRE: 0, DEMON: 0 };
 	for (const r of allRoles()) if (picked.includes(r.id)) by[r.camp]++;
-	$("counts").textContent = by.CITADIN + " Citadins · " + by.ETRANGER + " Étrangers · " + by.SBIRE + " Sbires · " + by.DEMON + (by.DEMON > 1 ? " Démons" : " Démon");
+	$("counts").textContent = plural(picked.length, "rôle", "rôles") + (by.DEMON ? "" : ", sans Démon");
 	renderImposes();
 	renderOrder();
+	scChanged();
 }
 
 // Règles avancées du scénario en cours d'édition.
@@ -1376,14 +1537,14 @@ function renderImposes() {
 	imposes = imposes.filter(id => picked.includes(id));
 	const box = $("sImposes");
 	box.innerHTML = "";
-	if (!picked.length) box.innerHTML = '<p class="hint">Cochez d\'abord les rôles du scénario.</p>';
+	if (!picked.length) box.innerHTML = '<p class="hint">Choisissez d\'abord les rôles.</p>';
 	for (const r of allRoles().filter(x => picked.includes(x.id))) {
 		const l = document.createElement("label");
 		l.className = "check";
 		const c = document.createElement("input");
 		c.type = "checkbox";
 		c.checked = imposes.includes(r.id);
-		c.onchange = () => { imposes = c.checked ? imposes.concat(r.id) : imposes.filter(x => x !== r.id); };
+		c.onchange = () => { imposes = c.checked ? imposes.concat(r.id) : imposes.filter(x => x !== r.id); scChanged(); };
 		l.append(c, document.createTextNode(" " + r.nom));
 		box.appendChild(l);
 	}
@@ -1460,6 +1621,7 @@ function renderOrder() {
 				[next[i], next[j]] = [next[j], next[i]];
 				if (first) orderP = next; else orderA = next;
 				renderOrder();
+				scChanged();
 			};
 			const up = document.createElement("button");
 			up.type = "button"; up.textContent = "▲"; up.disabled = i === 0; up.onclick = () => move(-1);
@@ -1472,14 +1634,19 @@ function renderOrder() {
 }
 
 $("sRepOn").onchange = renderRepart;
-$("oReset").onclick = () => { orderP = []; orderA = []; renderOrder(); };
+$("oReset").onclick = () => { orderP = []; orderA = []; renderOrder(); scChanged(); };
 
-function editSc(s) {
-	editingSc = s ? s.id : null;
-	$("scTitle").textContent = s ? "Modifier « " + s.nom + " »" : "Nouveau scénario";
-	$("sNom").value = s ? s.nom : "";
-	$("sId").value = s ? s.id : "";
-	$("sId").disabled = !!s;
+/** Ouvre un scénario (null : un nouveau ; copy : une copie, pas encore enregistrée). */
+function editSc(s, copy) {
+	const known = !!s && !copy;
+	scSnap = null;
+	editingSc = known ? s.id : null;
+	showSheet("sc", true);
+	$("sNom").value = known ? s.nom : copy ? copyName(s.nom, 50) : "";
+	$("sId").value = known ? s.id : copy ? freeId($("sNom").value, data.scenarios) : "";
+	$("sId").disabled = known;
+	$("delSc").classList.toggle("hidden", !known);
+	$("copySc").classList.toggle("hidden", !known);
 	$("sDesc").value = s ? s.description || "" : "";
 	$("sOuv").value = s ? s.ouverture || "" : "";
 	$("sCarte").value = s ? s.carte || "" : "";
@@ -1521,9 +1688,71 @@ function editSc(s) {
 	renderScenarios();
 	announceEditing();
 	renderLocks();
-	if (!s) renderRolePicker(data.integres.filter(r => !BRUMES_ONLY.includes(r.id) && !TABLE_ONLY.includes(r.id)).map(r => r.id));
+	if (!known) renderRolePicker(copy ? s.roles : baseRoles("cendres"));
 	renderRepart();
+	scSnap = copy ? "" : JSON.stringify(scForm());
+	scChanged();
 }
+
+/** Les rôles d'un script du jeu. */
+function baseRoles(base) {
+	const gone = base === "brumes" ? ["commere", "aubergiste", "alchimiste"].concat(TABLE_ONLY)
+		: base === "table" ? BRUMES_ONLY : BRUMES_ONLY.concat(TABLE_ONLY);
+	return data.integres.map(r => r.id).filter(id => !gone.includes(id));
+}
+
+// Le scénario tel qu'il était à l'ouverture (JSON) : s'il a changé, on ne le quitte pas sans le dire.
+let scSnap = null;
+let scTimer = 0;
+let scAsked = 0;
+
+function scDirty() {
+	return scSnap !== null && JSON.stringify(scForm()) !== scSnap;
+}
+
+async function leaveSc() {
+	return !scDirty() || !!await ask({ title: "Quitter sans enregistrer ?", ok: "Abandonner les changements", danger: true,
+		text: "Les changements de « " + ($("sNom").value || "ce scénario") + " » seront perdus." });
+}
+
+/** Quelque chose a changé dans la fiche : ce que chaque volet contient, puis ce qui l'empêche d'être jouée. */
+function scChanged() {
+	if (!data || scSnap === null) return;
+	const f = scForm();
+	const usual = { conseil: true, dureeConseil: 0, defense: 20, horloge: 1.5, nuitMaisons: true, nuitImmobile: true, nuitSombre: true,
+		nuitMuette: true, coiffe: "chapeau", effetsComplets: true };
+	const n = Object.keys(usual).filter(k => f.reglages[k] !== usual[k]).length + (f.regles.discussionMinutes ? 1 : 0);
+	const rules = n + Object.values(f.regles).filter(v => v === true).length + (f.regles.accusationsMax ? 1 : 0) + f.regles.figures.length;
+	$("nRegles").textContent = rules ? plural(rules, "changement", "changements") : "";
+	$("nTirage").textContent = [f.regles.imposes.length ? f.regles.imposes.map(roleName).join(", ") : "", Object.keys(f.regles.repartition).length ? "répartition propre" : "",
+		f.regles.ordrePremiere.length || f.regles.ordreAutres.length ? "ordre modifié" : ""].filter(x => x).join(", ");
+	clearTimeout(scTimer);
+	scTimer = setTimeout(checkSc, 350);
+}
+
+/** Demande au serveur ce qui manque au scénario ouvert et à combien il se joue. Rien n'est enregistré. */
+async function checkSc() {
+	const asked = ++scAsked;
+	const f = scForm();
+	const dirty = scDirty();
+	if (!f.nom) { scState("Donnez-lui un nom."); return; }
+	try {
+		const r = JSON.parse(await api("scenario/verifier", f));
+		if (asked !== scAsked) return;
+		const j = r.joueurs || [];
+		scState(r.probleme, (j.length ? "De " + j[0] + " à " + j[j.length - 1] + " joueurs. " : "")
+			+ (dirty ? "Pas encore enregistré." : editingSc ? "Enregistré." : ""));
+	} catch (e) { if (asked === scAsked) msg("scMsg", e.message); }
+}
+
+function scState(problem, fine) {
+	$("saveSc").disabled = !!problem;
+	msg("scMsg", problem || fine || "", !problem);
+	if (problem) $("scMsg").className = "msg todo";
+}
+
+$("scEditor").addEventListener("input", scChanged);
+$("scEditor").addEventListener("change", scChanged);
 
 function scForm() {
 	return {
@@ -1557,16 +1786,33 @@ function scForm() {
 	};
 }
 
-$("sNom").oninput = () => { if (!editingSc) $("sId").value = slug($("sNom").value); };
-$("newSc").onclick = () => editSc(null);
-$("fromCendres").onclick = () => renderRolePicker(data.integres.filter(r => !BRUMES_ONLY.includes(r.id) && !TABLE_ONLY.includes(r.id)).map(r => r.id));
-$("fromBrumes").onclick = () => renderRolePicker(data.integres
-	.filter(r => !["commere", "aubergiste", "alchimiste"].includes(r.id) && !TABLE_ONLY.includes(r.id)).map(r => r.id));
-$("fromTable").onclick = () => renderRolePicker(data.integres.filter(r => !BRUMES_ONLY.includes(r.id)).map(r => r.id));
+$("sNom").oninput = () => { if (!editingSc) $("sId").value = freeId($("sNom").value, data.scenarios); };
+$("newSc").onclick = () => { editSc(null); $("sNom").focus(); };
+$("scBack").onclick = async () => { if (await leaveSc()) closeSc(); };
+$("trySc").onclick = () => $("playSc").showModal();
+
+/** Revient à la liste des scénarios. */
+function closeSc() {
+	editingSc = null;
+	scSnap = null;
+	showSheet("sc", false);
+	renderScenarios(false);
+	renderLocks();
+	announceEditing();
+}
+
+$("copySc").onclick = async () => {
+	const s = data.scenarios.find(x => x.id === editingSc);
+	if (s && await leaveSc()) editSc(s, true);
+};
+$("sBase").onchange = () => {
+	if ($("sBase").value) renderRolePicker(baseRoles($("sBase").value));
+	$("sBase").value = "";
+};
 $("clearRoles").onclick = () => renderRolePicker([]);
 $("grpBy").onclick = () => {
 	pickerBy = pickerBy === "camp" ? "groupe" : "camp";
-	$("grpBy").textContent = "Ranger par : " + (pickerBy === "camp" ? "camp" : "groupe");
+	$("grpBy").textContent = "Ranger les rôles par " + (pickerBy === "camp" ? "groupe" : "camp");
 	renderRolePicker(currentPicked());
 };
 $("grpAdd").onclick = () => {
@@ -1577,43 +1823,50 @@ $("grpRemove").onclick = () => {
 	const n = $("sGroupe").value;
 	if (n) setChecked(groups()[n], false);
 };
-$("grpSave").onclick = () => {
+$("grpSave").onclick = async () => {
 	const picked = currentPicked();
 	if (!picked.length) {
-		msg("scMsg", "Cochez d'abord les rôles à ranger dans le groupe.", false);
+		toast("Choisissez d'abord les rôles à ranger dans le groupe.", false);
 		return;
 	}
-	const n = (prompt("Nom du groupe (les " + picked.length + " rôles cochés y seront rangés) :", $("sGroupe").value || "") || "").trim();
+	const v = await ask({ title: "Ranger dans un groupe", ok: "Ranger", text: "Les " + picked.length + " rôles choisis formeront ce groupe. Un groupe du même nom est remplacé.",
+		fields: [{ id: "nom", label: "Nom du groupe", value: $("sGroupe").value || "", maxLength: 40, required: true, wide: true }] });
+	const n = v ? v.nom.trim() : "";
 	if (!n) return;
 	const g = { ...groups() };
 	g[n] = picked;
 	saveGroups(g, "Groupe « " + n + " » enregistré.").then(() => { $("sGroupe").value = n; });
 };
-$("grpDelete").onclick = () => {
+$("grpDelete").onclick = async () => {
 	const n = $("sGroupe").value;
-	if (!n || !confirm("Supprimer le groupe « " + n + " » ? Les rôles, eux, restent.")) return;
+	if (!n || !await ask({ title: "Supprimer le groupe « " + n + " » ?", text: "Les rôles, eux, restent.", ok: "Supprimer", danger: true })) return;
 	const g = { ...groups() };
 	delete g[n];
 	saveGroups(g, "Groupe « " + n + " » supprimé.");
 };
-$("saveSc").onclick = async () => {
+/** Enregistre le scénario ouvert ; vrai si c'est fait. */
+async function saveSc() {
 	const f = scForm();
+	const fresh = !editingSc;
 	try {
-		await api("scenario", f);
+		await api("scenario", { ...f, nouveau: fresh });
 		editingSc = f.id;
 		await load();
 		const s = data.scenarios.find(x => x.id === f.id);
 		if (s) editSc(s);
-		msg("scMsg", "Scénario enregistré.", true);
-	} catch (e) { msg("scMsg", e.message); }
-};
+		toast("Scénario « " + f.nom + " » " + (fresh ? "créé." : "enregistré."), true);
+		return true;
+	} catch (e) { msg("scMsg", e.message); return false; }
+}
+$("saveSc").onclick = saveSc;
 $("delSc").onclick = async () => {
-	if (!editingSc || !confirm("Supprimer ce scénario ?")) return;
+	if (!editingSc || !await ask({ title: "Supprimer « " + $("sNom").value + " » ?", text: "Le scénario disparaît du serveur. Ses rôles restent.",
+		ok: "Supprimer", danger: true })) return;
 	try {
-		msg("scMsg", await api("scenario/supprimer", editingSc), true);
-		editingSc = null;
+		const said = await api("scenario/supprimer", editingSc);
+		closeSc();
 		await load();
-		editSc(null);
+		toast(said, true);
 	} catch (e) { msg("scMsg", e.message); }
 };
 $("simulate").onclick = async () => {
@@ -1623,7 +1876,9 @@ $("simulate").onclick = async () => {
 	try {
 		const r = JSON.parse(await api("simuler", { roles: currentPicked(),
 			joueurs: intField("tJoueurs", "Joueurs", data.joueursMin, data.joueursMax), parties: 200, scenario: scForm() }));
+		$("playSc").close();
 		$("simOut").classList.remove("hidden");
+		$("simOut").scrollIntoView({ block: "center" });
 		$("simRoles").innerHTML = "";
 		if (r.probleme) {
 			$("simG").style.width = "0"; $("simE").style.width = "0";
@@ -1642,29 +1897,31 @@ $("simulate").onclick = async () => {
 			$("simE").style.width = (done ? 100 * r.mal / done : 0) + "%";
 			$("simText").textContent = "Le bien gagne " + r.pourcentBien + " % des parties (" + r.bien + " / " + r.parties + "), le mal "
 				+ (100 - r.pourcentBien) + " %. Durée moyenne : " + r.jours + (r.jours > 1 ? " jours" : " jour") + " (de " + r.joursMin + " à " + r.joursMax + ")."
-				+ (r.bloquees ? " ⚠ " + r.bloquees + (r.bloquees > 1 ? " parties sans fin." : " partie sans fin.") : "")
-				+ " Repère : entre 40 et 60 %, le script est équilibré.";
+				+ (r.bloquees ? " Attention : " + r.bloquees + (r.bloquees > 1 ? " parties sans fin." : " partie sans fin.") : "")
+				+ " Entre 40 et 60 %, le scénario est équilibré.";
 		}
-	} catch (e) { msg("scMsg", e.message); }
+	} catch (e) { toast(e.message, false); }
 	b.disabled = false;
 	b.textContent = "Simuler 200 parties";
 };
 async function play(trial) {
-	if (!editingSc) { msg("scMsg", "Enregistrez d'abord le scénario."); return; }
+	$("playSc").close();
+	// Ce qu'on essaie est ce qu'on voit : une fiche changée est d'abord enregistrée.
+	if ((!editingSc || scDirty()) && !await saveSc()) return;
 	try {
 		const joueurs = trial ? intField("tJoueurs", "Joueurs", data.joueursMin, data.joueursMax) : 0;
 		// Un scénario lié à une autre carte que celle en place la charge à sa place : on le dit avant de le faire.
 		const sc = data.scenarios.find(x => x.id === editingSc);
 		if (sc && sc.carte && sc.carte !== data.carteEnPlace) {
 			const lib = data.cartes.find(x => x.id === sc.carte);
-			if (!confirm("Ce scénario envoie la carte « " + (lib ? lib.nom : sc.carte) + " » à la partie : son monde est remis à neuf, "
+			if (!await ask({ title: "Changer la carte de la partie ?", ok: "Continuer", text: "Ce scénario envoie la carte « " + (lib ? lib.nom : sc.carte) + " » à la partie : son monde est remis à neuf, "
 				+ "il ne restera rien de la carte actuelle"
 				+ (data.carteActuelle && data.carteActuelle.modifiee ? " (retouchée à la main, elle sera d'abord sauvegardée dans la bibliothèque)" : "")
-				+ ". Les joueurs présents attendent au hub pendant la pose. Continuer ?")) return;
+				+ ". Les joueurs présents attendent au hub pendant la pose." })) return;
 		}
-		msg("scMsg", await api("jouer", { scenario: editingSc, essai: trial, joueurs }), true);
+		toast(await api("jouer", { scenario: editingSc, essai: trial, joueurs }), true);
 		load();
-	} catch (e) { msg("scMsg", e.message); }
+	} catch (e) { toast(e.message, false); }
 }
 $("useSc").onclick = () => play(false);
 $("trial").onclick = () => play(true);
@@ -1734,21 +1991,9 @@ $("import").onclick = async () => {
 const thumbs = new Map();
 const thumbQueue = [];
 let thumbBusy = 0;
-const SVG = "http://www.w3.org/2000/svg";
-
-function icon(name, cls) {
-	const s = document.createElementNS(SVG, "svg");
-	if (cls) s.setAttribute("class", cls);
-	const u = document.createElementNS(SVG, "use");
-	u.setAttribute("href", "#" + name);
-	s.appendChild(u);
-	return s;
-}
-
 /** Le cadre d'une vignette ; l'image y apparaît dès qu'elle est arrivée. */
 function thumbBox(kind, id, sig, alt) {
 	const box = el("div", "thumb " + kind);
-	box.appendChild(icon("i-wait", "wait"));
 	const img = el("img");
 	img.alt = alt || "";
 	img.decoding = "async";
@@ -1793,9 +2038,7 @@ function pumpThumbs() {
 }
 
 function empty(title, text) {
-	const d = el("div", "empty", [el("strong", "", title), document.createTextNode(text)]);
-	d.style.gridColumn = "1 / -1";
-	return d;
+	return el("div", "empty", [el("strong", "", title), document.createTextNode(text)]);
 }
 
 // ---------------------------------------------------------------- Partie visée, activité, onglets
@@ -1808,9 +2051,11 @@ function renderAim() {
 	const key = JSON.stringify([aim, (data.parties || []).map(p => [p.id, p.nom, p.statutNom])]);
 	if (key === aimShown || document.activeElement === sel) return;
 	aimShown = key;
+	// Avec une seule partie, il n'y a rien à viser.
+	sel.classList.toggle("hidden", (data.parties || []).length < 2);
 	sel.innerHTML = "";
 	sel.add(new Option(aim && !aim.choisie ? "Celle où je suis : " + aim.nom : "Celle où je suis", ""));
-	for (const p of data.parties || []) sel.add(new Option(p.nom + " · " + p.statutNom.toLowerCase(), p.id));
+	for (const p of data.parties || []) sel.add(new Option(p.nom + ", " + p.statutNom.toLowerCase(), p.id));
 	sel.value = aim && aim.choisie ? aim.id : "";
 	sel.disabled = !(data.parties || []).length;
 }
@@ -1827,10 +2072,8 @@ async function aimAt(id) {
 
 function renderActivity() {
 	const people = data.presents || [];
-	$("presentN").textContent = people.length || 1;
-	const pres = $("presence");
-	pres.innerHTML = "";
-	for (const n of people) pres.appendChild(el("span", "person", [el("i", "", n.slice(0, 1).toUpperCase()), document.createTextNode(n + (n === data.moi ? " (vous)" : ""))]));
+	$("activityBtn").textContent = people.length > 1 ? plural(people.length, "personne ici", "personnes ici") : "Activité";
+	$("presence").textContent = people.map(n => n + (n === data.moi ? " (vous)" : "")).join(", ");
 	const j = $("journal");
 	j.innerHTML = "";
 	for (const line of data.journal || []) j.appendChild(el("li", "", line));
@@ -1838,47 +2081,35 @@ function renderActivity() {
 }
 $("activityBtn").onclick = () => $("activity").showModal();
 
-let currentTab = "cartes";
-let currentSub = "roles";
+let currentTab = "roles";
 
 function go(tab) {
 	currentTab = tab;
 	if (tab !== "cartes") wantedTarget = "";
-	for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.tab === tab);
+	for (const b of document.querySelectorAll(".tabs button")) {
+		b.classList.toggle("on", b.dataset.tab === tab);
+		b.setAttribute("aria-selected", b.dataset.tab === tab);
+	}
 	for (const s of document.querySelectorAll("main > section")) s.classList.toggle("hidden", s.id !== "tab-" + tab);
 	try { localStorage.setItem("valcombe-atelier-onglet", tab); } catch (e) { /* stockage indisponible : sans mémoire */ }
 	if (data) announceEditing();
 }
 
-function goSub(sub) {
-	currentSub = sub;
-	for (const b of document.querySelectorAll(".subtabs button")) b.classList.toggle("on", b.dataset.sub === sub);
-	for (const id of ["roles", "scenarios", "partage"]) $("sub-" + id).classList.toggle("hidden", id !== sub);
-	try { localStorage.setItem("valcombe-atelier-sous-onglet", sub); } catch (e) { /* stockage indisponible : sans mémoire */ }
-	if (data) announceEditing();
-}
-
 for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => go(b.dataset.tab);
-for (const b of document.querySelectorAll(".subtabs button")) b.onclick = () => goSub(b.dataset.sub);
 
 /** Ce que l'opérateur a ouvert dans l'éditeur, pour le signaler aux autres. */
 function announceEditing() {
-	const rs = currentTab === "rs";
-	api("edition", rs && currentSub === "roles" && editingRole ? "role:" + editingRole
-		: rs && currentSub === "scenarios" && editingSc ? "scenario:" + editingSc : "").catch(() => {});
+	api("edition", currentTab === "roles" && editingRole ? "role:" + editingRole
+		: currentTab === "scenarios" && editingSc ? "scenario:" + editingSc : "").catch(() => {});
 }
 
-/** Sous « Tester et jouer » : où vont la partie d'essai et le scénario choisi. */
+/** Dans « Essayer ou jouer » : où vont la partie d'essai et le scénario choisi. */
 function renderAimNote() {
 	const aim = data.partie;
-	const g = aim && (data.parties || []).find(p => p.id === aim.id);
-	$("scAim").textContent = !aim ? "Aucune partie sur ce serveur."
-		: "Partie visée : « " + aim.nom + " »" + (g ? " (" + g.statutNom.toLowerCase() + ")" : "")
-			+ ". La partie d'essai et le scénario choisi s'y appliquent ; changez-la en haut de la page.";
+	$("scAim").textContent = aim ? "Pour « " + aim.nom + " »." : "Aucune partie sur ce serveur.";
 }
 
 // ---------------------------------------------------------------- Cartes
-let mapFilter = "toutes";
 let mapsShown = "";
 /** La partie proposée d'abord dans la fiche d'une carte (« Envoyer une carte » depuis une partie). */
 let wantedTarget = "";
@@ -1904,22 +2135,19 @@ function mapIssues(m) {
 
 function renderMaps() {
 	const q = norm($("mapSearch").value.trim());
-	const list = data.cartes.filter(m => (!q || norm(m.nom + " " + m.id).includes(q))
-		&& (mapFilter === "toutes" || mapFilter === "atelier" && m.atelier || mapFilter === "generees" && m.genere
-			|| mapFilter === "main" && !m.genere));
-	const key = JSON.stringify([list, (data.parties || []).map(p => [p.nom, p.carteId]), q, mapFilter]);
+	const list = data.cartes.filter(m => !q || norm(m.nom + " " + m.id).includes(q));
+	const key = JSON.stringify([list, (data.parties || []).map(p => [p.nom, p.carteId]), q]);
 	if (key === mapsShown) return;
 	mapsShown = key;
-	$("mapCount").textContent = list.length === data.cartes.length ? plural(data.cartes.length, "carte", "cartes")
-		: list.length + " sur " + data.cartes.length;
+	$("mapSearch").classList.toggle("hidden", data.cartes.length < 7);
 	const grid = $("mapGrid");
 	grid.innerHTML = "";
 	if (!data.cartes.length) {
-		grid.appendChild(empty("Aucune carte dans la bibliothèque", "« Nouvelle carte » ouvre un atelier dans le jeu : une carte vierge, ou un village généré à retoucher."));
+		grid.appendChild(empty("Aucune carte dans la bibliothèque", "« Nouvelle carte » en ouvre une dans le jeu, vierge ou avec un village déjà bâti."));
 		return;
 	}
 	if (!list.length) {
-		grid.appendChild(empty("Aucune carte ne correspond", "Changez la recherche ou le filtre."));
+		grid.appendChild(empty("Aucune carte ne correspond", "Changez la recherche."));
 		return;
 	}
 	for (const m of list) grid.appendChild(mapTile(m));
@@ -1929,34 +2157,19 @@ function mapTile(m) {
 	const t = el("button", "tile");
 	t.type = "button";
 	const th = thumbBox("carte", m.id, mapSig(m), "Vue de dessus de « " + m.nom + " »");
-	const over = el("div", "over");
-	if (m.atelier) over.appendChild(tag(m.atelierPret ? "En atelier" : "Atelier en préparation", "gold"));
-	for (const p of partiesWithMap(m.id)) over.appendChild(tag("En place : " + p.nom, "blue"));
-	th.appendChild(over);
 	const issues = mapIssues(m);
-	t.append(th, el("div", "body", [
-		el("div", "name", m.nom),
-		el("div", "meta", plural(m.sieges, "trône", "trônes") + " · " + plural(m.maisons, "maison", "maisons")),
-		el("div", "tags", [tag(m.genere ? "Village " + themeName(m.theme) : "Faite à la main"),
-			issues ? tag(plural(issues, "point à revoir", "points à revoir"), "warn") : tag("Prête à jouer", "ok")]),
-	]));
+	const notes = [issues ? tag(plural(issues, "point à revoir", "points à revoir"), "warn") : null,
+		m.atelier ? tag(m.atelierPret ? "En atelier" : "Atelier en préparation", "gold") : null, ...partiesWithMap(m.id).map(p => tag("En place : " + p.nom, "blue"))];
+	t.append(th, el("div", "name", m.nom), el("div", "meta", plural(m.sieges, "trône", "trônes") + ", " + plural(m.maisons, "maison", "maisons")), el("div", "tags", notes));
 	t.onclick = () => openDetail("carte", m.id);
 	return t;
 }
 
 $("mapSearch").oninput = renderMaps;
-for (const b of document.querySelectorAll("#mapFilters button")) {
-	b.onclick = () => {
-		mapFilter = b.dataset.f;
-		for (const x of document.querySelectorAll("#mapFilters button")) x.classList.toggle("on", x === b);
-		renderMaps();
-	};
-}
 
 // ---------------------------------------------------------------- Structures
 const SHELVES = [["maisons", "Maisons et salles"], ["place", "Pour la place"], ["decor", "Décor"], ["perso", "Vos structures"]];
 const MARKS = { maison: "Pose une maison", salle: "Pose la salle de convocation" };
-let stFilter = "toutes";
 let stShown = "";
 
 function stSig(s) {
@@ -1976,54 +2189,38 @@ function shelfName(c) {
 function renderStructures() {
 	const q = norm($("stSearch").value.trim());
 	const match = s => !q || norm(s.nom + " " + s.id).includes(q);
-	const key = JSON.stringify([data.structures, q, stFilter]);
+	const key = JSON.stringify([data.structures, q]);
 	if (key === stShown) return;
 	stShown = key;
 	const box = $("stShelves");
 	box.innerHTML = "";
 	let shown = 0;
 	for (const [shelf, title] of SHELVES) {
-		if (stFilter !== "toutes" && stFilter !== shelf) continue;
 		const items = data.structures.filter(s => s.categorie === shelf && match(s));
 		if (!items.length && (q || shelf !== "perso")) continue;
 		shown += items.length;
 		const grid = el("div", "grid");
 		if (!items.length) {
 			grid.appendChild(empty("Aucune structure à vous pour l'instant",
-				"Dans l'atelier des structures, « Nouvelle structure » au pupitre d'accueil ouvre une parcelle vide. On peut aussi importer un fichier .schem, .litematic ou .nbt."));
+				"Bâtissez-en une à l'atelier, dans le jeu, ou importez un fichier."));
 		}
 		for (const s of items) grid.appendChild(stTile(s));
-		box.appendChild(el("div", "shelf", [el("div", "shelf-head", [el("h3", "", title), el("span", "faint", items.length ? plural(items.length, "structure", "structures") : "")]), grid]));
+		box.appendChild(el("div", "shelf", [el("h3", "", title), grid]));
 	}
-	$("stCount").textContent = plural(data.structures.length, "structure", "structures");
-	if (!shown && q) box.appendChild(empty("Aucune structure ne correspond", "Changez la recherche ou le rayon."));
+	if (!shown && q) box.appendChild(empty("Aucune structure ne correspond", "Changez la recherche."));
 }
 
 function stTile(s) {
 	const t = el("button", "tile");
 	t.type = "button";
 	const th = thumbBox("structure", s.id, stSig(s), "« " + s.nom + " » en perspective");
-	const over = el("div", "over");
-	if (s.modifiee) over.appendChild(tag("Modifiée", "gold"));
-	if (s.conflit) over.appendChild(tag("Changée ailleurs", "warn"));
-	th.appendChild(over);
-	t.append(th, el("div", "body", [
-		el("div", "name", s.nom),
-		el("div", "meta", dims(s.taille) + " · " + plural(s.blocs, "bloc", "blocs")),
-		el("div", "tags", [s.repere ? tag(MARKS[s.repere] || s.repere, "wine") : null, tag(s.fournie ? "Fournie" : "À vous")]),
-	]));
+	t.append(th, el("div", "name", s.nom), el("div", "meta", dims(s.taille)), el("div", "tags",
+		[s.modifiee ? tag("Modifiée", "gold") : null, s.conflit ? tag("Changée ailleurs", "warn") : null]));
 	t.onclick = () => openDetail("structure", s.id);
 	return t;
 }
 
 $("stSearch").oninput = renderStructures;
-for (const b of document.querySelectorAll("#stFilters button")) {
-	b.onclick = () => {
-		stFilter = b.dataset.f;
-		for (const x of document.querySelectorAll("#stFilters button")) x.classList.toggle("on", x === b);
-		renderStructures();
-	};
-}
 
 $("stGo").onclick = () => act("structure/atelier", "", "En route vers l'atelier des structures…");
 $("stImportBtn").onclick = async () => {
@@ -2052,40 +2249,42 @@ function renderGames() {
 }
 
 function gameCard(p) {
-	const card = el("article", "game" + (p.visee ? " aimed" : ""));
 	const lib = data.cartes.find(m => m.id === p.carteId);
-	card.appendChild(thumbBox("carte", lib ? lib.id : "", lib ? mapSig(lib) : "", lib ? "Vue de dessus de « " + lib.nom + " »" : ""));
-	card.appendChild(el("div", "head", [
-		el("div", "", [el("div", "name", p.nom), p.sorte !== p.nom ? el("div", "hint", p.sorte) : null]),
-		el("span", "status " + p.statut, [el("span", "dot"), document.createTextNode(p.statutNom)]),
-	]));
-	const dl = el("dl");
-	const fact = (k, v) => dl.append(el("dt", "", k), el("dd", "", v));
+	const side = el("div", "", [el("span", "name", p.nom), el("span", "status " + p.statut, p.statutNom)]);
+	const facts = el("dl", "facts");
+	const fact = (k, v) => facts.append(el("dt", "", k), el("dd", "", v));
 	fact("Carte", p.carte);
-	fact("Scénario", p.scenario ? "« " + p.scenario + " »" : "Aucun : script et réglages libres");
-	fact("En ce moment", p.etat + " · " + plural(p.presents, "joueur", "joueurs") + " dans son monde");
-	fact("Conteur", p.conteur || "Personne pour l'instant");
-	card.appendChild(dl);
-	if (p.envoi) card.appendChild(el("div", "why", "Reçoit " + p.envoi + " : une barre suit la pose dans le jeu."));
-	const actions = el("div", "actions");
-	actions.appendChild(p.visee ? tag("Visée par la page", "gold") : button("Viser cette partie", () => aimAt(p.id), "",
-		"Les scénarios choisis et les parties d'essai de la page iront à cette partie."));
-	const blocked = (b) => { b.disabled = !!p.bloque; if (p.bloque) b.title = p.bloque; return b; };
-	actions.appendChild(blocked(button("Envoyer une carte", () => {
-		wantedTarget = p.id;
-		go("cartes");
-		toast("Choisissez une carte : sa fiche propose de l'envoyer à « " + p.nom + " ».", true);
-	}, "main")));
-	actions.appendChild(blocked(button("Village généré", () => sendVillage(p))));
-	actions.appendChild(blocked(button("Construction importée", () => sendImport(p))));
-	actions.appendChild(blocked(button("Vider le monde", () => clearWorld(p), "danger")));
+	if (p.scenario) fact("Scénario", p.scenario);
+	fact("Dans son monde", plural(p.presents, "joueur", "joueurs"));
+	if (p.conteur) fact("Conteur", p.conteur);
+	side.appendChild(facts);
+	if (p.envoi || p.bloque) side.appendChild(el("div", "why", p.envoi ? "Reçoit " + p.envoi + " : une barre suit la pose dans le jeu." : p.bloque));
+	const blocked = b => { b.disabled = !!p.bloque; return b; };
+	const actions = el("div", "bar", [blocked(button("Changer sa carte", () => changeMap(p)))]);
 	if (p.enJeu) {
 		actions.appendChild(p.suspendue ? button("Reprendre", () => act("partie/reprendre", p.id, "Reprise…"))
 			: button("Mettre en suspens", () => suspend(p)));
 	}
-	card.appendChild(actions);
-	if (p.bloque && !p.envoi) card.appendChild(el("div", "why", p.bloque)).style.margin = "-6px 14px 14px";
-	return card;
+	if (data.parties.length > 1) actions.appendChild(p.visee ? tag("Visée par la page") : button("Viser cette partie", () => aimAt(p.id), "link",
+		"Les scénarios choisis et les parties d'essai de la page iront à cette partie."));
+	side.appendChild(actions);
+	return el("article", "game", [thumbBox("carte", lib ? lib.id : "", lib ? mapSig(lib) : "", lib ? "Vue de dessus de « " + lib.nom + " »" : ""), side]);
+}
+
+/** D'où vient la nouvelle carte d'une partie. */
+async function changeMap(p) {
+	const v = await ask({ title: "Changer la carte de « " + p.nom + " »", ok: "Continuer",
+		fields: [{ id: "d", label: "Mettre à la place", type: "select", wide: true, options: [["bibliotheque", "Une de vos cartes"], ["village", "Un village généré"],
+			["fichier", "Une construction importée"], ["vide", "Rien : un monde vide"]] }] });
+	if (!v) return;
+	if (v.d === "village") sendVillage(p);
+	else if (v.d === "fichier") sendImport(p);
+	else if (v.d === "vide") clearWorld(p);
+	else {
+		wantedTarget = p.id;
+		go("cartes");
+		toast("Choisissez une carte pour « " + p.nom + " ».", true);
+	}
 }
 
 const REPLACE = " Son monde est remis à neuf, plat et vide : il ne restera rien de sa carte actuelle (retouchée à la main, elle est d'abord sauvegardée dans la bibliothèque). Les joueurs présents attendent au hub pendant la pose.";
@@ -2123,7 +2322,7 @@ async function suspend(p) {
 
 $("newGame").onclick = async () => {
 	const v = await ask({ title: "Créer une partie d'essai", ok: "Créer",
-		text: "Une partie à part, dans son propre monde, pour essayer une carte ou un scénario sans gêner la partie principale. La page la vise aussitôt.",
+		text: "Dans son propre monde, sans gêner la partie principale.",
 		fields: [{ id: "nom", label: "Nom", maxLength: 40, placeholder: "Essai du soir", wide: true, required: true }] });
 	if (!v) return;
 	if (await act("partie/creer", { nom: v.nom.trim() }, "Création du monde…")) aimShown = "";
@@ -2187,20 +2386,22 @@ function mapDetail(m, body) {
 	const side = 2 * m.rayon + 1;
 	const inPlace = partiesWithMap(m.id).map(p => p.nom).join(", ");
 	const checks = el("ul", "checks");
-	for (const c of m.controle || []) checks.appendChild(el("li", c.ok ? "" : "no", c.texte));
+	// Seulement ce qui manque pour y jouer.
+	const missing = (m.controle || []).filter(c => !c.ok);
+	for (const c of missing) checks.appendChild(el("li", "no", c.texte));
+	if (!missing.length) checks.appendChild(el("li", "tag ok", "Prête à jouer"));
 	body.appendChild(el("div", "detail-top", [
 		thumbBox("carte", m.id, mapSig(m), "Vue de dessus de « " + m.nom + " »"),
 		el("div", "", [facts([["Trônes", num(m.sieges)], ["Maisons", num(m.maisons)],
 			["Sorte", m.genere ? "Village généré, thème " + themeName(m.theme) : "Faite à la main"], ["Zone", side + " × " + side + " blocs"],
-			["En place dans", inPlace], ["Identifiant", m.id], ["Fichier", num(Math.max(1, Math.round(m.octets / 1024))) + " Ko"]]),
-			el("h3", "", "Pour y jouer"), checks]),
+			["En place dans", inPlace]]), checks]),
 	]));
 
 	// Envoyer à une partie : chacune a son état, une partie en cours ailleurs ne bloque pas l'envoi.
 	const parties = data.parties || [];
 	const sel = el("select");
 	sel.setAttribute("aria-label", "Partie qui recevra la carte");
-	for (const p of parties) sel.add(new Option(p.nom + " · " + p.statutNom.toLowerCase() + (p.visee ? " (visée)" : ""), p.id));
+	for (const p of parties) sel.add(new Option(p.nom + ", " + p.statutNom.toLowerCase() + (p.visee ? " (visée)" : ""), p.id));
 	if (parties.some(p => p.id === detailTarget)) sel.value = detailTarget;
 	sel.onchange = () => { detailTarget = sel.value; sel.blur(); renderDetail(); };
 	const target = parties.find(p => p.id === sel.value);
@@ -2208,22 +2409,19 @@ function mapDetail(m, body) {
 		? "Elle y est déjà en place : l'envoyer de nouveau la repose à neuf." : target.bloque;
 	const send = button("Envoyer à la partie", () => sendMap(m, target), "main");
 	send.disabled = !target || !!target.bloque;
-	body.appendChild(action("Envoyer à une partie", "Le monde de la partie est remis à neuf, plat et vide, puis la carte y est posée. "
-		+ "Les joueurs présents attendent au hub pendant la pose.", [sel, send], why));
+	body.appendChild(action("Envoyer à une partie", null, [sel, send], why));
 
 	// L'atelier de la carte, dans le jeu.
 	if (m.atelier) {
-		const goBtn = button("Y aller dans le jeu", () => act("carte/atelier/aller", m.id, "En route…"), "gold");
+		const goBtn = button("Y aller dans le jeu", () => act("carte/atelier/aller", m.id, "En route…"));
 		goBtn.disabled = !data.enJeu;
 		body.appendChild(action("Son atelier est ouvert" + (m.atelierNom ? " : « " + m.atelierNom + " »" : ""),
-			(m.atelierPret ? "On y retrouve le travail en cours." : "La carte y est en cours de pose : une barre suit l'avancement dans le jeu.")
-				+ " Elle s'y enregistre toute seule ; « Enregistrer », les versions et « Fermer l'atelier » sont à l'écran de l'atelier (Menu J).",
+			m.atelierPret ? null : "La carte y est en cours de pose : une barre suit l'avancement dans le jeu.",
 			[goBtn], data.enJeu ? null : "Connectez-vous au jeu pour y aller."));
 	} else {
-		body.appendChild(action("Retoucher dans un atelier", "La carte est posée dans un monde à elle : on la retouche en jeu avec WorldEdit et les outils de "
-			+ "repères (trônes, maisons, centre, salle de convocation). Elle s'y enregistre toute seule, avec des versions pour revenir en arrière.",
-			[button("Ouvrir dans un atelier", () => act("carte/atelier", { id: m.id }, "Ouverture de l'atelier…"), "gold")],
-			data.enJeu ? null : "Vous n'êtes pas dans le jeu : l'atelier s'ouvre quand même, vous irez y travailler plus tard (Menu J › Mondes)."));
+		body.appendChild(action("Retoucher dans un atelier", "Dans le jeu, dans un monde à elle. Elle s'y enregistre toute seule.",
+			[button("Ouvrir dans un atelier", () => act("carte/atelier", { id: m.id }, "Ouverture de l'atelier…"))],
+			data.enJeu ? null : "Vous n'êtes pas dans le jeu : vous la retrouverez dans Menu J, Mondes."));
 	}
 
 	body.appendChild(action("Bibliothèque", null, [
@@ -2263,14 +2461,11 @@ function stDetail(s, body) {
 		thumbBox("structure", s.id, stSig(s), "« " + s.nom + " » en perspective"),
 		el("div", "", [facts([["Mesures", dims(s.taille)], ["Blocs", num(s.blocs)], ["Rayon", shelfName(s.categorie)],
 			["Repère", s.repere ? MARKS[s.repere] : "Aucun"], ["Origine", origin],
-			["Parcelle", s.parcelle ? "Dans l'atelier des structures" + (s.conflit ? ", changée ailleurs pendant qu'on la modifiait" : "")
-				: data.atelierStructures ? "Pas encore : elle sera posée à la prochaine visite" : "L'atelier des structures n'est pas encore ouvert"],
-			["Identifiant", s.id]])]),
+			["Parcelle", s.conflit ? "Changée ailleurs pendant qu'on la modifiait" : null]])]),
 	]));
-	const see = button("Voir dans l'atelier", () => act("structure/atelier", s.id, "En route vers sa parcelle…"), "gold");
+	const see = button("Voir dans l'atelier", () => act("structure/atelier", s.id, "En route vers sa parcelle…"));
 	see.disabled = !data.enJeu;
-	body.appendChild(action("La modifier", "Vous êtes conduit devant sa parcelle, dans l'atelier des structures : modifiez-la sur place avec WorldEdit, "
-		+ "puis « Enregistrer » à son pupitre." + (s.fournie ? " Modifiée, une structure fournie remplace l'originale partout (villages générés compris)." : ""),
+	body.appendChild(action("La modifier", "Dans le jeu, sur sa parcelle." + (s.fournie ? " Une structure fournie, une fois modifiée, remplace l'originale partout." : ""),
 		[see], data.enJeu ? null : "Connectez-vous au jeu pour y aller."));
 	const gestures = [button("Dupliquer", () => duplicateSt(s))];
 	if (!s.fournie) {
@@ -2279,7 +2474,7 @@ function stDetail(s, body) {
 		gestures.push(button("Supprimer", () => deleteSt(s), "danger"));
 	}
 	if (s.modifiee) gestures.push(button("Revenir à l'originale", () => revertSt(s), "danger"));
-	body.appendChild(action("Catalogue", s.fournie ? "Une copie rejoint « Vos structures » : on la modifie sans toucher à la fournie." : null, gestures));
+	body.appendChild(action("Catalogue", null, gestures));
 }
 
 async function duplicateSt(s) {
@@ -2317,7 +2512,6 @@ $("newMap").onclick = () => openDetail("nouvelle", "");
 
 function newMapForm(body) {
 	$("detailTitle").textContent = "Nouvelle carte";
-	body.appendChild(el("p", "hint", "La carte s'ouvre dans son atelier, un monde à elle dans le jeu, et rejoint la bibliothèque. On y bâtit avec WorldEdit et on y pose les repères."));
 	const pick = (k, title, text) => {
 		const b = button("", () => { newKind = k; detailShown = ""; renderDetail(); }, newKind === k ? "on" : "");
 		b.append(el("b", "", title), el("span", "", text));
@@ -2357,22 +2551,22 @@ function newMapForm(body) {
 			: await act("carte/atelier/village", { nom, places: seats.value === "" ? null : parseInt(seats.value, 10), taille: parseInt(size.value, 10),
 				theme: theme.value, maisons: houses.checked }, "Construction du village…");
 		if (done) $("detail").close();
-	}, "gold");
+	}, "main");
 	body.appendChild(el("div", "bar", [open]));
 }
 
 // ---------------------------------------------------------------- Démarrage
 try {
 	const t = localStorage.getItem("valcombe-atelier-onglet");
-	if (t && $("tab-" + t)) go(t);
-	const s = localStorage.getItem("valcombe-atelier-sous-onglet");
-	if (s && $("sub-" + s)) goSub(s);
-} catch (e) { /* stockage indisponible : on part du premier onglet */ }
+	go(t && $("tab-" + t) ? t : "roles");
+} catch (e) { go("roles"); }
 
 if (!token) {
 	$("state").textContent = "Lien incomplet : ouvrez le lien donné par /vc atelier dans le jeu.";
 } else {
-	load().then(() => { editRole(null); editSc(null); renderLocks(); });
+	load().then(() => { if (data) renderLocks(); });
+	// Fermer la page avec une fiche changée : le navigateur demande avant.
+	window.addEventListener("beforeunload", e => { if (roleDirty() || data && scDirty()) e.preventDefault(); });
 	setInterval(refresh, 5000);
 }
 </script>

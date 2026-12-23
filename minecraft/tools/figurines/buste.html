@@ -1,0 +1,9 @@
+<body><canvas></canvas><script type="module">
+import * as THREE from './three-lib.js';
+const cv=document.querySelector('canvas'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setClearColor(0,0);
+const s=new THREE.Scene(),cache={};
+async function mesh(id){if(cache[id])return cache[id];const m=await(await fetch(id+'.json')).json();const t=await new THREE.TextureLoader().loadAsync(m.t);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.p.map(x=>x/100),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(m.u.map(x=>x/1e4),2));g.setIndex(m.i);
+return cache[id]=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t}))}
+// cadre : centre (x,y) et hauteur visible h, en unités de la statuette ; rot : quart de tour léger
+window.go=async(id,o)=>{const w=o.w,hh=o.hh;r.setSize(w,hh,false);const f=await mesh(id);f.rotation.y=(o.rot||0);s.add(f);const c=new THREE.PerspectiveCamera(16,w/hh,1,600);const d=o.h/2/Math.tan(8*Math.PI/180);c.position.set(o.x,o.y+d*(o.pitch??.06),-d);c.lookAt(o.x,o.y,0);r.render(s,c);const u=cv.toDataURL();s.remove(f);return u};window.ok=1</script>

@@ -38,7 +38,7 @@ public final class NightTable {
 	private static final double AHEAD = 1.9;
 	private static final double TABLE_SCALE = 1.1;
 	/** Hauteur du plateau de la table, en blocs. */
-	private static final double TOP = 13.2 / 16 * TABLE_SCALE;
+	private static final double TOP = 13.0 / 16 * TABLE_SCALE;
 
 	private static ClientLevel level;
 	private static Vec3 table;
