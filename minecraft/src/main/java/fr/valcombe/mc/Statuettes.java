@@ -11,7 +11,7 @@ import java.util.Locale;
  * chaque rôle du script a sa statuette et son nom, et leur modèle pour la révélation de fin de partie. Un rôle créé dans
  * l'Atelier prend la statuette du rôle auquel il ressemble. Avec les effets réduits, tous les rôles gardent leur jeton.
  * <p>
- * Le client choisit lui-même entre le modèle détaillé et les modèles allégés, selon la distance. Chaque entité a une
+ * Ce sont les personnages en cubes de tools/figurines/cubes.py, assez légers pour un seul modèle. Chaque entité a une
  * taille ({@code width}, {@code height}) : le jeu ne dessine pas celles qui sont hors du champ de vision.
  */
 public final class Statuettes {

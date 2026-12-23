@@ -1,5 +1,6 @@
-"""Jetons du jeu : un médaillon doré et émaillé comme le socle des statuettes, et le buste sculpté de chaque rôle.
+"""Jetons du jeu : un médaillon doré et émaillé en gros pixels, et le buste de la statuette de chaque rôle.
 
+    python3 -B cubes.py <maillages>          fabrique les statuettes
     node photos.js <maillages> <photos>      photographie les statuettes (cadres.json)
     python3 -B medaillons.py <photos>        écrit les jetons, les bustes, les statuettes de la page et les logos
 
@@ -46,6 +47,15 @@ def eclairer(h, couleur, brillance, dur):
     return couleur * (0.28 + 0.95 * diff) + brillance * spec
 
 
+def pixels(a, cases=32, voile=False):
+    """Le même dessin en gros pixels, comme un objet du jeu : bord franc, peu de tons."""
+    c = N // cases
+    p = np.dstack([a[..., :3] * a[..., 3:], a[..., 3]]).reshape(cases, c, cases, c, 4).mean((1, 3))
+    rgb = np.round(p[..., :3] / np.maximum(p[..., 3:], 1e-4) * 26) / 26
+    franc = np.where(p[..., 3:] > .28, np.where(p[..., 3:] > .77, .97 if voile else 1, .58 if voile else 1), 0)
+    return np.dstack([rgb, franc]).astype(np.float32).repeat(c, 0).repeat(c, 1)
+
+
 def medaillon(camp):
     x, y, r = _grille()
     rng = np.random.default_rng(4)
@@ -78,7 +88,7 @@ def medaillon(camp):
     clous = np.exp(-((clou - .023) / .005) ** 2)
     img *= 1 - .5 * clous[..., None]
     alpha = np.clip((.994 - r) * N / 2 + .5, 0, 1)
-    return np.dstack([img.clip(0, 1), alpha])
+    return pixels(np.dstack([img.clip(0, 1), alpha]))
 
 
 def au_choix(epais):
@@ -87,7 +97,7 @@ def au_choix(epais):
     a = 1 - epais
     h = bosse(r, a, .995, epais * .35)
     img = eclairer(h, np.broadcast_to(np.array([250, 208, 112], np.float32) / 255, (N, N, 3)), np.array([1., .95, .7]) * .8, 14)
-    return np.dstack([img.clip(0, 1), np.clip((.995 - r) * N / 2, 0, 1) * np.clip((r - a) * N / 2, 0, 1)])
+    return pixels(np.dstack([img.clip(0, 1), np.clip((.995 - r) * N / 2, 0, 1) * np.clip((r - a) * N / 2, 0, 1)]))
 
 
 def deuil():
@@ -101,7 +111,7 @@ def deuil():
     teinte = (np.array([.085, .07, .08]) * (1 + .7 * pli[..., None]) + np.array([.42, .36, .34]) * ourlet[..., None] * .55)
     A = np.maximum(voile, tissu * .97)
     rgb = np.array([.10, .10, .13]) * (1 - tissu[..., None]) + teinte * tissu[..., None]
-    return np.dstack([rgb.clip(0, 1), A])
+    return pixels(np.dstack([rgb.clip(0, 1), np.where(tissu > .5, .97, voile)]), voile=True)
 
 
 def buste(photo):

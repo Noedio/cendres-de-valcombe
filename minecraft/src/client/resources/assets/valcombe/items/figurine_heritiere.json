@@ -1,33 +1,6 @@
 {
  "model": {
-  "type": "minecraft:range_dispatch",
-  "property": "valcombe:distance",
-  "entries": [
-   {
-    "threshold": 0,
-    "model": {
-     "type": "minecraft:model",
-     "model": "valcombe:item/figurine_heritiere"
-    }
-   },
-   {
-    "threshold": 5.5,
-    "model": {
-     "type": "minecraft:model",
-     "model": "valcombe:item/figurine_heritiere_loin"
-    }
-   },
-   {
-    "threshold": 14,
-    "model": {
-     "type": "minecraft:model",
-     "model": "valcombe:item/figurine_heritiere_petit"
-    }
-   }
-  ],
-  "fallback": {
-   "type": "minecraft:model",
-   "model": "valcombe:item/figurine_heritiere_petit"
-  }
+  "type": "minecraft:model",
+  "model": "valcombe:item/figurine_heritiere"
  }
 }

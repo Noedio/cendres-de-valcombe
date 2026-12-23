@@ -932,7 +932,7 @@ function renderRoles() {
 	const list = $("roleList");
 	list.innerHTML = "";
 	if (!q) {
-		const fresh = figButton("voyageur", "Nouveau rôle", "", newRole, "new");
+		const fresh = figButton("voyageur", "Nouveau rôle", "\u00a0", newRole, "new");
 		fresh.id = "newRole";
 		list.appendChild(fresh);
 	}

@@ -131,20 +131,47 @@ def box(frm, to, tex, faces=("north", "south", "east", "west", "up", "down"), uv
     return {"from": frm, "to": to, "faces": {f: face(tex, uv or (0, 0, 16, 16)) for f in faces}}
 
 
-def token_model(front, back):
-    """Disque plat : face avant, dos à la tour, tranche bronze."""
+def token_edge():
+    """La tranche du disque : un petit pan par marche de son bord en gros pixels (32 cases)."""
+    plein = medaillons.medaillon("good")[16::32, 16::32, 3] > 0.5
+    el = []
+    for axe in (0, 1):  # pans du dessus et du dessous, puis des côtés
+        m = plein if axe == 0 else plein.T
+        bords = []
+        for k in range(32):
+            c = [i for i in range(32) if m[i, k]]
+            bords.append((c[0], c[-1] + 1))
+        for bout in (0, 1):
+            k = 0
+            while k < 32:
+                n = k
+                while n < 32 and bords[n][bout] == bords[k][bout]:
+                    n += 1
+                p, a, b = bords[k][bout] / 2, k / 2, n / 2
+                if axe == 0:  # la première ligne de l'image est en haut
+                    el.append({"from": [a, 16 - p, 7.5], "to": [b, 16 - p, 8.5],
+                               "faces": {("up", "down")[bout]: face("#edge", (a, 0, b, 1.5))}})
+                else:
+                    el.append({"from": [p, 16 - b, 7.5], "to": [p, 16 - a, 8.5],
+                               "faces": {("west", "east")[bout]: face("#edge", (0, a, 1.5, b))}})
+                k = n
+    return el
+
+
+def token_disc():
+    """Disque plat, commun à tous les jetons : face avant, dos à la tour, tranche bronze."""
     return {
-        "textures": {"front": front, "back": back, "edge": "valcombe:item/scene/tranche", "particle": back},
+        "textures": {"edge": "valcombe:item/scene/tranche"},
         "elements": [{
             "from": [0, 0, 7.5], "to": [16, 16, 8.5],
-            "faces": {
-                # Une entité d'affichage tournée vers le joueur lui montre sa face nord.
-                "north": face("#front"), "south": face("#back"),
-                "east": face("#edge", (0, 0, 1.5, 16)), "west": face("#edge", (0, 0, 1.5, 16)),
-                "up": face("#edge", (0, 0, 16, 1.5)), "down": face("#edge", (0, 0, 16, 1.5)),
-            },
-        }],
+            # Une entité d'affichage tournée vers le joueur lui montre sa face nord.
+            "faces": {"north": face("#front"), "south": face("#back")},
+        }] + token_edge(),
     }
+
+
+def token_model(front, back):
+    return {"parent": "valcombe:item/jeton_disque", "textures": {"front": front, "back": back, "particle": back}}
 
 
 def throne_model():
@@ -498,6 +525,7 @@ def main():
     save(ghost(), TEX / "fantome.png")
     save(edge(), TEX / "tranche.png")
     back = "valcombe:item/scene/dos"
+    (ASSETS / "models/item/jeton_disque.json").write_text(json.dumps(token_disc(), indent=1), encoding="utf-8")
     write_item("jeton_vivant", token_model(back, back))
     write_item("jeton_mort", token_model("valcombe:item/scene/mort", back))
     write_item("jeton_fantome", token_model("valcombe:item/scene/fantome", back))

@@ -11,7 +11,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/** Les statuettes : chaque rôle intégré a ses trois modèles, et le présentoir tient sur son mur quel que soit le script. */
+/** Les statuettes : chaque rôle intégré a son modèle, et le présentoir tient sur son mur quel que soit le script. */
 class StatuettesTest {
 	private static final Path ASSETS = Path.of("src/client/resources/assets/valcombe");
 	private static final Statuettes.Wall WALL = new Statuettes.Wall(0.5, 66, -11, 17, 2.8);
@@ -21,9 +21,8 @@ class StatuettesTest {
 		for (Role r : Role.values()) {
 			String m = Statuettes.model(r);
 			assertTrue(Files.exists(ASSETS.resolve("items/" + m + ".json")), "objet manquant : " + m);
-			for (String level : List.of("", "_loin", "_petit")) {
-				assertTrue(Files.exists(ASSETS.resolve("models/item/" + m + level + ".json")), "modèle manquant : " + m + level);
-			}
+			assertTrue(Files.exists(ASSETS.resolve("models/item/" + m + ".json")), "modèle manquant : " + m);
+			assertTrue(Files.exists(ASSETS.resolve("textures/item/figurine/" + r.icon + ".png")), "texture manquante : " + r.icon);
 		}
 	}
 

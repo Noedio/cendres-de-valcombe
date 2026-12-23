@@ -1,5 +1,5 @@
 """Logo du jeu (la Goule devant l'horloge du beffroi) et de l'Atelier (une statuette à moitié peinte). Appelé par medaillons.py."""
-from PIL import ImageDraw, ImageFont
+from PIL import ImageDraw
 import math
 from pathlib import Path
 
@@ -7,9 +7,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-from medaillons import N, OR, _grille, bosse, eclairer, image, sur
-
-POLICE = Path(__file__).resolve().parents[2] / "src/client/resources/assets/valcombe/font/hd/cinzel.ttf"
+from medaillons import N, OR, _grille, bosse, eclairer, image, pixels, sur
 
 
 def cadran(bande, chiffres, champ, encre):
@@ -26,12 +24,10 @@ def cadran(bande, chiffres, champ, encre):
     b = b * (1 - .35 * np.exp(-((r - .925) / .035) ** 2) - .25 * np.exp(-((r - ri) / .03) ** 2))[..., None]
     if chiffres:
         c = Image.new("L", (N, N)); d = ImageDraw.Draw(c); rm = (ri + .925) / 2 * N / 2
-        for i, t in enumerate(["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"]):
-            f = ImageFont.truetype(POLICE, 92)
-            f.set_variation_by_axes([800])
-            t_ = Image.new("L", (300, 300)); ImageDraw.Draw(t_).text((150, 150), t, 255, f, anchor="mm")
-            t_ = t_.rotate(-30 * i, Image.BICUBIC); a = math.radians(30 * i - 90)
-            c.paste(255, (int(N / 2 + rm * math.cos(a)) - 150, int(N / 2 + rm * math.sin(a)) - 150), t_)
+        for i in range(12):                   # des traits francs : des chiffres romains seraient illisibles en gros pixels
+            a = math.radians(30 * i); long, large = (62, 26) if i % 3 == 0 else (38, 17)
+            u, v = np.array([math.sin(a), -math.cos(a)]), np.array([math.cos(a), math.sin(a)]); o = N / 2 + rm * u
+            d.polygon([tuple(o + s * long * u + t * large * v) for s, t in ((-1, -1), (-1, 1), (1, 1), (1, -1))], 255)
         m = np.asarray(c).astype(np.float32)[..., None] / 255
         b = b * (1 - m) + np.array(encre, np.float32) / 255 * m
     img = np.where(((r >= ri) & (r <= .93))[..., None], b, img)
@@ -39,7 +35,7 @@ def cadran(bande, chiffres, champ, encre):
     for a in (ri + .012, .925, ri - .035):
         img *= 1 - .6 * np.exp(-((r - a) / .007) ** 2)[..., None]
     img *= 1 - (.45 * np.clip((r - .5) / (ri - .53), 0, 1) ** 2 * (r < ri - .035))[..., None]
-    return np.dstack([img.clip(0, 1), np.clip((.994 - r) * N / 2 + .5, 0, 1)])
+    return pixels(np.dstack([img.clip(0, 1), np.clip((.994 - r) * N / 2 + .5, 0, 1)]), 64)
 
 
 def braise(x, y, r):
@@ -93,19 +89,17 @@ def main(photos, out):
     image(jeu, 256).save(out.parents[1] / "assets/valcombe/icon.png", optimize=True)
     image(jeu, 512).save(src / "logo.png", optimize=True)
     # Toutes petites tailles : la tête seule, le cadran n'y serait qu'une bouillie.
-    tete = lire(src / "logo_tete.png"); _, y, _ = _grille()
-    tete[..., 3] *= np.clip((.72 - y) * 60, 0, 1)
+    tete = lire(src / "logo_tete.png")
     tete = figure(tete, 9)
     tailles = [image(jeu, 256), image(jeu, 128), image(jeu, 64)] + [image(tete, t) for t in (32, 16)]
     tailles.insert(3, image(jeu, 64).resize((48, 48), Image.LANCZOS)); tailles.insert(5, image(tete, 128).resize((24, 24), Image.LANCZOS))
     tailles[0].save(src / "valcombe.ico", format="ICO", sizes=[i.size for i in tailles], append_images=tailles[1:])
     image(tete, 64).save(src / "tete.png", optimize=True)
-    peint, brut = lire(src / "logo_peint.png"), lire(photos / "argile/logo_brut.png")
-    for p in (peint, brut):    # sans les balles : la figure seule
-        morceaux, _ = nd.label(p[..., 3] > .02)
-        p[..., 3] *= morceaux == np.bincount(morceaux.ravel())[1:].argmax() + 1
+    peint = lire(src / "logo_peint.png")
+    brut = peint.copy()        # la même figure, encore en argile
+    brut[..., :3] = np.array([.76, .66, .54]) * (.42 + .72 * peint[..., :3] @ np.array([.3, .59, .11], np.float32))[..., None]
     x, y, r = _grille()
-    m = np.clip((x + y * .10 + .012 * np.sin(y * 23) + .006 * np.sin(y * 61) - .0) * 160 + .5, 0, 1)[..., None]
+    m = (np.floor(x * 24) + np.round(1.3 * np.sin(np.floor(y * 24) * 1.9)) >= 3)[..., None].astype(np.float32)   # la peinture s'arrête en escalier
     mi = peint * m + brut * (1 - m)
     atelier = sur(pose(cadran((92, 58, 36), False, papier, (0, 0, 0))), figure(mi, -.05))
     image(atelier, 256).save(out / "logo.png", optimize=True)

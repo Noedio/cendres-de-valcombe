@@ -27,7 +27,7 @@ import com.mojang.blaze3d.platform.Transparency;
 import com.mojang.serialization.MapCodec;
 
 /**
- * Les statuettes des rôles : des modèles faits de triangles libres (« fabric:type » : « valcombe:maillage »), dont la
+ * Les statuettes des rôles et les objets de la partie : des modèles faits de triangles libres (« fabric:type » : « valcombe:maillage »), dont la
  * lumière est déjà peinte dans la texture, et la distance au joueur (« valcombe:distance »), qui choisit entre le
  * modèle détaillé et le modèle allégé.
  */
