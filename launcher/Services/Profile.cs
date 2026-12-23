@@ -5,8 +5,8 @@ namespace Valcombe.Launcher.Services;
 /// <summary>
 /// Les réglages du joueur (touches, graphismes, son, micro du vocal, liste de serveurs) sont
 /// gardés en double dans %APPDATA%\Valcombe\profil. Ainsi ils survivent à une réinstallation,
-/// à un launcher déplacé ou téléchargé dans un autre dossier, et au passage d'un moteur de jeu
-/// à l'autre (moteur intégré ou Prism) : à chaque synchronisation, la copie la plus récente gagne.
+/// et à un launcher déplacé ou téléchargé dans un autre dossier : à chaque synchronisation, la
+/// copie la plus récente gagne.
 /// </summary>
 public static class Profile
 {
@@ -16,7 +16,7 @@ public static class Profile
     /// <summary>Autre emplacement du profil (essais).</summary>
     public static string? DirOverride { get; set; }
 
-    /// <summary>Autres dossiers de jeu (essais) ; null = moteur intégré et Prism.</summary>
+    /// <summary>Autres dossiers de jeu (essais) ; null = le jeu, et l'ancienne instance Prism.</summary>
     public static string[]? GameDirsOverride { get; set; }
 
     /// <summary>Fichiers suivis, relatifs au dossier du jeu.</summary>
@@ -26,8 +26,8 @@ public static class Profile
     /// <summary>Dossiers suivis en entier (réglages du vocal : micro, volumes…).</summary>
     private static readonly string[] Folders = { Path.Combine("config", "voicechat") };
 
-    /// <summary>Dossiers de jeu connus : le moteur intégré et l'instance Prism.</summary>
-    public static IEnumerable<string> GameDirs => GameDirsOverride ?? new[] { Engine.GameDir, Paths.GameDir }.Distinct();
+    /// <summary>Dossiers de jeu connus : celui du launcher et l'ancienne instance Prism.</summary>
+    public static IEnumerable<string> GameDirs => GameDirsOverride ?? new[] { Engine.GameDir, Paths.OldGameDir };
 
     /// <summary>
     /// Met à jour chaque copie avec la plus récente, entre le profil et les dossiers de jeu.

@@ -44,6 +44,12 @@ public sealed class LauncherConfig
     public bool Shortcuts { get; set; } = true;
     /// <summary>Le raccourci du Bureau a déjà été créé une fois (on ne le recrée pas s'il a été supprimé).</summary>
     public bool DesktopShortcutDone { get; set; }
+    /// <summary>Aucun réglage enregistré sur ce PC : c'est le premier lancement.</summary>
+    [JsonIgnore] public bool IsNew { get; private init; }
+    /// <summary>Pseudo du compte connecté, pour l'afficher sans rien demander à personne.</summary>
+    public string AccountName { get; set; } = "";
+    /// <summary>Qualité choisie : « petite », « equilibre » ou « haute » ; vide, des réglages faits à la main.</summary>
+    public string Quality { get; set; } = "";
     /// <summary>Textures haute définition (pack 64x) pour tout le jeu.</summary>
     public bool HdTextures { get; set; } = true;
     /// <summary>Ombres, lumières et eau réalistes (shaders) : demande une carte graphique récente.</summary>
@@ -87,7 +93,7 @@ public sealed class LauncherConfig
     {
         if (!File.Exists(Paths.ConfigFile))
         {
-            return Read(BackupFile) ?? new LauncherConfig();
+            return Read(BackupFile) ?? new LauncherConfig { IsNew = true };
         }
         var cfg = Read(Paths.ConfigFile);
         if (cfg != null)

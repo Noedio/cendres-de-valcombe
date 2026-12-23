@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -112,6 +113,45 @@ public static class Releases
                 : "La signature de la dernière version publiée est fausse : rien n'est installé. Le dépôt GitHub a "
                     + "peut-être été modifié par quelqu'un d'autre que l'auteur ; prévenez l'hôte.");
         }
+        Keep(repo, manifestBytes, signature!);
+        return Build(repo, manifestBytes, apiTag, apiNotes);
+    }
+
+    private static string KeptFile => Path.Combine(Engine.Root, "derniere-version.json");
+
+    /// <summary>Le dernier manifeste reçu et sa signature, pour jouer quand GitHub ne répond pas.</summary>
+    private sealed record Kept(string Repository, byte[] Manifest, string Signature);
+
+    private static void Keep(string repo, byte[] manifest, string signature)
+    {
+        try
+        {
+            Directory.CreateDirectory(Engine.Root);
+            File.WriteAllText(KeptFile, JsonSerializer.Serialize(new Kept(repo, manifest, signature)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // sans copie, il faudra GitHub pour jouer : comme avant
+        }
+    }
+
+    /// <summary>La dernière version reçue de ce dépôt, sa signature vérifiée de nouveau ; null s'il n'y en a pas.</summary>
+    public static Release? LastKnown(string repository)
+    {
+        try
+        {
+            var kept = File.Exists(KeptFile) ? JsonSerializer.Deserialize<Kept>(File.ReadAllText(KeptFile)) : null;
+            return kept != null && kept.Repository == repository.Trim() && UpdateSignature.IsValid(kept.Manifest, kept.Signature)
+                ? Build(kept.Repository, kept.Manifest, null, null) : null;
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private static Release Build(string repo, byte[] manifestBytes, string? apiTag, string? apiNotes)
+    {
         var manifest = JsonSerializer.Deserialize<PackManifest>(manifestBytes)
             ?? throw new InvalidOperationException("Manifeste illisible.");
         string tag = !string.IsNullOrWhiteSpace(manifest.Tag) ? manifest.Tag : apiTag ?? "v" + manifest.Version;

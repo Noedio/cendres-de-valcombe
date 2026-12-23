@@ -38,11 +38,11 @@ Chaque joueur a besoin d'un compte Minecraft Java officiel (achat du jeu ou Game
    - menu → « Préférences… » → « Mode daltonien » : un triangle (mal) ou un rond (bien) s'ajoute aux couleurs des jetons, une flèche aux mains levées ;
    - une fois mort, vous portez une coiffe (chapeau de deuil ou crâne, au choix du Conteur), avec un cierge tant qu'il vous reste votre vote de fantôme.
 
-Le **launcher Valcombe** a aussi une page « Guide » (règles et touches), des préréglages de performance (petite machine, équilibré, haute qualité), un conseil de mémoire selon votre ordinateur, un voyant d'état du serveur avec la **prochaine soirée** annoncée par l'hôte, une page **« Mon carnet »** (parties, victoires, camps, rôles joués, titre ; elle se remplit à chaque passage au salon) et l'affichage de la vitesse et du temps restant des téléchargements (un téléchargement coupé reprend où il s'était arrêté). Vos touches et réglages (graphismes, son, micro du vocal, serveurs) sont gardés en double dans `%APPDATA%\Valcombe\profil` : ils survivent à une réinstallation ou à un launcher déplacé dans un autre dossier, et ce que vous réglez en jeu n'est plus écrasé au lancement suivant.
+Le **launcher Valcombe** a aussi une page « Comment jouer » (règles et touches), trois qualités de jeu au choix (petite machine, équilibré, haute qualité), un conseil de mémoire selon votre ordinateur, un voyant d'état du serveur avec la **prochaine soirée** annoncée par l'hôte, une page **« Mon carnet »** (parties, victoires, camps, rôles joués, titre ; elle se remplit à chaque passage au salon) et l'affichage de la vitesse et du temps restant des téléchargements (un téléchargement coupé reprend où il s'était arrêté). Vos touches et réglages (graphismes, son, micro du vocal, serveurs) sont gardés en double dans `%APPDATA%\Valcombe\profil` : ils survivent à une réinstallation ou à un launcher déplacé dans un autre dossier, et ce que vous réglez en jeu n'est plus écrasé au lancement suivant.
 
 ### Où ranger le launcher
 
-Le launcher est **portable** : un seul fichier, sans installation, qui range le jeu dans un dossier `ValcombeData` à côté de lui. Mettez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Les Cendres de Valcombe\`, puis lancez-le : à partir de la version 0.5.1, il se range lui-même dans le **menu Démarrer** et pose un raccourci sur le **Bureau** (case « Raccourcis » dans Personnalisation). S'il est déplacé, le raccourci du menu Démarrer suit au lancement suivant.
+Le launcher est **portable** : un seul fichier, sans installation, qui range le jeu dans un dossier `ValcombeData` à côté de lui. Mettez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Les Cendres de Valcombe\`, puis lancez-le : à partir de la version 0.5.1, il se range lui-même dans le **menu Démarrer** et pose un raccourci sur le **Bureau** (case « Raccourcis » dans Réglages › Le launcher). S'il est déplacé, le raccourci du menu Démarrer suit au lancement suivant.
 
 ### Au premier lancement du launcher : « Windows a protégé votre ordinateur »
 
@@ -57,13 +57,13 @@ https://github.com/Noedio/cendres-de-valcombe/releases/latest/download/ValcombeL
 
 ## Pour l'hôte (serveur)
 
-Le plus simple : **depuis le launcher**, page « Héberger une partie ».
+Le plus simple : **depuis le launcher**, page « Héberger ».
 
 1. Cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton à côté ouvre le contrat).
-2. Cliquez sur **Démarrer le serveur**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (environ 250 Mo), puis le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.
-3. Quand la pastille passe au vert, cliquez sur **Copier l'invitation** sous « Inviter vos amis » (même box, même Wi-Fi) et envoyez-la. Vos amis la copient, puis cliquent sur « J'ai une invitation » à l'accueil de leur launcher.
-4. Ajoutez le pseudo de chaque ami dans « Invités » : par défaut, le serveur leur est réservé.
-5. **Jouer sur mon serveur** lance le jeu et vous connecte chez vous. Avec votre pseudo, vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties et construire.
+2. Cliquez sur **Ouvrir ma soirée**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (environ 250 Mo), puis le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.
+3. Quand la pastille passe au vert, cliquez sur **Copier l'invitation** sous « Inviter vos amis » (même box, même Wi-Fi) et envoyez-la. Vos amis la copient et ouvrent leur launcher, qui la leur propose (sinon : « Coller une invitation »).
+4. Ajoutez le pseudo de chaque ami dans « Réglages de la soirée » : par défaut, le serveur leur est réservé.
+5. **Entrer dans ma soirée** lance le jeu et vous connecte chez vous. Avec votre pseudo, vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties et construire.
 
 Le launcher doit rester ouvert pendant la soirée : le fermer arrête le serveur (les mondes et les parties en cours sont enregistrés, elles reprennent au démarrage suivant). Tout est rangé dans `ValcombeData/serveur`, à côté du launcher. À chaque démarrage, le launcher met le serveur à la dernière version publiée.
 

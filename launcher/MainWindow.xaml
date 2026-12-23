@@ -17,83 +17,67 @@
     <Canvas x:Name="Embers" IsHitTestVisible="False" ClipToBounds="True"/>
 
     <Grid>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="232"/>
-        <ColumnDefinition Width="*"/>
-      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="62"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
 
-      <!-- Barre de gauche : blason et navigation -->
-      <Border Grid.Column="0" Background="#D90F0A0E" BorderBrush="#33E2BD63" BorderThickness="0,0,1,0">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,0,6" MouseLeftButtonDown="DragWindow" Background="Transparent">
-            <Image Source="Assets/logo.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-            <StackPanel Margin="12,2,0,0">
-              <TextBlock Text="Les Cendres" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}"/>
-              <TextBlock Text="de Valcombe" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxBody}" Foreground="{StaticResource ParchDark}"/>
-            </StackPanel>
+      <!-- Barre du haut : trois entrées, le compte et la fenêtre -->
+      <Border Background="#D90F0A0E" BorderBrush="#33E2BD63" BorderThickness="0,0,0,1">
+        <DockPanel Background="Transparent" MouseLeftButtonDown="DragWindow">
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="22,0,30,0" VerticalAlignment="Center">
+            <Image Source="Assets/tete.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="Valcombe" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}"
+                       Margin="12,0,0,0" VerticalAlignment="Center"/>
           </StackPanel>
-          <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{StaticResource Muted}" FontSize="{StaticResource TxSmall}" Margin="24,0,0,14"/>
-          <StackPanel>
-            <!-- Quatre entrées ; les pages d'une même entrée se partagent les onglets du haut (MainWindow.xaml.cs, Sections) -->
-            <RadioButton Style="{StaticResource Nav}" x:Name="NavHome" Margin="10,18,10,1" IsChecked="True" Checked="Navigate" Tag="Home">
-              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE768;"/><TextBlock Text="Jouer"/></StackPanel>
-            </RadioButton>
-            <RadioButton Style="{StaticResource Nav}" x:Name="NavMe" Checked="Navigate" Tag="Carnet">
-              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE734;"/><TextBlock Text="Mon carnet"/></StackPanel>
-            </RadioButton>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Style="{StaticResource Chrome}" Content="&#xE921;" Click="Minimize" ToolTip="Réduire"/>
+            <Button Style="{StaticResource Chrome}" x:Name="MaximizeButton" Content="&#xE922;" Click="ToggleMaximize" ToolTip="Agrandir"/>
+            <Button Style="{StaticResource Chrome}" Content="&#xE8BB;" Click="CloseWindow" ToolTip="Fermer"/>
+          </StackPanel>
+          <Button DockPanel.Dock="Right" x:Name="AccountChip" Style="{StaticResource Ghost}" Click="OpenAccount" Padding="14,6" Margin="0,0,14,0" VerticalAlignment="Center">
+            <TextBlock x:Name="AccountShort" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
+          </Button>
+          <!-- Les pages d'une même entrée se partagent les onglets du dessous (MainWindow.xaml.cs, Sections) -->
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Style="{StaticResource Nav}" x:Name="NavHome" IsChecked="True" Checked="Navigate" Tag="Home" Content="Jouer"/>
             <RadioButton Style="{StaticResource Nav}" x:Name="NavLead" Checked="Navigate" Tag="Host">
-              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE774;"/><TextBlock Text="Mener et créer"/>
-                <Ellipse x:Name="NavHostDot" Width="8" Height="8" Fill="{StaticResource Good}" Margin="8,1,0,0" Visibility="Collapsed"/></StackPanel>
+              <StackPanel Orientation="Horizontal"><TextBlock Text="Héberger"/>
+                <Ellipse x:Name="NavHostDot" Width="8" Height="8" Fill="{StaticResource Good}" Margin="8,2,0,0" Visibility="Collapsed"/></StackPanel>
             </RadioButton>
-            <RadioButton Style="{StaticResource Nav}" x:Name="NavSetup" Checked="Navigate" Tag="Settings">
-              <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource NavIcon}" Text="&#xE713;"/><TextBlock Text="Réglages"/></StackPanel>
-            </RadioButton>
+            <RadioButton Style="{StaticResource Nav}" x:Name="NavSetup" Checked="Navigate" Tag="Game" Content="Réglages"/>
           </StackPanel>
         </DockPanel>
       </Border>
 
       <!-- Zone principale -->
-      <Grid Grid.Column="1">
+      <Grid Grid.Row="1">
         <Grid.RowDefinitions>
-          <RowDefinition Height="38"/>
+          <RowDefinition Height="18"/>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Barre de titre maison -->
-        <DockPanel Grid.Row="0" Background="Transparent" MouseLeftButtonDown="DragWindow">
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <Button Content="&#xE921;" FontFamily="{StaticResource Icons}" FontSize="10" Width="46" Click="Minimize" Background="Transparent"
-                    Foreground="{StaticResource ParchDark}" BorderThickness="0" Cursor="Hand" ToolTip="Réduire"/>
-            <Button x:Name="MaximizeButton" Content="&#xE922;" FontFamily="{StaticResource Icons}" FontSize="10" Width="46" Click="ToggleMaximize" Background="Transparent"
-                    Foreground="{StaticResource ParchDark}" BorderThickness="0" Cursor="Hand" ToolTip="Agrandir"/>
-            <Button Content="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="10" Width="46" Click="CloseWindow" Background="Transparent"
-                    Foreground="{StaticResource ParchDark}" BorderThickness="0" Cursor="Hand" ToolTip="Fermer"/>
-          </StackPanel>
-          <TextBlock/>
-        </DockPanel>
-
         <!-- Les pages de l'entrée choisie -->
-        <StackPanel Grid.Row="1" Margin="34,0,34,14">
-          <StackPanel x:Name="TabsMe" Orientation="Horizontal" Visibility="Collapsed">
-            <RadioButton Tag="Carnet" Content="Mon carnet" Checked="Navigate"/>
-            <RadioButton Tag="Guide" Content="Guide du joueur" Checked="Navigate"/>
+        <StackPanel Grid.Row="1" Margin="40,0,40,14">
+          <StackPanel x:Name="TabsHome" Orientation="Horizontal">
+            <RadioButton Style="{StaticResource Tab}" Tag="Home" Content="Accueil" IsChecked="True" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Guide" Content="Comment jouer" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Carnet" Content="Mon carnet" Checked="Navigate"/>
           </StackPanel>
           <StackPanel x:Name="TabsLead" Orientation="Horizontal" Visibility="Collapsed">
-            <RadioButton Tag="Host" Content="Héberger une partie" Checked="Navigate"/>
-            <RadioButton Tag="Server" Content="Serveur" Checked="Navigate"/>
-            <RadioButton Tag="Atelier" Content="L'Atelier" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Host" Content="Ma soirée" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Atelier" Content="L'Atelier" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Server" Content="Serveurs" Checked="Navigate"/>
           </StackPanel>
           <StackPanel x:Name="TabsSetup" Orientation="Horizontal" Visibility="Collapsed">
-            <RadioButton Tag="Settings" Content="Launcher" Checked="Navigate"/>
-            <RadioButton Tag="Game" Content="Options du jeu" Checked="Navigate"/>
-            <RadioButton Tag="Look" Content="Apparence" Checked="Navigate"/>
-            <RadioButton Tag="Account" Content="Compte" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Game" Content="Le jeu" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Settings" Content="Le launcher" Checked="Navigate"/>
           </StackPanel>
         </StackPanel>
 
-        <Grid Grid.Row="2" x:Name="Pages" Margin="34,2,34,14">
+        <Grid Grid.Row="2" x:Name="Pages" Margin="40,2,40,14">
 
           <!-- Accueil -->
           <Grid x:Name="PageHome">
@@ -101,25 +85,75 @@
               <RowDefinition Height="Auto"/>
               <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <!-- La prochaine soirée : quand, qui vient, et chez qui -->
-            <StackPanel Margin="0,6,0,18">
-              <TextBlock x:Name="EveningKicker" Text="UN JEU DE DÉDUCTION À CONTEUR, DANS MINECRAFT" FontSize="{StaticResource TxSmall}" FontWeight="SemiBold" Foreground="{StaticResource Gold}"/>
+            <!-- La prochaine soirée : quand, et ce que l'hôte en dit -->
+            <StackPanel Margin="0,16,0,26">
+              <TextBlock x:Name="EveningKicker" Text="Prochaine soirée" FontSize="{StaticResource TxLead}" Foreground="{StaticResource Gold}" Visibility="Collapsed"/>
               <TextBlock x:Name="EveningTitle" Text="Un bourg maudit. Un Démon parmi vous." FontFamily="{StaticResource Title}" FontSize="{StaticResource TxDisplay}"
-                         Foreground="{StaticResource Ink}" Margin="0,6,0,0" LineHeight="42" TextWrapping="Wrap"/>
+                         Foreground="{StaticResource Ink}" Margin="0,4,0,0" LineHeight="42" TextWrapping="Wrap"/>
               <TextBlock x:Name="EveningDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="23" Foreground="{StaticResource Parch}" Margin="0,8,0,0"
-                         MaxWidth="600" HorizontalAlignment="Left"
-                         Text="Le jour, on débat, on accuse et on vote à l'horloge. La nuit, chacun se terre chez soi, et les pouvoirs s'éveillent."/>
+                         MaxWidth="600" HorizontalAlignment="Left" Visibility="Collapsed"/>
             </StackPanel>
-            <Grid Grid.Row="1">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="300"/>
-              </Grid.ColumnDefinitions>
-              <Border Style="{StaticResource CardBox}" Margin="0">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Nouvelles"/>
-                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+              <StackPanel MaxWidth="720" HorizontalAlignment="Left" MinWidth="620">
+              <!-- Tant qu'il manque quelque chose pour jouer : quoi, et le bouton qui le règle -->
+              <Border x:Name="StepsCard" Style="{StaticResource CardBox}" Margin="0" VerticalAlignment="Top" Visibility="Collapsed">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource H2}" Text="Avant votre première soirée" Margin="0,0,0,16"/>
+                  <Grid x:Name="Step1" Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="46"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="Step1Ring" Width="30" Height="30" CornerRadius="15" BorderBrush="{StaticResource Gold}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top">
+                      <TextBlock x:Name="Step1Mark" Text="1" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="Votre compte Minecraft" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                      <TextBlock x:Name="Step1Text" Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Celui avec lequel vous avez acheté le jeu. Une seule fois."/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid x:Name="Step2" Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="46"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="Step2Ring" Width="30" Height="30" CornerRadius="15" BorderBrush="{StaticResource Gold}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top">
+                      <TextBlock x:Name="Step2Mark" Text="2" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="Où l'on joue" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                      <TextBlock x:Name="Step2Text" Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Votre hôte vous a envoyé un message d'invitation : copiez-le."/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid x:Name="Step3" Margin="0,0,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="46"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="Step3Ring" Width="30" Height="30" CornerRadius="15" BorderBrush="{StaticResource Gold}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top">
+                      <TextBlock x:Name="Step3Mark" Text="3" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="Le jeu" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                      <TextBlock x:Name="Step3Text" Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Il s'installe tout seul, sans toucher à votre Minecraft habituel."/>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <Border x:Name="WhereCard" Style="{StaticResource CardBox}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Coller une invitation" Click="OpenInvite" VerticalAlignment="Top" Margin="16,0,0,0"/>
+                    <ComboBox x:Name="ServerPicker" DockPanel.Dock="Top" SelectionChanged="ServerPicked" Margin="0,0,0,10" Width="300" HorizontalAlignment="Left"/>
+                    <Ellipse x:Name="ServerDot" DockPanel.Dock="Left" Width="10" Height="10" Fill="#8A8080" Margin="0,8,12,0" VerticalAlignment="Top"/>
+                    <TextBlock x:Name="ServerText" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="24" Foreground="{StaticResource Ink}" Margin="0"/>
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+              <Expander x:Name="NewsCard" Header="Quoi de neuf">
                     <ItemsControl x:Name="NewsList">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -135,67 +169,51 @@
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                  </ScrollViewer>
-                </DockPanel>
-              </Border>
-              <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                  <Border Style="{StaticResource CardBox}" Padding="20,14" Margin="0">
-                    <StackPanel>
-                      <TextBlock Style="{StaticResource H2}" Text="Où l'on joue"/>
-                      <ComboBox x:Name="ServerPicker" SelectionChanged="ServerPicked"/>
-                      <DockPanel Margin="0,10,0,0">
-                        <Ellipse x:Name="ServerDot" DockPanel.Dock="Left" Width="9" Height="9" Fill="#8A8080" Margin="0,5,8,0"
-                                 VerticalAlignment="Top" ToolTip="État du serveur"/>
-                        <TextBlock x:Name="ServerText" Style="{StaticResource Hint}" Margin="0"/>
-                      </DockPanel>
-                      <Button Style="{StaticResource Ghost}" Content="J'ai une invitation" Click="PasteInvitation" Margin="0,12,0,0" Padding="8,8"
-                              ToolTip="Copiez le message reçu, puis cliquez ici : le serveur de votre ami s'ajoute tout seul."/>
-                      <TextBlock x:Name="AccountShort" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
-                    </StackPanel>
-                  </Border>
-                </StackPanel>
-              </ScrollViewer>
-            </Grid>
+              </Expander>
+              </StackPanel>
+            </ScrollViewer>
           </Grid>
 
           <!-- Héberger une partie -->
           <ScrollViewer x:Name="PageHost" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Héberger une partie"/>
-              <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Margin="0,0,0,14" MaxWidth="700" HorizontalAlignment="Left"
-                         Text="Le launcher installe et démarre le serveur de Valcombe sur ce PC : rien d'autre à télécharger. Laissez le launcher ouvert pendant la soirée ; le serveur s'arrête quand vous le fermez."/>
-              <Border Style="{StaticResource CardBox}">
+              <Border Style="{StaticResource CardBox}" Padding="26,22">
                 <StackPanel>
                   <DockPanel>
-                    <Ellipse x:Name="HostDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8A8080" Margin="0,6,12,0" VerticalAlignment="Top"/>
+                    <Ellipse x:Name="HostDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8A8080" Margin="0,10,14,0" VerticalAlignment="Top"/>
                     <StackPanel>
-                      <TextBlock x:Name="HostStateText" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" Text="Serveur arrêté"/>
-                      <TextBlock x:Name="HostDetail" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+                      <TextBlock x:Name="HostStateText" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxHead}" Foreground="{StaticResource Ink}" Text="Recevez vos amis sur ce PC"/>
+                      <TextBlock x:Name="HostDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="20" Margin="0,4,0,0"/>
                     </StackPanel>
                   </DockPanel>
-                  <WrapPanel Margin="0,14,0,0">
-                    <Button x:Name="HostStartButton" Style="{StaticResource Wax}" Content="Démarrer le serveur" Click="HostToggle" Margin="0,0,10,8"/>
-                    <Button x:Name="HostPlayButton" Style="{StaticResource Ghost}" Content="Jouer sur mon serveur" Click="HostPlay" Margin="0,0,10,8"
+                  <StackPanel x:Name="HostEulaPanel" Margin="26,14,0,0">
+                    <CheckBox x:Name="HostEulaBox" Margin="0" Checked="HostSettingsChanged" Unchecked="HostSettingsChanged">
+                      <TextBlock>J'ai lu et j'accepte le contrat de licence de Minecraft (EULA), comme tout hôte d'un serveur.</TextBlock>
+                    </CheckBox>
+                    <Button Style="{StaticResource Ghost}" Content="Lire le contrat" Click="OpenEula" HorizontalAlignment="Left" Margin="48,8,0,0" Padding="12,5"/>
+                  </StackPanel>
+                  <WrapPanel Margin="26,18,0,0">
+                    <Button x:Name="HostPlayButton" Style="{StaticResource Wax}" Content="Entrer dans ma soirée" Click="HostPlay" Margin="0,0,10,0" Padding="24,11" FontSize="{StaticResource TxLead}"
                             ToolTip="Lance le jeu et vous connecte à votre propre serveur."/>
-                    <Button x:Name="HostAtelierButton" Style="{StaticResource Ghost}" Content="Ouvrir l'Atelier" Click="OpenAtelier" Margin="0,0,10,8"/>
+                    <Button x:Name="HostStartButton" Style="{StaticResource Wax}" Content="Ouvrir ma soirée" Click="HostToggle" Margin="0,0,10,0" Padding="24,11" FontSize="{StaticResource TxLead}"/>
                   </WrapPanel>
-                  <CheckBox x:Name="HostEulaBox" Checked="HostSettingsChanged" Unchecked="HostSettingsChanged">
-                    <TextBlock>J'ai lu et j'accepte le contrat de licence de Minecraft (EULA), comme tout hôte d'un serveur.</TextBlock>
-                  </CheckBox>
-                  <Button Style="{StaticResource Ghost}" Content="Lire le contrat de Minecraft" Click="OpenEula" HorizontalAlignment="Left" Margin="48,8,0,0" Padding="12,5"/>
                 </StackPanel>
               </Border>
 
-              <Border Style="{StaticResource CardBox}">
+              <Border x:Name="HostInviteCard" Style="{StaticResource CardBox}" Padding="26,20">
                 <StackPanel>
                   <TextBlock Style="{StaticResource H2}" Text="Inviter vos amis"/>
-                  <TextBlock Style="{StaticResource Label}" Margin="0,0,0,5" Text="Sur le même réseau (même box, même Wi-Fi)"/>
-                  <TextBlock Style="{StaticResource Hint}" Text="Envoyez l'invitation à vos amis : ils la collent dans leur launcher (« J'ai une invitation »), et n'ont plus qu'à rejoindre."/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Copiez l'invitation et envoyez-la dans votre groupe : vos amis la collent dans leur launcher, et les voilà chez vous. Celle-ci vaut pour ceux qui sont sur la même box ou le même Wi-Fi que vous."/>
                   <StackPanel x:Name="HostAddresses"/>
-                  <TextBlock Style="{StaticResource Label}" Text="Par Internet"/>
-                  <TextBlock Style="{StaticResource Hint}"
-                             Text="Deux façons de faire. Sur votre box, ouvrez le port 25565 en TCP (le jeu) et le port 24454 en UDP (le vocal) vers ce PC, puis donnez votre adresse publique à vos amis. Ou, sans toucher à la box, créez un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg : vos amis utilisent alors l'adresse que ces services vous donnent."/>
+                </StackPanel>
+              </Border>
+
+              <Expander Header="Vos amis jouent de chez eux ?">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}"
+                             Text="Le plus simple, sans toucher à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg. Vos amis utilisent alors l'adresse que ces services vous donnent."/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,10"
+                             Text="Sinon, ouvrez sur votre box le port 25565 en TCP (le jeu) et le port 24454 en UDP (le vocal) vers ce PC, autorisez Valcombe dans le pare-feu, puis envoyez l'invitation par Internet."/>
                   <WrapPanel>
                     <Button Style="{StaticResource Ghost}" Content="Voir mon adresse publique" Click="ShowPublicAddress" Padding="12,5" Margin="0,0,8,6"/>
                     <Button Style="{StaticResource Ghost}" Content="Autoriser dans le pare-feu" Click="AllowFirewall" Padding="12,5" Margin="0,0,8,6"
@@ -207,11 +225,9 @@
                   <Button x:Name="HostPublicInvite" Style="{StaticResource Ghost}" Content="Copier l'invitation par Internet" Click="CopyPublicInvitation"
                           HorizontalAlignment="Left" Padding="12,5" Margin="0,4,0,0" Visibility="Collapsed"/>
                 </StackPanel>
-              </Border>
-
-              <Border Style="{StaticResource CardBox}">
+              </Expander>
+              <Expander Header="Réglages de la soirée" Tag="Invités, pseudo, port, mémoire, journal">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Invités"/>
                   <CheckBox x:Name="HostGuestsOnlyBox" Margin="0" Checked="HostSettingsChanged" Unchecked="HostSettingsChanged">
                     <TextBlock>Réserver le serveur à mes invités (conseillé dès que le serveur est joignable par Internet)</TextBlock>
                   </CheckBox>
@@ -225,12 +241,7 @@
                   </Grid>
                   <TextBlock Style="{StaticResource Hint}" Text="Le pseudo Minecraft de chaque ami, tel qu'il s'affiche en jeu. Vous êtes toujours invité chez vous."/>
                   <WrapPanel x:Name="HostGuestsPanel" Margin="0,4,0,0"/>
-                </StackPanel>
-              </Border>
-
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Réglages du serveur"/>
+                  <Separator Background="#26FFFFFF" Margin="0,14,0,14"/>
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="260"/>
@@ -252,12 +263,7 @@
                   <TextBlock Style="{StaticResource Hint}" Text="3 Go suffisent pour une douzaine de joueurs. Le jeu, si vous jouez sur le même PC, prend sa propre mémoire en plus."/>
                   <Button Style="{StaticResource Ghost}" Content="Ouvrir le dossier du serveur" Click="OpenHostFolder" HorizontalAlignment="Left" Margin="0,8,0,0"
                           ToolTip="Le monde, les cartes, les rôles et les scénarios créés y sont rangés."/>
-                </StackPanel>
-              </Border>
-
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Journal du serveur"/>
+                  <TextBlock Style="{StaticResource Label}" Margin="0,18,0,6" Text="Journal"/>
                   <TextBox x:Name="HostLog" IsReadOnly="True" Height="170" FontFamily="Consolas" FontSize="11.5" TextWrapping="NoWrap"
                            VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
                   <Grid Margin="0,10,0,0">
@@ -269,7 +275,7 @@
                     <Button Grid.Column="1" Style="{StaticResource Ghost}" Content="Envoyer" Click="SendHostCommand" Margin="10,0,0,0"/>
                   </Grid>
                 </StackPanel>
-              </Border>
+              </Expander>
             </StackPanel>
           </ScrollViewer>
 
@@ -296,7 +302,7 @@
                   </StackPanel>
                 </Button>
               </StackPanel>
-              <TextBlock Style="{StaticResource H1}" Text="Serveur" Margin="0" VerticalAlignment="Center"/>
+              <TextBlock Style="{StaticResource H1}" Text="Serveurs" Margin="0" VerticalAlignment="Center"/>
             </DockPanel>
 
             <!-- État et commandes de marche -->
@@ -1185,8 +1191,8 @@
                 <StackPanel>
                   <TextBlock Style="{StaticResource H2}" Text="Bâtir une carte à la main"/>
                   <TextBlock Style="{StaticResource Hint}"
-                             Text="Pour poser des blocs, des trônes et des maisons, il faut être dans le jeu : cliquez sur « Jouer sur mon serveur », puis, dans l'Atelier, onglet Cartes, « Mode construction ». La baguette pose un trône d'un clic droit, une maison en étant accroupi."/>
-                  <Button Style="{StaticResource Ghost}" Content="Jouer sur mon serveur" Click="HostPlay" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                             Text="Pour poser des blocs, des trônes et des maisons, il faut être dans le jeu : cliquez sur « Entrer dans ma soirée », puis, dans l'Atelier, onglet Cartes, « Mode construction ». La baguette pose un trône d'un clic droit, une maison en étant accroupi."/>
+                  <Button Style="{StaticResource Ghost}" Content="Entrer dans ma soirée" Click="HostPlay" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                   <TextBlock Style="{StaticResource H2}" Text="Partager vos créations" Margin="0,18,0,8"/>
                   <TextBlock Style="{StaticResource Hint}"
                              Text="L'onglet Partage de l'Atelier range rôles, scénarios et cartes dans un fichier .valcombe, à envoyer à un autre hôte. Vos créations vivent dans le dossier du serveur de ce PC : elles vous suivent d'une soirée à l'autre."/>
@@ -1198,7 +1204,7 @@
           <!-- Guide -->
           <ScrollViewer x:Name="PageGuide" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Guide du joueur"/>
+              <TextBlock Style="{StaticResource H1}" Text="Comment jouer"/>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
                   <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
@@ -1282,23 +1288,42 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- Options du jeu -->
+          <!-- Le jeu -->
           <ScrollViewer x:Name="PageGame" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Options du jeu"/>
               <Border Style="{StaticResource CardBox}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource H2}" Text="Votre ordinateur"/>
+                  <UniformGrid Columns="3" Margin="-6,4,-6,0">
+                    <RadioButton Style="{StaticResource Choice}" GroupName="quality" x:Name="QualityPetite" Tag="petite" Checked="ApplyPreset">
+                      <StackPanel>
+                        <TextBlock Text="Petite machine" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Le jeu reste fluide : décor proche, sans shaders ni textures HD."/>
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Choice}" GroupName="quality" x:Name="QualityEquilibre" Tag="equilibre" Checked="ApplyPreset">
+                      <StackPanel>
+                        <TextBlock Text="Équilibré" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Textures HD, sans shaders. Convient à la plupart des PC."/>
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Choice}" GroupName="quality" x:Name="QualityHaute" Tag="haute" Checked="ApplyPreset">
+                      <StackPanel>
+                        <TextBlock Text="Haute qualité" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Ombres et lumières réalistes. Demande une carte graphique récente."/>
+                      </StackPanel>
+                    </RadioButton>
+                  </UniformGrid>
+                  <TextBlock x:Name="PresetHint" Style="{StaticResource Hint}" Margin="0,12,0,0" Text="Le jeu saccade ? Prenez le choix de gauche."/>
+                  <CheckBox x:Name="FullscreenBox" Content="Plein écran" Margin="0,12,0,0" Checked="OptionChanged" Unchecked="OptionChanged"/>
+                </StackPanel>
+              </Border>
+              <Expander Header="Réglages détaillés" Tag="Affichage, son, langue, mémoire et touches">
                 <StackPanel MaxWidth="620" HorizontalAlignment="Left">
                   <TextBlock Style="{StaticResource Hint}"
                              Text="Ce que vous réglez ici ou en jeu est gardé d'une partie à l'autre, même après une réinstallation."/>
-                  <TextBlock Style="{StaticResource H2}" Text="Préréglages" Margin="0,10,0,8"/>
-                  <WrapPanel>
-                    <Button Style="{StaticResource Ghost}" Content="Petite machine" Tag="petite" Click="ApplyPreset" Margin="0,0,8,6"
-                            ToolTip="Distance courte, 60 images/s, particules et ombres réduites"/>
-                    <Button Style="{StaticResource Ghost}" Content="Équilibré" Tag="equilibre" Click="ApplyPreset" Margin="0,0,8,6"/>
-                    <Button Style="{StaticResource Ghost}" Content="Haute qualité" Tag="haute" Click="ApplyPreset" Margin="0,0,8,6"
-                            ToolTip="Grande distance d'affichage, toutes les particules"/>
-                  </WrapPanel>
-                  <TextBlock x:Name="PresetHint" Style="{StaticResource Hint}"/>
+                  <CheckBox x:Name="HdBox" Content="Textures haute définition (64x)" Checked="LookChanged" Unchecked="LookChanged"/>
+                  <CheckBox x:Name="ShadersBox" Content="Ombres, lumières et eau réalistes (shaders)" Checked="LookChanged" Unchecked="LookChanged"/>
                   <TextBlock Style="{StaticResource Label}" x:Name="RenderLabel"/>
                   <Slider x:Name="RenderSlider" Minimum="2" Maximum="32" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OptionChanged"/>
                   <TextBlock Style="{StaticResource Label}" x:Name="FovLabel"/>
@@ -1331,144 +1356,124 @@
                       </ComboBox>
                     </StackPanel>
                   </Grid>
-                  <CheckBox x:Name="FullscreenBox" Content="Plein écran" Margin="0,14,0,0" Checked="OptionChanged" Unchecked="OptionChanged"/>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
-                  <TextBlock Style="{StaticResource H2}" Text="Touches"/>
+                  <TextBlock Style="{StaticResource Label}" x:Name="MemoryLabel"/>
+                  <Slider x:Name="MemorySlider" Minimum="2" Maximum="16" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="SettingsChanged"/>
+                  <TextBlock x:Name="MemoryHint" Style="{StaticResource Hint}"/>
+                  <TextBlock Style="{StaticResource Label}" Text="Touches"/>
                   <Button Style="{StaticResource Ghost}" Content="Reprendre mes touches de Minecraft" Click="ImportKeys"
                           HorizontalAlignment="Left" Margin="0,2,0,6"/>
                   <TextBlock x:Name="KeysHint" Style="{StaticResource Hint}"
                              Text="Copie les touches de votre Minecraft habituel (le plus récent trouvé sur ce PC). Les touches de Valcombe (J, H, G, K) restent."/>
                 </StackPanel>
-              </Border>
+              </Expander>
             </StackPanel>
           </ScrollViewer>
 
-          <!-- Apparence -->
-          <ScrollViewer x:Name="PageLook" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <!-- Le launcher -->
+          <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Apparence"/>
+              <Border Style="{StaticResource CardBox}" >
+                <StackPanel>
+                  <TextBlock x:Name="AccountText" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left"
+                             Text="La connexion se fait sur la page de Microsoft, dans votre navigateur : le launcher ne voit jamais votre mot de passe. Elle est ensuite gardée, chiffrée, sur ce PC."/>
+                  <WrapPanel Margin="0,16,0,0">
+                    <Button x:Name="SignInButton" Style="{StaticResource Wax}" Content="Se connecter" Click="ManageAccount" Margin="0,0,10,0"/>
+                    <Button x:Name="SignOutButton" Style="{StaticResource Ghost}" Content="Se déconnecter" Click="SignOut" Margin="0,0,10,0"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Le launcher"/>
-                  <TextBlock Style="{StaticResource Label}" Margin="0,0,0,5" Text="Couleur d'accent"/>
-                  <WrapPanel x:Name="AccentPanel"/>
-                  <TextBlock Style="{StaticResource Label}" Text="Ambiance du fond"/>
-                  <WrapPanel x:Name="BackgroundPanel"/>
-                  <CheckBox x:Name="EmbersBox" Content="Braises animées" Margin="0,14,0,0" Checked="LookChanged" Unchecked="LookChanged"/>
-                  <CheckBox x:Name="CloseOnLaunchBox" Content="Fermer le launcher quand le jeu démarre" Checked="LookChanged" Unchecked="LookChanged"/>
+                  <TextBlock Style="{StaticResource H2}" Text="Un souci avec le jeu ?"/>
+                  <WrapPanel>
+                    <Button x:Name="RepairButton" Style="{StaticResource Ghost}" Content="Réparer le jeu" Click="RepairInstall" Margin="0,0,8,8"
+                            ToolTip="Vérifie chaque fichier et retélécharge ce qui manque. Vos réglages sont gardés."/>
+                    <Button Style="{StaticResource Ghost}" Content="Rapport de plantage" Click="MakeCrashReport" Margin="0,0,8,8"
+                            ToolTip="Rassemble les journaux du jeu dans une archive sur le Bureau, à envoyer à l'hôte."/>
+                    <Button Style="{StaticResource Ghost}" Content="Ouvrir le dossier" Click="OpenFolder" Margin="0,0,8,8"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CardBox}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource H2}" Text="Serveurs de vos amis"/>
+                  <ListBox x:Name="SavedServersList" MinHeight="44" MaxHeight="150" Margin="0,2,0,10"/>
+                  <WrapPanel>
+                    <Button Style="{StaticResource Ghost}" Content="Ajouter une invitation" Click="OpenInvite" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource Ghost}" Content="Retirer le serveur choisi" Click="RemoveServer" Margin="0,0,8,0"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CardBox}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource H2}" Text="À l'ouverture"/>
+                  <CheckBox x:Name="CloseOnLaunchBox" Content="Fermer le launcher une fois le jeu ouvert" Margin="0,2,0,0" Checked="LookChanged" Unchecked="LookChanged"/>
                   <CheckBox x:Name="ShortcutsBox" Content="Raccourcis dans le menu Démarrer et sur le Bureau"
                             Checked="LookChanged" Unchecked="LookChanged"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Graphismes du jeu"/>
-                  <CheckBox x:Name="HdBox" Content="Textures haute définition (64x)" Margin="0" Checked="LookChanged" Unchecked="LookChanged"/>
-                  <CheckBox x:Name="ShadersBox" Content="Ombres, lumières et eau réalistes (shaders)"
-                            Checked="LookChanged" Unchecked="LookChanged"/>
-                  <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0"
-                             Text="Les shaders demandent une carte graphique récente : décochez-les si le jeu saccade. Appliqué au prochain lancement."/>
-                </StackPanel>
-              </Border>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- Réglages -->
-          <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Réglages"/>
-              <Border Style="{StaticResource CardBox}">
+              <Expander Header="Avancé" Tag="Couleurs du launcher, source des mises à jour">
                 <StackPanel MaxWidth="620" HorizontalAlignment="Left">
-                  <TextBlock Style="{StaticResource H2}" Text="Serveurs"/>
-                  <TextBlock Style="{StaticResource Label}" Margin="0,0,0,5" Text="Adresse du serveur"/>
-                  <TextBox x:Name="ServerBox" LostFocus="SettingsChanged"/>
-                  <TextBlock Style="{StaticResource Hint}" Text="Laissez vide pour utiliser l'adresse annoncée par la version publiée."/>
-                  <TextBlock Style="{StaticResource Label}" Text="Serveurs enregistrés"/>
-                  <ListBox x:Name="SavedServersList" MinHeight="64" MaxHeight="140" Margin="0,0,0,8"/>
-                  <Grid Margin="0,0,0,4">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="10"/>
-                      <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="NewServerName" ToolTip="Nom (ex. Serveur de Léa)"/>
-                    <TextBox x:Name="NewServerAddress" Grid.Column="2" ToolTip="Adresse (ex. valcombe.exemple.fr:25565)"/>
-                  </Grid>
-                  <TextBlock Style="{StaticResource Hint}" Text="À gauche le nom, à droite l'adresse. Choisissez ensuite le serveur sur l'accueil."/>
-                  <WrapPanel>
-                    <Button Style="{StaticResource Ghost}" Content="Ajouter le serveur" Click="AddServer" Margin="0,0,8,0"/>
-                    <Button Style="{StaticResource Ghost}" Content="Retirer la sélection" Click="RemoveServer" Margin="0,0,8,0"/>
-                  </WrapPanel>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
-                  <TextBlock Style="{StaticResource H2}" Text="Le jeu"/>
-                  <TextBlock Style="{StaticResource Label}" Margin="0,0,0,5" x:Name="MemoryLabel"/>
-                  <Slider x:Name="MemorySlider" Minimum="2" Maximum="16" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="SettingsChanged" Width="424" HorizontalAlignment="Left"/>
-                  <TextBlock x:Name="MemoryHint" Style="{StaticResource Hint}"/>
-                  <WrapPanel Margin="0,10,0,0">
-                    <Button Style="{StaticResource Ghost}" Content="Ouvrir le dossier" Click="OpenFolder" Margin="0,0,8,8"/>
-                    <Button Style="{StaticResource Ghost}" Content="Réparer l'installation" Click="RepairInstall" Margin="0,0,8,8"/>
-                    <Button Style="{StaticResource Ghost}" Content="Rapport de plantage" Click="MakeCrashReport" Margin="0,0,8,8"
-                            ToolTip="Rassemble les journaux du jeu dans une archive sur le Bureau, à envoyer à l'hôte."/>
-                  </WrapPanel>
-                </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
-                  <TextBlock Style="{StaticResource H2}" Text="Avancé"/>
-                  <TextBlock Style="{StaticResource Label}" Margin="0,0,0,5" Text="Dépôt GitHub du mod (propriétaire/nom)"/>
+                  <CheckBox x:Name="EmbersBox" Content="Braises animées sur le fond" Checked="LookChanged" Unchecked="LookChanged"/>
+                  <TextBlock Style="{StaticResource Label}" Text="Couleur"/>
+                  <WrapPanel x:Name="AccentPanel"/>
+                  <TextBlock Style="{StaticResource Label}" Text="Ambiance"/>
+                  <WrapPanel x:Name="BackgroundPanel"/>
+                  <TextBlock Style="{StaticResource Label}" Text="Dépôt GitHub du mod (propriétaire/nom)"/>
                   <TextBox x:Name="RepoBox" LostFocus="SettingsChanged"/>
                   <TextBlock Style="{StaticResource Hint}" Text="Le launcher y lit la dernière version publiée et ses nouvelles."/>
-                  <TextBlock Style="{StaticResource Label}" Text="ID d'application Microsoft (connexion intégrée)"/>
-                  <TextBox x:Name="ClientIdBox" LostFocus="SettingsChanged"/>
-                  <TextBlock Style="{StaticResource Hint}"
-                             Text="Rempli d'office avec l'application Valcombe validée par Microsoft. Vidé, le launcher passe par Prism Launcher (secours)."/>
                 </StackPanel>
-              </Border>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- Compte -->
-          <ScrollViewer x:Name="PageAccount" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Compte Minecraft"/>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
-                  <TextBlock x:Name="AccountText" Style="{StaticResource Label}" Margin="0" FontSize="{StaticResource TxLead}" TextWrapping="Wrap"/>
-                  <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                             Text="La connexion se fait une seule fois avec votre compte Microsoft, sur la page de Microsoft : le launcher ne voit jamais votre mot de passe. Elle est ensuite gardée, chiffrée, sur ce PC."/>
-                  <WrapPanel Margin="0,14,0,0">
-                    <Button Style="{StaticResource Wax}" Content="Connecter ou gérer mon compte" Click="ManageAccount" Margin="0,0,10,8"/>
-                    <Button Style="{StaticResource Ghost}" x:Name="SignOutButton" Content="Se déconnecter" Click="SignOut" Margin="0,0,10,8"/>
-                  </WrapPanel>
-                  <TextBox x:Name="CodeBox" IsReadOnly="True" FontSize="26" FontFamily="Consolas" HorizontalAlignment="Left"
-                           Visibility="Collapsed" Margin="0,6,0,0"/>
-                  <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0"
-                             Text="Un code s'affiche ici et la page de Microsoft s'ouvre : collez-y le code (il est déjà copié), choisissez votre compte, puis revenez."/>
-                </StackPanel>
-              </Border>
+              </Expander>
+              <TextBlock x:Name="VersionText" Foreground="{StaticResource Muted}" FontSize="{StaticResource TxSmall}" Margin="4,2,0,10"/>
             </StackPanel>
           </ScrollViewer>
         </Grid>
 
         <!-- Bas : état, progression et bouton Jouer -->
-        <Border Grid.Row="3" Background="#E60F0A0E" BorderBrush="#33E2BD63" BorderThickness="0,1,0,0" Padding="34,14,34,16">
+        <Border Grid.Row="3" Background="#E60F0A0E" BorderBrush="#33E2BD63" BorderThickness="0,1,0,0" Padding="40,14,40,16">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
-              <TextBlock x:Name="StatusText" Foreground="{StaticResource Parch}" FontSize="{StaticResource TxSmall}" Text="Prêt." TextTrimming="CharacterEllipsis"/>
-              <ProgressBar x:Name="Progress" Margin="0,8,0,0" Maximum="1"/>
+              <TextBlock x:Name="StatusText" Foreground="{StaticResource Parch}" FontSize="{StaticResource TxSmall}" Text="Prêt." TextWrapping="Wrap" MaxHeight="54"
+                         TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+              <ProgressBar x:Name="Progress" Margin="0,8,0,0" Maximum="1" Visibility="Hidden"/>
             </StackPanel>
             <Button x:Name="PlayButton" Grid.Column="1" Style="{StaticResource Play}" Content="REJOINDRE" MinWidth="240" Padding="40,13" Click="PlayNext"/>
           </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Par-dessus tout : la connexion, ou une invitation. Échap referme. -->
+      <Grid x:Name="Overlay" Grid.Row="1" Background="#D90A0709" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyDown="OverlayKey">
+        <Border x:Name="SignInCard" Style="{StaticResource CardBox}" Background="#F51A1217" Width="560" Padding="34,30,34,22" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock x:Name="SignInTitle" Style="{StaticResource H1}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="SignInText" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="21" Foreground="{StaticResource Parch}"/>
+            <TextBox x:Name="CodeBox" IsReadOnly="True" FontSize="34" FontFamily="Consolas" HorizontalAlignment="Center" Padding="22,10" Margin="0,14,0,0" Visibility="Collapsed"/>
+            <WrapPanel Margin="0,20,0,0">
+              <Button x:Name="SignInMain" Style="{StaticResource Wax}" Click="SignInMainClick" Margin="0,0,10,8"/>
+              <Button Style="{StaticResource Ghost}" Content="Annuler" Click="SignInCancel" Margin="0,0,10,8"/>
+              <Button x:Name="SignInOther" Style="{StaticResource Ghost}" Content="Utiliser un code à la place" Click="SignInWithCode" Margin="0,0,0,8"
+                      ToolTip="Si la page de Microsoft affiche une erreur, ou pour se connecter depuis son téléphone."/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border x:Name="InviteCard" Style="{StaticResource CardBox}" Background="#F51A1217" Width="520" Padding="34,30" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="Rejoindre un ami"/>
+            <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="21" Foreground="{StaticResource Parch}"
+                       Text="Collez ici le message d'invitation, ou l'adresse du serveur."/>
+            <TextBox x:Name="InviteBox" Margin="0,10,0,0" Height="76" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="9,8" TextChanged="InviteChanged"/>
+            <TextBlock x:Name="InviteFound" Style="{StaticResource Hint}" Margin="0,12,0,0"/>
+            <WrapPanel Margin="0,18,0,0">
+              <Button x:Name="InviteAccept" Style="{StaticResource Wax}" Content="Choisir ce serveur" Click="InviteAccepted" IsDefault="True" Margin="0,0,10,0"/>
+              <Button Style="{StaticResource Ghost}" Content="Annuler" Click="InviteCancel"/>
+            </WrapPanel>
+          </StackPanel>
         </Border>
       </Grid>
     </Grid>

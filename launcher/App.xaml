@@ -15,7 +15,7 @@
     <SolidColorBrush x:Key="AccentHot" Color="#A3303F"/>
     <SolidColorBrush x:Key="Shell" Color="#0F0A0E"/>
     <SolidColorBrush x:Key="Card" Color="#E01A1217"/>
-    <SolidColorBrush x:Key="CardLine" Color="#40E2BD63"/>
+    <SolidColorBrush x:Key="CardLine" Color="#1FFFFFFF"/>
     <SolidColorBrush x:Key="Field" Color="#2A1C22"/>
     <SolidColorBrush x:Key="FieldLine" Color="#5A434A"/>
     <SolidColorBrush x:Key="Good" Color="#6FC27A"/>
@@ -39,7 +39,7 @@
       <Setter Property="Background" Value="{StaticResource Card}"/>
       <Setter Property="BorderBrush" Value="{StaticResource CardLine}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Padding" Value="22,18"/>
       <Setter Property="Margin" Value="0,0,0,14"/>
     </Style>
@@ -122,42 +122,18 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="10" Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="#FFF3D58A">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                  <GradientStop Color="#F0CE78" Offset="0"/>
-                  <GradientStop Color="#C99A3C" Offset="1"/>
-                </LinearGradientBrush>
-              </Border.Background>
-              <Border.Effect>
-                <DropShadowEffect x:Name="Glow" Color="#E2BD63" BlurRadius="18" ShadowDepth="0" Opacity="0.35"/>
-              </Border.Effect>
+            <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}" Background="{StaticResource Gold}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Trigger.EnterActions>
-                  <BeginStoryboard>
-                    <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.85" Duration="0:0:0.15"/>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </Trigger.EnterActions>
-                <Trigger.ExitActions>
-                  <BeginStoryboard>
-                    <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.25"/>
-                    </Storyboard>
-                  </BeginStoryboard>
-                </Trigger.ExitActions>
+                <Setter TargetName="Bd" Property="Background" Value="#F0D285"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Bd" Property="Background" Value="#4A3C42"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#5A4A50"/>
-                <Setter TargetName="Bd" Property="Effect" Value="{x:Null}"/>
                 <Setter Property="Foreground" Value="#9A8E86"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -166,34 +142,29 @@
       </Setter>
     </Style>
 
-    <!-- Navigation (barre de gauche) : pictogramme et libellé -->
+    <!-- Navigation (barre du haut) : un trait d'or sous l'entrée ouverte -->
     <Style x:Key="Nav" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{StaticResource ParchDark}"/>
       <Setter Property="FontFamily" Value="{StaticResource Body}"/>
-      <Setter Property="FontSize" Value="{StaticResource TxBody}"/>
+      <Setter Property="FontSize" Value="{StaticResource TxLead}"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="10,1"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="12,9">
-              <Grid>
-                <Border x:Name="Mark" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="-8,2,0,2"
-                        Background="{StaticResource Gold}" Visibility="Collapsed"/>
-                <ContentPresenter VerticalAlignment="Center"/>
-              </Grid>
-            </Border>
+            <Grid Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center" Margin="18,0"/>
+              <Border x:Name="Mark" Height="3" CornerRadius="2,2,0,0" VerticalAlignment="Bottom" Margin="16,0"
+                      Background="{StaticResource Gold}" Visibility="Collapsed"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#33E2BD63"/>
                 <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
                 <Setter Property="Foreground" Value="{StaticResource Gold}"/>
               </Trigger>
@@ -202,18 +173,138 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="NavIcon" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
-      <Setter Property="FontSize" Value="15"/>
-      <Setter Property="Width" Value="28"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
-    </Style>
-    <Style x:Key="NavGroup" TargetType="TextBlock">
+
+    <!-- Onglets d'une entrée : du texte, celui de la page ouverte en clair -->
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Ash}"/>
       <Setter Property="FontFamily" Value="{StaticResource Body}"/>
-      <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-      <Setter Property="Margin" Value="24,16,0,6"/>
+      <Setter Property="FontSize" Value="{StaticResource TxBody}"/>
+      <Setter Property="Margin" Value="0,0,24,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border Background="Transparent" Padding="0,4">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Gold}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Boutons de la fenêtre (réduire, agrandir, fermer) -->
+    <Style x:Key="Chrome" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource ParchDark}"/>
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Width" Value="44"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#26FFFFFF"/>
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Un choix en grand : un titre et ce qu'il implique -->
+    <Style x:Key="Choice" TargetType="RadioButton">
+      <Setter Property="Margin" Value="6,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Bd" Background="#14FFFFFF" BorderBrush="{StaticResource FieldLine}" BorderThickness="1" CornerRadius="6" Padding="16,14">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#33E2BD63"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Gold}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Volet replié : une carte dont on ne voit que le titre (Header) et ce qu'elle contient (Tag) -->
+    <Style TargetType="Expander">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <Border Background="{StaticResource Card}" BorderBrush="{StaticResource CardLine}" BorderThickness="1" CornerRadius="6">
+              <DockPanel>
+                <ToggleButton x:Name="Head" DockPanel.Dock="Top" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="22,13">
+                        <DockPanel>
+                          <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="12"
+                                     Foreground="{StaticResource ParchDark}" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" FontFamily="{StaticResource Body}"
+                                     FontSize="{StaticResource TxLead}" Foreground="{StaticResource Ink}" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}}" FontFamily="{StaticResource Body}" TextTrimming="CharacterEllipsis"
+                                     FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Ash}" VerticalAlignment="Center" Margin="14,2,14,0"/>
+                        </DockPanel>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                          <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                          <Setter TargetName="Arrow" Property="Text" Value="&#xE70E;"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter x:Name="Body" Margin="22,6,22,18" Visibility="Collapsed"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="Body" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <!-- Textes -->

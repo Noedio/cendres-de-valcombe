@@ -47,6 +47,10 @@ public partial class MainWindow : Window
         ShowVersions();
         Updater.CleanUp();
         BuildLookChoices();
+        if (_captureDir == null)
+        {
+            SetUpNewcomer();
+        }
         LoadControls();
         ApplyLook();
         RefreshAccount();
@@ -61,7 +65,7 @@ public partial class MainWindow : Window
                 _hostDirty = false;
                 RefreshHost();
             }
-            if (_captureDir == null && IsLoaded && Invitation.Take() is { } left)
+            if (_captureDir == null && IsLoaded && Overlay.Visibility != Visibility.Visible && Invitation.Take() is { } left)
             {
                 AcceptInvitation(left);
             }
@@ -70,9 +74,22 @@ public partial class MainWindow : Window
         RefreshHost();
         InitServerPage();
         Closing += OnClosing;
-        SizeChanged += (_, _) => BuildEmbers();
+        // Les braises se redessinent une fois la fenêtre à sa taille, pas à chaque pixel ; réduite, elles s'éteignent.
+        _emberTimer.Tick += (_, _) =>
+        {
+            _emberTimer.Stop();
+            BuildEmbers();
+        };
+        SizeChanged += (_, _) => RestartEmbers();
+        Activated += (_, _) => OfferCopiedInvitation();
         var statusTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        statusTimer.Tick += async (_, _) => await RefreshServerStatusAsync();
+        statusTimer.Tick += async (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized)
+            {
+                await RefreshServerStatusAsync();
+            }
+        };
         statusTimer.Start();
         Loaded += async (_, _) =>
         {
@@ -164,17 +181,17 @@ public partial class MainWindow : Window
         }
         MaximizeButton.Content = max ? "" : "";
         MaximizeButton.ToolTip = max ? "Rétablir" : "Agrandir";
+        RestartEmbers();
     }
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>Les quatre entrées du menu, leurs onglets et leurs pages, la première étant celle qui s'ouvre d'abord.</summary>
+    /// <summary>Les trois entrées du menu, leurs onglets et leurs pages, la première étant celle qui s'ouvre d'abord.</summary>
     private (RadioButton Entry, Panel? Tabs, string[] Pages)[] Sections => new (RadioButton, Panel?, string[])[]
     {
-        (NavHome, null, new[] { "Home" }),
-        (NavMe, TabsMe, new[] { "Carnet", "Guide" }),
-        (NavLead, TabsLead, new[] { "Host", "Server", "Atelier" }),
-        (NavSetup, TabsSetup, new[] { "Settings", "Game", "Look", "Account" }),
+        (NavHome, TabsHome, new[] { "Home", "Guide", "Carnet" }),
+        (NavLead, TabsLead, new[] { "Host", "Atelier", "Server" }),
+        (NavSetup, TabsSetup, new[] { "Game", "Settings" }),
     };
 
     /// <summary>La dernière page vue sous chaque entrée : on y revient en recliquant l'entrée.</summary>
@@ -226,7 +243,7 @@ public partial class MainWindow : Window
         var pages = new (string Name, FrameworkElement View)[]
         {
             ("Home", PageHome), ("Host", PageHost), ("Server", PageServer), ("Atelier", PageAtelier), ("Guide", PageGuide), ("Carnet", PageCarnet),
-            ("Game", PageGame), ("Look", PageLook), ("Settings", PageSettings), ("Account", PageAccount),
+            ("Game", PageGame), ("Settings", PageSettings),
         };
         foreach (var (name, view) in pages)
         {
@@ -245,7 +262,7 @@ public partial class MainWindow : Window
         {
             LoadCarnet();
         }
-        if (page == "Account")
+        if (page == "Settings")
         {
             RefreshAccount();
         }
@@ -260,91 +277,13 @@ public partial class MainWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------
-    // Le bouton du bas : la prochaine chose à faire
-    // ------------------------------------------------------------------
-    private bool NeedsAccount => Integrated && !MicrosoftAuth.HasSavedAccount;
-
-    /// <summary>Se connecter, installer, mettre à jour ou rejoindre : le bouton dit toujours l'étape suivante.</summary>
-    private void RefreshPlayButton()
-    {
-        string? installed = Integrated ? Instance.EngineVersion : Instance.InstalledVersion;
-        PlayButton.Content = _captureDir != null ? "REJOINDRE"
-            : NeedsAccount ? "SE CONNECTER"
-            : string.IsNullOrWhiteSpace(installed) ? "INSTALLER"
-            : _release != null && installed != _release.Tag ? "METTRE À JOUR"
-            : string.IsNullOrWhiteSpace(ServerAddress) ? "JOUER" : "REJOINDRE";
-        PlayButton.ToolTip = NeedsAccount ? "Une seule fois : votre compte Microsoft, sur la page de Microsoft."
-            : string.IsNullOrWhiteSpace(ServerAddress) ? "Lance le jeu." : $"Lance le jeu et vous connecte à {ServerAddress}.";
-    }
-
-    private void PlayNext(object sender, RoutedEventArgs e)
-    {
-        if (NeedsAccount)
-        {
-            ShowPage("Account"); // le code à saisir s'y affiche
-            ManageAccount(sender, e);
-            return;
-        }
-        Play(sender, e);
-    }
-
-    // ------------------------------------------------------------------
-    // Invitations
-    // ------------------------------------------------------------------
-    private void PasteInvitation(object sender, RoutedEventArgs e)
-    {
-        string text = "";
-        try
-        {
-            text = Clipboard.GetText();
-        }
-        catch (System.Runtime.InteropServices.ExternalException)
-        {
-            // presse-papiers tenu par un autre programme : même message que s'il est vide
-        }
-        if (Invitation.Parse(text) is { } invitation)
-        {
-            AcceptInvitation(invitation);
-            return;
-        }
-        SetStatus("Aucune invitation copiée : copiez le message de votre ami en entier (ou l'adresse de son serveur), puis recliquez.", 0);
-    }
-
-    /// <summary>Ajoute et choisit le serveur d'une invitation, après l'accord du joueur : un lien peut venir de n'importe qui.</summary>
-    private void AcceptInvitation(Invitation invitation)
-    {
-        if (WindowState == WindowState.Minimized)
-        {
-            WindowState = WindowState.Normal;
-        }
-        Activate();
-        string who = invitation.Name == invitation.Address ? invitation.Address : $"{invitation.Name} ({invitation.Address})";
-        if (MessageBox.Show(this, $"Rejoindre le serveur de {who} ?\n\nIl sera enregistré et choisi pour vos prochaines parties. "
-                + "N'acceptez que l'invitation de quelqu'un que vous connaissez.", "Invitation à Valcombe",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-        {
-            return;
-        }
-        if (_config.Servers.All(x => x.Address != invitation.Address) && invitation.Address != _release?.Manifest.Server)
-        {
-            _config.Servers.Add(new SavedServer { Name = invitation.Name, Address = invitation.Address });
-        }
-        _config.Server = invitation.Address;
-        ServerBox.Text = _config.Server;
-        _config.Save();
-        RefreshServerPicker();
-        UpdateServerText();
-        ShowPage("Home");
-        SetStatus($"C'est noté : le bouton doré vous emmène chez {invitation.Name}.", 0);
-    }
-
     /// <summary>Copie l'invitation à ce serveur-ci, au nom de l'hôte.</summary>
     private void CopyInvitation(string address)
     {
         string host = string.IsNullOrWhiteSpace(_config.HostName) ? "Un ami" : _config.HostName.Trim();
-        Clipboard.SetText(new Invitation(host, address).Message);
-        SetStatus("Invitation copiée : collez-la dans votre groupe.", 0);
+        var invitation = new Invitation(host, address);
+        _offeredLink = invitation.Link; // la sienne : ne pas la proposer à l'hôte qui revient au launcher
+        SetStatus(Copy(invitation.Message) ? "Invitation copiée : collez-la dans votre groupe." : CopyRefused, 0);
     }
 
     /// <summary>Adresse publique trouvée (« Voir mon adresse publique »), avec son port s'il n'est pas celui d'usage.</summary>
@@ -362,6 +301,7 @@ public partial class MainWindow : Window
     {
         StatusText.Text = text;
         Progress.Value = progress;
+        Progress.Visibility = progress > 0 ? Visibility.Visible : Visibility.Hidden;
     }
 
     // ------------------------------------------------------------------
@@ -387,14 +327,13 @@ public partial class MainWindow : Window
         LangBox.SelectedIndex = o.Language == "en_us" ? 1 : 0;
         FullscreenBox.IsChecked = o.Fullscreen;
         RepoBox.Text = _config.Repository;
-        ClientIdBox.Text = _config.MicrosoftClientId;
-        ServerBox.Text = _config.Server;
         MemorySlider.Value = _config.MaxMemoryMb / 1024;
         CloseOnLaunchBox.IsChecked = _config.CloseOnLaunch;
         ShortcutsBox.IsChecked = _config.Shortcuts;
         HdBox.IsChecked = _config.HdTextures;
         ShadersBox.IsChecked = _config.Shaders;
         EmbersBox.IsChecked = _config.Embers;
+        ShowQuality();
         HostEulaBox.IsChecked = _config.HostEulaAccepted;
         HostGuestsOnlyBox.IsChecked = _config.HostGuestsOnly;
         HostNameBox.Text = _config.HostName;
@@ -434,6 +373,7 @@ public partial class MainWindow : Window
         o.GuiScale = Math.Max(0, GuiScaleBox.SelectedIndex);
         o.Language = (LangBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "fr_fr";
         o.Fullscreen = FullscreenBox.IsChecked == true;
+        ForgetQualityIfChanged();
         UpdateLabels();
         _config.Save();
         // Changé dans le launcher : écrit partout (jeux installés et profil), le reste du fichier est gardé.
@@ -452,8 +392,6 @@ public partial class MainWindow : Window
         }
         bool repoChanged = _config.Repository != RepoBox.Text.Trim();
         _config.Repository = RepoBox.Text.Trim();
-        _config.Server = ServerBox.Text.Trim();
-        _config.MicrosoftClientId = ClientIdBox.Text.Trim();
         _config.MaxMemoryMb = (int)MemorySlider.Value * 1024;
         UpdateLabels();
         _config.Save();
@@ -502,6 +440,7 @@ public partial class MainWindow : Window
         _config.HdTextures = HdBox.IsChecked == true;
         _config.Shaders = ShadersBox.IsChecked == true;
         _config.Embers = EmbersBox.IsChecked == true;
+        ForgetQualityIfChanged();
         BuildEmbers();
         bool shortcuts = ShortcutsBox.IsChecked == true;
         if (shortcuts != _config.Shortcuts)
@@ -540,38 +479,57 @@ public partial class MainWindow : Window
 
     private static readonly Random EmberRandom = new(7);
 
-    /// <summary>Des braises montent lentement devant l'illustration (désactivable dans Apparence).</summary>
+    private readonly System.Windows.Threading.DispatcherTimer _emberTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+
+    private void RestartEmbers()
+    {
+        _emberTimer.Stop();
+        _emberTimer.Start();
+    }
+
+    /// <summary>Des braises montent lentement devant l'illustration (désactivable dans Réglages, Le launcher).</summary>
     private void BuildEmbers()
     {
         Embers.Children.Clear();
-        if (!_config.Embers || ActualWidth <= 0)
+        // Ni réduite, ni pendant une partie : le jeu garde toute la carte graphique. Windows sans animations : pas de braises.
+        if (!_config.Embers || ActualWidth <= 0 || WindowState == WindowState.Minimized || _phase == Phase.InGame
+            || !SystemParameters.ClientAreaAnimation)
         {
             return;
         }
         double w = ActualWidth;
         double h = ActualHeight;
-        for (int i = 0; i < 28; i++)
+        for (int i = 0; i < 22; i++)
         {
-            double size = 2 + EmberRandom.NextDouble() * 3;
+            double size = 4 + EmberRandom.NextDouble() * 5;
+            // Un dégradé qui s'éteint vers le bord : le même halo qu'un flou, sans recalcul à chaque image.
+            var glow = Color.FromRgb(255, (byte)(130 + EmberRandom.Next(70)), 60);
+            var fill = new RadialGradientBrush(glow, Color.FromArgb(0, glow.R, glow.G, glow.B));
+            fill.GradientStops.Insert(1, new GradientStop(glow, 0.25));
+            fill.Freeze();
             var dot = new System.Windows.Shapes.Ellipse
             {
                 Width = size,
                 Height = size,
-                Fill = new SolidColorBrush(Color.FromRgb(255, (byte)(130 + EmberRandom.Next(70)), 60)),
+                Fill = fill,
                 Opacity = 0,
-                Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 1.5 },
             };
-            Canvas.SetLeft(dot, 232 + EmberRandom.NextDouble() * Math.Max(1, w - 232));
+            Canvas.SetLeft(dot, EmberRandom.NextDouble() * Math.Max(1, w));
             var move = new TranslateTransform();
             dot.RenderTransform = move;
             Embers.Children.Add(dot);
             double seconds = 10 + EmberRandom.NextDouble() * 14;
             var start = TimeSpan.FromSeconds(-EmberRandom.NextDouble() * seconds);
-            move.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(h + 10, h * 0.15, TimeSpan.FromSeconds(seconds))
+            void Run(System.Windows.Media.Animation.Animatable target, DependencyProperty property, System.Windows.Media.Animation.AnimationTimeline a)
+            {
+                System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(a, 24);
+                target.BeginAnimation(property, a);
+            }
+            Run(move, TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(h + 10, h * 0.15, TimeSpan.FromSeconds(seconds))
             {
                 RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, BeginTime = start,
             });
-            move.BeginAnimation(TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(-18, 18, TimeSpan.FromSeconds(seconds / 3))
+            Run(move, TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(-18, 18, TimeSpan.FromSeconds(seconds / 3))
             {
                 RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, AutoReverse = true, BeginTime = start,
             });
@@ -583,6 +541,7 @@ public partial class MainWindow : Window
             fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.85, System.Windows.Media.Animation.KeyTime.FromPercent(0.2)));
             fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.5, System.Windows.Media.Animation.KeyTime.FromPercent(0.7)));
             fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(fade, 24);
             dot.BeginAnimation(OpacityProperty, fade);
         }
     }
@@ -591,13 +550,13 @@ public partial class MainWindow : Window
     // Version publiée, nouvelles, compte
     // ------------------------------------------------------------------
     /// <summary>
-    /// Bas de la barre latérale : la version du launcher et celle du jeu installé. Elles ont chacune leur numéro :
+    /// Bas de la page « Le launcher » : sa version et celle du jeu installé. Elles ont chacune leur numéro :
     /// le jeu change à chaque version publiée, le launcher seulement quand son propre code change.
     /// </summary>
     private void ShowVersions()
     {
         string text = "Launcher " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
-        string? game = Integrated ? Instance.EngineVersion : Instance.InstalledVersion;
+        string? game = Instance.EngineVersion;
         if (!string.IsNullOrWhiteSpace(game))
         {
             text += " · Jeu " + game.TrimStart('v', 'V');
@@ -613,7 +572,7 @@ public partial class MainWindow : Window
         {
             NewsList.ItemsSource = new[]
             {
-                new NewsItem { Title = "Bienvenue", Text = "Indiquez le dépôt GitHub du mod dans les Réglages pour recevoir les mises à jour et les nouvelles." },
+                new NewsItem { Title = "Bienvenue", Text = "Indiquez le dépôt GitHub du mod dans Réglages, « Le launcher », pour recevoir les mises à jour et les nouvelles." },
             };
             UpdateServerText();
             return;
@@ -621,10 +580,21 @@ public partial class MainWindow : Window
         try
         {
             SetStatus("Recherche de la dernière version…", 0);
-            _release = await Releases.LatestAsync(_config.Repository);
-            if (Updater.IsNewer(_release.Manifest.Launcher) && !Updater.AlreadyTried(_release.Manifest.Launcher))
+            bool online = true;
+            try
             {
-                PlayButton.IsEnabled = false;
+                _release = await Releases.LatestAsync(_config.Repository);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && Releases.LastKnown(_config.Repository) is { } known)
+            {
+                // GitHub ne répond pas : la version déjà connue suffit pour jouer.
+                CrashReport.Log("GitHub injoignable, dernière version connue reprise : " + ex.Message);
+                _release = known;
+                online = false;
+            }
+            if (online && Updater.IsNewer(_release.Manifest.Launcher) && !Updater.AlreadyTried(_release.Manifest.Launcher))
+            {
+                SetPhase(Phase.Updating);
                 try
                 {
                     if (await Updater.UpdateAsync(_release, new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2))))
@@ -641,7 +611,7 @@ public partial class MainWindow : Window
                         + ".\n\nCe launcher reste utilisable ; la mise à jour sera retentée au prochain démarrage.",
                         "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
-                PlayButton.IsEnabled = true;
+                SetPhase(Phase.Idle);
             }
             var news = _release.Manifest.News.ToList();
             if (!string.IsNullOrWhiteSpace(_release.Notes))
@@ -650,35 +620,17 @@ public partial class MainWindow : Window
             }
             NewsList.ItemsSource = news;
             RefreshServerPicker();
-            string installed = (Integrated ? Instance.EngineVersion : Instance.InstalledVersion) ?? "aucune";
-            if (installed != _release.Tag && Integrated && _captureDir == null)
+            SetStatus("", 0);
+            if (_captureDir == null)
             {
-                // Le launcher rattrape la version publiée tout de suite, en arrière-plan : JOUER sera immédiat.
-                PlayButton.IsEnabled = false;
-                try
-                {
-                    await Instance.SyncEngineAsync(_release, new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2)));
-                    installed = _release.Tag;
-                }
-                catch (Exception ex)
-                {
-                    SetStatus($"Mise à jour du jeu reportée au prochain lancement : {Errors.Plain(ex)}", 0);
-                    PlayButton.IsEnabled = true;
-                    UpdateServerText();
-                    return;
-                }
-                PlayButton.IsEnabled = true;
+                _ = PrepareInBackgroundAsync();
             }
-            SetStatus(installed == _release.Tag ? $"Version {_release.Tag} installée. Prêt."
-                : $"Version {_release.Tag} disponible (installée : {installed}).", 0);
-            ShowVersions();
         }
         catch (Exception ex)
         {
-            SetStatus("Impossible de joindre GitHub : " + Errors.Plain(ex), 0);
+            SetStatus("Impossible de lire la dernière version de Valcombe : " + Errors.Plain(ex), 0);
         }
         UpdateServerText();
-        RefreshPlayButton();
     }
 
     private string ServerAddress =>
@@ -695,14 +647,13 @@ public partial class MainWindow : Window
         _pickerLoading = true;
         ServerPicker.Items.Clear();
         string official = _release?.Manifest.Server ?? "";
-        ServerPicker.Items.Add(new ComboBoxItem
+        if (!string.IsNullOrWhiteSpace(official))
         {
-            Content = string.IsNullOrWhiteSpace(official) ? "Serveur de la version publiée" : $"Valcombe ({official})",
-            Tag = "",
-        });
+            ServerPicker.Items.Add(new ComboBoxItem { Content = "Serveur de Valcombe", Tag = "" });
+        }
         foreach (var sv in _config.Servers)
         {
-            ServerPicker.Items.Add(new ComboBoxItem { Content = $"{sv.Name} ({sv.Address})", Tag = sv.Address });
+            ServerPicker.Items.Add(new ComboBoxItem { Content = sv.Name, Tag = sv.Address });
         }
         // Une adresse saisie à la main dans les réglages reste proposée.
         bool known = string.IsNullOrWhiteSpace(_config.Server) || _config.Servers.Any(x => x.Address == _config.Server);
@@ -720,8 +671,15 @@ public partial class MainWindow : Window
         SavedServersList.Items.Clear();
         foreach (var sv in _config.Servers)
         {
-            SavedServersList.Items.Add(new ListBoxItem { Content = $"{sv.Name} · {sv.Address}", Tag = sv.Address });
+            SavedServersList.Items.Add(new ListBoxItem { Content = sv.Name == sv.Address ? sv.Address : $"{sv.Name} · {sv.Address}", Tag = sv.Address });
         }
+        if (_config.Servers.Count == 0)
+        {
+            SavedServersList.Items.Add(new ListBoxItem { Content = "Aucun pour l'instant : collez l'invitation d'un ami.", IsEnabled = false });
+        }
+        // Rien à choisir tant qu'il n'y a qu'un serveur, ou aucun.
+        ServerPicker.Visibility = ServerPicker.Items.Count > 1 || ServerPicker.Items.Count == 1 && ServerPicker.SelectedItem == null
+            ? Visibility.Visible : Visibility.Collapsed;
         _pickerLoading = false;
     }
 
@@ -732,37 +690,15 @@ public partial class MainWindow : Window
             return;
         }
         _config.Server = (string)item.Tag;
-        ServerBox.Text = _config.Server;
         _config.Save();
         UpdateServerText();
     }
 
-    private void AddServer(object sender, RoutedEventArgs e)
-    {
-        string address = NewServerAddress.Text.Trim();
-        if (address.Length == 0)
-        {
-            SetStatus("Indiquez l'adresse du serveur à enregistrer.", 0);
-            return;
-        }
-        string name = NewServerName.Text.Trim();
-        if (name.Length == 0)
-        {
-            name = address;
-        }
-        _config.Servers.RemoveAll(x => x.Address == address);
-        _config.Servers.Add(new SavedServer { Name = name, Address = address });
-        _config.Save();
-        NewServerName.Text = "";
-        NewServerAddress.Text = "";
-        RefreshServerPicker();
-        SetStatus($"Serveur « {name} » enregistré.", 0);
-    }
-
     private void RemoveServer(object sender, RoutedEventArgs e)
     {
-        if (SavedServersList.SelectedItem is not ListBoxItem item)
+        if (SavedServersList.SelectedItem is not ListBoxItem { Tag: string } item)
         {
+            SetStatus("Choisissez d'abord un serveur dans la liste.", 0);
             return;
         }
         string address = (string)item.Tag;
@@ -770,7 +706,6 @@ public partial class MainWindow : Window
         if (_config.Server == address)
         {
             _config.Server = "";
-            ServerBox.Text = "";
         }
         _config.Save();
         RefreshServerPicker();
@@ -813,7 +748,7 @@ public partial class MainWindow : Window
         {
             RefreshServerPicker();
         }
-        ServerText.Text = string.IsNullOrWhiteSpace(ServerAddress) ? "Aucun serveur : collez l'invitation d'un ami." : ServerAddress;
+        ServerText.Text = string.IsNullOrWhiteSpace(ServerAddress) ? "Aucun serveur : collez l'invitation d'un ami." : PlaceLine("");
         RefreshPlayButton();
         _ = RefreshServerStatusAsync();
     }
@@ -834,10 +769,15 @@ public partial class MainWindow : Window
         ServerDot.Fill = new SolidColorBrush(st.Online ? Color.FromRgb(0x5F, 0xB8, 0x5A) : Color.FromRgb(0xB0, 0x40, 0x3A));
         ShowMotd(st.Motd);
         ServerText.Text = !st.Online
-            ? $"{address} · hors ligne"
-            : $"{address} · en ligne, {st.Players}/{st.Max} {Accord.Pl(st.Players, "joueur", "joueurs")}"
+            ? PlaceLine("fermé pour l'instant")
+            : PlaceLine($"ouvert, {st.Players}/{st.Max} {Accord.Pl(st.Players, "joueur", "joueurs")}")
                 + (st.Names.Count > 0 ? Environment.NewLine + string.Join(", ", st.Names) : "");
     }
+
+    /// <summary>« Chez Léa · ouvert » ; la liste montre déjà le nom quand il y a plusieurs serveurs.</summary>
+    private string PlaceLine(string state) => ServerPicker.Visibility != Visibility.Visible
+        ? PlaceName + (state.Length > 0 ? " · " + state : "")
+        : state.Length > 0 ? char.ToUpperInvariant(state[0]) + state[1..] : "Recherche du serveur…";
 
     /// <summary>Description du serveur : la première ligne annonce la prochaine soirée, la seconde le salon.</summary>
     private void ShowMotd(string motd)
@@ -851,10 +791,10 @@ public partial class MainWindow : Window
         {
             when = char.ToUpperInvariant(when[0]) + when[1..];
         }
-        EveningKicker.Text = evening ? "PROCHAINE SOIRÉE" : rest.Length > 0 ? "EN CE MOMENT À VALCOMBE" : "UN JEU DE DÉDUCTION À CONTEUR, DANS MINECRAFT";
+        EveningKicker.Visibility = evening ? Visibility.Visible : Visibility.Collapsed;
         EveningTitle.Text = when.Length > 0 ? when : "Un bourg maudit. Un Démon parmi vous.";
-        EveningDetail.Text = rest.Length > 0 ? rest
-            : "Le jour, on débat, on accuse et on vote à l'horloge. La nuit, chacun se terre chez soi, et les pouvoirs s'éveillent.";
+        EveningDetail.Text = rest;
+        EveningDetail.Visibility = rest.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Le carnet du joueur : écrit par le mod à chaque passage au salon, lu ici.</summary>
@@ -927,250 +867,108 @@ public partial class MainWindow : Window
     private static int RecommendedMemoryGb(int total) =>
         Math.Max(2, Math.Min(total / 2, total <= 8 ? 3 : total <= 16 ? 4 : 6));
 
-    /// <summary>Préréglages de performance : quelques curseurs du launcher et des options avancées de Minecraft.</summary>
+    /// <summary>Les trois qualités : quelques curseurs, les packs du jeu et des options avancées de Minecraft.</summary>
     private void ApplyPreset(object sender, RoutedEventArgs e)
     {
-        string preset = (sender as Button)?.Tag as string ?? "equilibre";
-        (int render, int fps, Dictionary<string, string> extra, string label) = preset switch
+        if (_loading || _showingQuality || (sender as FrameworkElement)?.Tag is not string preset)
         {
-            "petite" => (6, 60, new Dictionary<string, string>
-            {
-                ["simulationDistance"] = "5", ["particles"] = "2", ["entityShadows"] = "false",
-                ["biomeBlendRadius"] = "0", ["mipmapLevels"] = "0",
-            }, "Petite machine"),
-            "haute" => (16, 240, new Dictionary<string, string>
-            {
-                ["simulationDistance"] = "12", ["particles"] = "0", ["entityShadows"] = "true",
-                ["biomeBlendRadius"] = "5", ["mipmapLevels"] = "4",
-            }, "Haute qualité"),
-            _ => (10, 120, new Dictionary<string, string>
-            {
-                ["simulationDistance"] = "8", ["particles"] = "1", ["entityShadows"] = "true",
-                ["biomeBlendRadius"] = "2", ["mipmapLevels"] = "4",
-            }, "Équilibré"),
-        };
+            return;
+        }
+        UsePreset(preset);
+        PresetHint.Text = "C'est noté : le jeu l'appliquera à son prochain lancement.";
+    }
+
+    private void UsePreset(string preset)
+    {
+        var (render, fps, hd, shaders, extra) = Preset(preset);
+        _loading = true; // une seule écriture, à la fin
         RenderSlider.Value = render;
         FpsSlider.Value = fps;
-        OptionChanged(sender, e);
+        HdBox.IsChecked = hd;
+        ShadersBox.IsChecked = shaders;
+        _loading = false;
+        _config.Quality = preset;
+        _config.HdTextures = hd;
+        _config.Shaders = shaders;
+        OptionChanged(this, new RoutedEventArgs());
         foreach (string dir in new[] { Profile.Dir }.Concat(Profile.GameDirs.Where(Directory.Exists)))
         {
             Instance.ApplyValues(extra, dir);
         }
-        PresetHint.Text = $"Préréglage « {label} » appliqué. Il prendra effet au prochain lancement du jeu.";
     }
 
-    private bool Integrated => !string.IsNullOrWhiteSpace(_config.MicrosoftClientId);
-
-    private void RefreshAccount()
+    private static (int Render, int Fps, bool Hd, bool Shaders, Dictionary<string, string> Extra) Preset(string name) => name switch
     {
-        SignOutButton.Visibility = Integrated && MicrosoftAuth.HasSavedAccount ? Visibility.Visible : Visibility.Collapsed;
-        RefreshPlayButton();
-        if (Integrated)
+        "petite" => (6, 60, false, false, new Dictionary<string, string>
         {
-            string t = MicrosoftAuth.HasSavedAccount ? "Compte Microsoft enregistré (connexion intégrée)." : "Aucun compte : connectez-vous.";
-            AccountText.Text = t;
-            AccountShort.Text = t;
+            ["simulationDistance"] = "5", ["particles"] = "2", ["entityShadows"] = "false",
+            ["biomeBlendRadius"] = "0", ["mipmapLevels"] = "0",
+        }),
+        "haute" => (16, 240, true, true, new Dictionary<string, string>
+        {
+            ["simulationDistance"] = "12", ["particles"] = "0", ["entityShadows"] = "true",
+            ["biomeBlendRadius"] = "5", ["mipmapLevels"] = "4",
+        }),
+        _ => (10, 120, true, false, new Dictionary<string, string>
+        {
+            ["simulationDistance"] = "8", ["particles"] = "1", ["entityShadows"] = "true",
+            ["biomeBlendRadius"] = "2", ["mipmapLevels"] = "4",
+        }),
+    };
+
+    private bool _showingQuality;
+
+    private void ShowQuality()
+    {
+        _showingQuality = true;
+        QualityPetite.IsChecked = _config.Quality == "petite";
+        QualityEquilibre.IsChecked = _config.Quality == "equilibre";
+        QualityHaute.IsChecked = _config.Quality == "haute";
+        _showingQuality = false;
+    }
+
+    /// <summary>Un réglage changé à la main : aucun des trois choix n'est plus montré comme celui en cours.</summary>
+    private void ForgetQualityIfChanged()
+    {
+        if (_config.Quality.Length == 0)
+        {
             return;
         }
-        string? name = Prism.IsInstalled && Prism.HasAccount() ? Prism.AccountName() : null;
-        string text = !Prism.IsInstalled
-            ? "Pas encore connecté : la connexion vous sera proposée au premier clic sur le bouton doré."
-            : name != null ? $"Connecté : {name}." : "Aucun compte enregistré.";
-        AccountText.Text = text;
-        AccountShort.Text = text;
-    }
-
-    /// <summary>Connexion intégrée : affiche le code, ouvre la page Microsoft, garde le compte.</summary>
-    private async Task<MinecraftAccount> SignInAsync()
-    {
-        var auth = new MicrosoftAuth(_config.MicrosoftClientId);
-        var saved = await auth.RefreshAsync(CancellationToken.None);
-        if (saved != null)
+        var p = Preset(_config.Quality);
+        if ((int)RenderSlider.Value != p.Render || (int)FpsSlider.Value != p.Fps
+            || HdBox.IsChecked != p.Hd || ShadersBox.IsChecked != p.Shaders)
         {
-            RememberHost(saved);
-            return saved;
+            _config.Quality = "";
+            ShowQuality();
         }
-        var account = await auth.SignInAsync(code =>
-        {
-            CodeBox.Text = code.UserCode;
-            CodeBox.Visibility = Visibility.Visible;
-            Clipboard.SetText(code.UserCode);
-            SetStatus($"Saisissez le code {code.UserCode} (déjà copié) sur la page Microsoft qui s'ouvre.", 0);
-            Process.Start(new ProcessStartInfo(code.VerificationUri) { UseShellExecute = true });
-        }, CancellationToken.None);
-        CodeBox.Visibility = Visibility.Collapsed;
-        RememberHost(account);
-        RefreshAccount();
-        return account;
     }
 
-    private void SignOut(object sender, RoutedEventArgs e)
+    /// <summary>Premier lancement : la mémoire et la qualité conviennent à ce PC sans que le joueur ait rien à régler.</summary>
+    private void SetUpNewcomer()
     {
-        MicrosoftAuth.SignOut();
-        RefreshAccount();
-        SetStatus("Déconnecté.", 0);
-    }
-
-    private async void ManageAccount(object sender, RoutedEventArgs e)
-    {
-        if (Integrated)
+        int total = TotalMemoryGb();
+        if (!_config.IsNew || total <= 0)
         {
-            PlayButton.IsEnabled = false; // une seule connexion à la fois
-            try
-            {
-                var a = await SignInAsync();
-                SetStatus($"Connecté : {a.Name}.", 0);
-                if (ReferenceEquals(sender, PlayButton))
-                {
-                    ShowPage("Home"); // venu du bouton du bas : retour à l'accueil, le bouton dit la suite
-                }
-            }
-            catch (Exception ex)
-            {
-                SetStatus("Erreur : " + Errors.Plain(ex), 0);
-            }
-            finally
-            {
-                PlayButton.IsEnabled = true;
-            }
             return;
         }
-        try
+        _config.MaxMemoryMb = RecommendedMemoryGb(total) * 1024;
+        if (Profile.NewestOptions() == null)
         {
-            if (!Prism.IsInstalled)
-            {
-                await Prism.InstallAsync(new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2)));
-            }
-            SetStatus("Fenêtre de connexion ouverte : Comptes → Ajouter Microsoft, puis suivez les étapes.", 0);
-            string? who = await Prism.ConnectAsync();
-            SetStatus(who != null ? $"Connecté : {who}." : "Connexion annulée.", 0);
+            // Fluide d'abord : la mémoire dit si le PC est modeste, rien ne dit si sa carte graphique tient les shaders.
+            _config.Quality = total <= 8 ? "petite" : "equilibre";
+            var p = Preset(_config.Quality);
+            _config.Minecraft.RenderDistance = p.Render;
+            _config.Minecraft.MaxFps = p.Fps;
+            _config.HdTextures = p.Hd;
+            _config.Shaders = p.Shaders;
         }
-        catch (Exception ex)
-        {
-            SetStatus("Erreur : " + Errors.Plain(ex), 0);
-        }
+        _config.Save();
     }
 
     private void OpenFolder(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(Paths.DataDir);
         Process.Start(new ProcessStartInfo("explorer.exe", Paths.DataDir));
-    }
-
-    private void RepairInstall(object sender, RoutedEventArgs e)
-    {
-        Instance.Repair();
-        SetStatus("Installation réinitialisée : les mods seront retéléchargés au prochain lancement.", 0);
-    }
-
-    // ------------------------------------------------------------------
-    // Jouer
-    // ------------------------------------------------------------------
-    private async void Play(object sender, RoutedEventArgs e)
-    {
-        PlayButton.IsEnabled = false;
-        var progress = new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2));
-        try
-        {
-            if (Integrated)
-            {
-                await PlayWithEngineAsync(progress);
-                return;
-            }
-            if (!Prism.IsInstalled)
-            {
-                await Prism.InstallAsync(progress);
-            }
-            if (_release == null && !string.IsNullOrWhiteSpace(_config.Repository))
-            {
-                await RefreshReleaseAsync();
-            }
-            if (_release != null && Instance.InstalledVersion != _release.Tag)
-            {
-                await Instance.SyncAsync(_release, _config, progress, repair: false);
-                ShowVersions();
-            }
-            else if (Instance.InstalledVersion == null)
-            {
-                throw new InvalidOperationException("Aucune version installée : renseignez le dépôt GitHub dans les Réglages.");
-            }
-            Instance.PrepareOptions(_config.Minecraft, Paths.GameDir);
-            if (_release != null)
-            {
-                await Instance.SyncExtrasAsync(_release, Paths.GameDir, _config, progress);
-            }
-            if (!Prism.HasAccount())
-            {
-                SetStatus("Première connexion : dans la fenêtre qui s'ouvre, Comptes → Ajouter Microsoft, puis suivez les étapes. "
-                    + "Elle se refermera toute seule.", 0);
-                string? who = await Prism.ConnectAsync();
-                if (who == null)
-                {
-                    SetStatus("Connexion annulée.", 0);
-                    return;
-                }
-                SetStatus($"Connecté : {who}.", 0);
-                RefreshAccount();
-            }
-            SetStatus("Lancement de Minecraft…", 1);
-            Prism.Launch(_playAddress ?? ServerAddress);
-            if (CloseAfterLaunch)
-            {
-                await Task.Delay(1500);
-                Close();
-            }
-        }
-        catch (Exception ex)
-        {
-            SetStatus("Erreur : " + Errors.Plain(ex), 0);
-        }
-        finally
-        {
-            _playAddress = null;
-            PlayButton.IsEnabled = true;
-            RefreshAccount();
-        }
-    }
-
-    /// <summary>Notre moteur : connexion intégrée, téléchargements, lancement direct (sans Prism).</summary>
-    private async Task PlayWithEngineAsync(IProgress<(string, double)> progress)
-    {
-        if (_release == null)
-        {
-            await RefreshReleaseAsync();
-        }
-        var release = _release ?? throw new InvalidOperationException("Version introuvable : vérifiez le dépôt GitHub.");
-        var account = await SignInAsync();
-        SetStatus($"Connecté : {account.Name}. Préparation du jeu…", 0);
-        var plan = await Engine.PrepareAsync(release.Manifest.Minecraft, release.Manifest.Loader);
-        await Engine.DownloadAsync(plan, progress);
-        await Instance.SyncEngineAsync(release, progress);
-        ShowVersions();
-        Instance.PrepareOptions(_config.Minecraft, Engine.GameDir);
-        await Instance.SyncExtrasAsync(release, Engine.GameDir, _config, progress);
-        SetStatus("Lancement de Minecraft…", 1);
-        var game = Engine.Launch(plan, Engine.BuildArguments(plan, account, _config.MicrosoftClientId, _config.MaxMemoryMb,
-            _playAddress ?? ServerAddress));
-        if (!CloseAfterLaunch)
-        {
-            // Le jeu s'arrête brutalement : on propose le rapport de plantage.
-            game.EnableRaisingEvents = true;
-            game.Exited += (_, _) => Dispatcher.Invoke(() =>
-            {
-                Profile.Sync(); // les réglages faits pendant la partie partent dans le profil
-                if (game.ExitCode != 0
-                    && MessageBox.Show(this, "Le jeu s'est arrêté brutalement. Préparer un rapport de plantage à envoyer à l'hôte ?",
-                        "Les Cendres de Valcombe", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
-                {
-                    MakeCrashReport(this, new RoutedEventArgs());
-                }
-            });
-        }
-        if (CloseAfterLaunch)
-        {
-            await Task.Delay(1500);
-            Close();
-        }
     }
 
     /// <summary>Notes de version (Markdown de GitHub) en texte simple : titres, gras et puces lisibles.</summary>
@@ -1405,7 +1203,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Adresses à donner aux amis du même réseau, chacune avec son bouton « Copier ».</summary>
+    /// <summary>Adresses à donner aux amis du même réseau, chacune avec son invitation à copier.</summary>
     private void BuildAddresses()
     {
         HostAddresses.Children.Clear();
@@ -1418,55 +1216,56 @@ public partial class MainWindow : Window
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             row.Children.Add(new TextBox { Text = address, IsReadOnly = true, Width = 220, FontFamily = new FontFamily("Consolas"), FontSize = 14 });
-            var copy = new Button { Content = "Copier l'adresse", Style = (Style)FindResource("Ghost"), Margin = new Thickness(10, 0, 0, 0) };
-            copy.Click += (_, _) =>
-            {
-                Clipboard.SetText(address);
-                SetStatus($"Adresse {address} copiée : envoyez-la à vos amis.", 0);
-            };
             var invite = new Button { Content = "Copier l'invitation", Style = (Style)FindResource("Wax"), Margin = new Thickness(10, 0, 0, 0) };
             invite.Click += (_, _) => CopyInvitation(address);
             row.Children.Add(invite);
-            row.Children.Add(copy);
             HostAddresses.Children.Add(row);
         }
     }
 
+    /// <summary>L'état du serveur montré par les captures.</summary>
+    private LocalServer.State _captureHost = LocalServer.State.Running;
+
     /// <summary>Met la page Héberger et la page Atelier à jour : état, joueurs, journal, boutons.</summary>
     private void RefreshHost()
     {
-        var st = _captureDir != null ? LocalServer.State.Running : _server.Current;
+        var st = _captureDir != null ? _captureHost : _server.Current;
         var players = _captureDir != null ? new List<string> { "Yoann", "Lea", "Hugo" } : _server.Players.ToList();
         (string title, Brush dot) = st switch
         {
-            LocalServer.State.Running => ("Serveur en ligne", (Brush)FindResource("Good")),
-            LocalServer.State.Preparing => ("Installation du serveur…", (Brush)FindResource("Gold")),
-            LocalServer.State.Starting => ("Démarrage du serveur…", (Brush)FindResource("Gold")),
-            LocalServer.State.Stopping => ("Arrêt du serveur…", (Brush)FindResource("Gold")),
-            _ => ("Serveur arrêté", new SolidColorBrush(Color.FromRgb(0x8A, 0x80, 0x80))),
+            LocalServer.State.Running => ("Votre soirée est ouverte", (Brush)FindResource("Good")),
+            LocalServer.State.Preparing => ("Installation…", (Brush)FindResource("Gold")),
+            LocalServer.State.Starting => ("Ouverture de votre soirée…", (Brush)FindResource("Gold")),
+            LocalServer.State.Stopping => ("Fermeture…", (Brush)FindResource("Gold")),
+            _ => ("Recevez vos amis sur ce PC", new SolidColorBrush(Color.FromRgb(0x8A, 0x80, 0x80))),
         };
         HostStateText.Text = title;
         HostDot.Fill = dot;
         NavHostDot.Visibility = st == LocalServer.State.Running ? Visibility.Visible : Visibility.Collapsed;
         HostDetail.Text = st switch
         {
-            LocalServer.State.Running => (players.Count == 0 ? "Personne n'est encore connecté. Donnez l'adresse ci-dessous à vos amis."
+            LocalServer.State.Running => (players.Count == 0 ? "Personne n'est encore là : envoyez l'invitation à vos amis. Gardez le launcher ouvert, le fermer met fin à la soirée."
                 : $"{Accord.N(players.Count, "joueur connecté", "joueurs connectés")} : {string.Join(", ", players)}")
                 + (_server.Notice.Length > 0 ? Environment.NewLine + _server.Notice : ""),
             LocalServer.State.Preparing => "Téléchargement de Java, de Fabric et des mods du serveur : une seule fois.",
             LocalServer.State.Starting => "La première fois, le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.",
             LocalServer.State.Stopping => "Le monde est enregistré…",
             _ => _server.LastError.Length > 0 ? _server.LastError
-                : _server.IsInstalled ? "Prêt à démarrer." : "Le serveur sera installé au premier démarrage (environ 250 Mo).",
+                : "Un clic, et Valcombe s'ouvre chez vous" + (_server.IsInstalled ? "." : " : le launcher installe tout la première fois (environ 250 Mo).")
+                    + " Gardez le launcher ouvert pendant la soirée.",
         };
         HostStartButton.Content = st switch
         {
-            LocalServer.State.Stopped => "Démarrer le serveur",
-            LocalServer.State.Running => "Arrêter le serveur",
-            LocalServer.State.Stopping => "Arrêt…",
-            _ => "Démarrage…",
+            LocalServer.State.Stopped => "Ouvrir ma soirée",
+            LocalServer.State.Running => "Fermer la soirée",
+            LocalServer.State.Stopping => "Fermeture…",
+            _ => "Ouverture…",
         };
-        HostStartButton.IsEnabled = st is LocalServer.State.Stopped or LocalServer.State.Running;
+        bool open = st == LocalServer.State.Running;
+        HostStartButton.IsEnabled = open || st == LocalServer.State.Stopped && _config.HostEulaAccepted;
+        HostStartButton.Style = (Style)FindResource(open ? "Ghost" : "Wax");
+        HostPlayButton.Visibility = HostInviteCard.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        HostEulaPanel.Visibility = _config.HostEulaAccepted || open ? Visibility.Collapsed : Visibility.Visible;
         string? url = _captureDir != null ? "http://localhost:25570/atelier" : _server.AtelierUrl;
         AtelierCopyButton.IsEnabled = url != null;
         AtelierOpenButton.Content = url != null ? "Ouvrir l'Atelier" : st == LocalServer.State.Stopped ? "Démarrer et ouvrir l'Atelier" : "Ouverture…";
@@ -1474,7 +1273,7 @@ public partial class MainWindow : Window
         AtelierStateText.Text = url != null ? "L'Atelier est ouvert sur ce PC. Le serveur tourne : vos amis peuvent aussi vous rejoindre (page Héberger)."
             : st == LocalServer.State.Stopped
                 ? (_config.HostEulaAccepted ? "Le serveur de ce PC démarre, puis l'Atelier s'ouvre dans votre navigateur."
-                    : "Avant la première ouverture, acceptez le contrat de Minecraft sur la page « Héberger une partie ».")
+                    : "Avant la première ouverture, acceptez le contrat de Minecraft sur la page Héberger.")
                 : "Le serveur démarre : l'Atelier s'ouvrira dès qu'il sera prêt.";
         if (!string.Equals(HostLog.Text, _server.LogText, StringComparison.Ordinal))
         {
@@ -1517,7 +1316,7 @@ public partial class MainWindow : Window
         if (!_config.HostEulaAccepted)
         {
             ShowPage("Host");
-            SetStatus("Avant d'héberger, lisez et acceptez le contrat de Minecraft (case sous le bouton Démarrer).", 0);
+            SetStatus("Avant d'héberger, lisez et acceptez le contrat de Minecraft (la case ci-dessus).", 0);
             return false;
         }
         if (_release == null)
@@ -1530,7 +1329,7 @@ public partial class MainWindow : Window
             return false;
         }
         // Le pseudo de l'hôte, s'il s'est déjà connecté : pas de fenêtre de connexion pour héberger.
-        if (string.IsNullOrWhiteSpace(_config.HostName) && Integrated && MicrosoftAuth.HasSavedAccount)
+        if (string.IsNullOrWhiteSpace(_config.HostName) && MicrosoftAuth.HasSavedAccount)
         {
             try
             {
@@ -1594,12 +1393,12 @@ public partial class MainWindow : Window
 
     private void PlayOnHost()
     {
-        if (!PlayButton.IsEnabled)
+        if (_phase != Phase.Idle)
         {
             return; // un lancement est déjà en cours
         }
         _playAddress = _config.HostPort == 25565 ? "localhost" : "localhost:" + _config.HostPort;
-        Play(this, new RoutedEventArgs());
+        _ = PlayAsync();
     }
 
     private async void OpenAtelier(object sender, RoutedEventArgs e)
@@ -1627,8 +1426,7 @@ public partial class MainWindow : Window
     {
         if (_server.AtelierUrl != null)
         {
-            Clipboard.SetText(_server.AtelierUrl);
-            SetStatus("Lien de l'Atelier copié. Ne le partagez pas : il donne tous les droits sur l'Atelier.", 0);
+            SetStatus(Copy(_server.AtelierUrl) ? "Lien de l'Atelier copié. Ne le partagez pas : il donne tous les droits sur l'Atelier." : CopyRefused, 0);
         }
     }
 
@@ -1677,9 +1475,8 @@ public partial class MainWindow : Window
             }
             _publicAddress = _config.HostPort == 25565 ? ip : $"{ip}:{_config.HostPort}";
             HostPublicInvite.Visibility = Visibility.Visible;
-            Clipboard.SetText(_publicAddress);
             HostPublicText.Text = $"Votre adresse publique : {ip}" + (_config.HostPort == 25565 ? "" : $":{_config.HostPort}")
-                + " (copiée). Elle ne mène à ce PC qu'une fois les ports ouverts sur la box, et peut changer d'un jour à l'autre.";
+                + ". Elle ne mène à ce PC qu'une fois les ports ouverts sur la box, et peut changer d'un jour à l'autre.";
         }
         catch (Exception ex)
         {
@@ -1801,7 +1598,9 @@ public partial class MainWindow : Window
             new() { Name = "Soirée du vendredi", Address = "vendredi.exemple.fr:25570" },
         };
         RefreshServerPicker();
-        ServerText.Text = "valcombe.exemple.fr · en ligne, 7/20 joueurs" + Environment.NewLine + "Léa, Hugo, Inès, Malo";
+        _config.Server = "vendredi.exemple.fr:25570";
+        RefreshServerPicker();
+        ServerText.Text = PlaceLine("ouvert, 7/20 joueurs") + Environment.NewLine + "Léa, Hugo, Inès, Malo";
         ServerDot.Fill = new SolidColorBrush(Color.FromRgb(0x5F, 0xB8, 0x5A));
         ShowMotd("Prochaine soirée : vendredi 21 h\n5 inscrits au salon · « Le Bal masqué »");
         string demo = Path.Combine(Path.GetTempPath(), "valcombe-apercu-carnet");
@@ -1814,6 +1613,7 @@ public partial class MainWindow : Window
         Profile.GameDirsOverride = new[] { demo };
         _config.HostGuests = new List<string> { "Lea", "Hugo", "Ines" };
         _config.HostName = "Yoann";
+        _config.HostEulaAccepted = true;
         HostNameBox.Text = "Yoann";
         // Page Serveur : ce PC et un serveur distant, tous deux fictifs (aucune requête ne sort).
         _config.RemoteServers = new List<Services.Admin.RemoteServer>
@@ -1825,7 +1625,8 @@ public partial class MainWindow : Window
             },
             new() { Id = "apercu-asso", Name = "Serveur de l'association", Host = "10.8.0.12", ApiPort = Services.Admin.AdminClient.DefaultPort },
         };
-        foreach (string page in new[] { "Home", "Host", "Server", "Atelier", "Guide", "Carnet", "Game", "Look", "Settings", "Account" })
+        await CaptureStartAsync(dir);
+        foreach (string page in new[] { "Home", "Host", "Server", "Atelier", "Guide", "Carnet", "Game", "Settings" })
         {
             ShowPage(page);
             await Task.Delay(450);
