@@ -47,6 +47,8 @@ jobs:
           if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "Le launcher ne s'est pas fermé." }
           $n = (Get-ChildItem captures -Filter *.png -ErrorAction SilentlyContinue).Count
           Write-Host "$n captures"
+          # Le journal du launcher dit pourquoi une page ne s'est pas ouverte.
+          Get-ChildItem (Split-Path $exe) -Recurse -Filter launcher.log | Get-Content | Write-Host
           if ($n -lt 10) { throw "Il manque des pages." }
       - name: Captures du launcher
         if: always()

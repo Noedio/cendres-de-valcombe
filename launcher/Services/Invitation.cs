@@ -7,7 +7,7 @@ namespace Valcombe.Launcher.Services;
 /// <summary>Une invitation à jouer : le nom du serveur (ou de son hôte) et son adresse.</summary>
 /// <remarks>
 /// Elle voyage dans un lien, <c>valcombe://rejoindre/adresse/nom</c>, que Windows ouvre avec ce launcher. Les messageries
-/// ne rendent pas toutes ce lien cliquable : le message entier se colle aussi dans « J'ai une invitation ». Un lien peut
+/// ne rendent pas toutes ce lien cliquable : le message entier se colle aussi dans « Coller une invitation ». Un lien peut
 /// venir de n'importe qui : l'adresse est vérifiée ici, et rien ne se fait sans l'accord du joueur.
 /// </remarks>
 public sealed record Invitation(string Name, string Address)
@@ -21,7 +21,7 @@ public sealed record Invitation(string Name, string Address)
     public string Link => $"{Scheme}://rejoindre/{Address}/{Uri.EscapeDataString(Name)}";
 
     /// <summary>Le message à envoyer à ses amis : une phrase, la marche à suivre et le lien.</summary>
-    public string Message => $"{Name} t'invite à une soirée Valcombe ! Ouvre le launcher, clique « J'ai une invitation » et colle ce message : {Link}";
+    public string Message => $"{Name} t'invite à une soirée Valcombe ! Copie ce message et ouvre le launcher : il te propose de nous rejoindre. {Link}";
 
     /// <summary>L'invitation contenue dans ce texte (message entier, lien seul, ou simple adresse), ou null.</summary>
     public static Invitation? Parse(string? text)

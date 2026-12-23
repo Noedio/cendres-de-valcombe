@@ -1,31 +1,16 @@
-# Connexion Microsoft intégrée au launcher — démarche
+# Connexion Microsoft du launcher
 
-Aujourd'hui, le launcher confie la connexion à Prism Launcher : le compte Microsoft y est enregistré une fois pour toutes. Pour que le launcher Valcombe se connecte lui-même, Microsoft demande deux choses. C'est gratuit, mais l'accord prend de quelques jours à quelques semaines.
+Le launcher connecte lui-même les comptes Microsoft avec l'application Azure « Valcombe Launcher », validée par Microsoft pour les services Minecraft. Son identifiant public est `LauncherConfig.DefaultClientId`.
 
-## 1. Déclarer l'application sur Azure
+## Ce que doit dire la fiche Azure
 
-1. Ouvrez https://portal.azure.com avec un compte Microsoft (le vôtre convient).
-2. Allez dans **Microsoft Entra ID → Inscriptions d'applications → Nouvelle inscription**.
-   - Nom : `Valcombe Launcher`.
-   - Types de comptes : **Comptes Microsoft personnels uniquement**.
-   - URI de redirection : plateforme **Client public/natif (mobile et bureau)**, valeur `http://localhost`.
-3. Dans **Authentification**, activez **Autoriser les flux clients publics** (connexion par code affiché à l'écran).
-4. Notez l'**ID d'application (client)** affiché sur la page « Vue d'ensemble ». Ce n'est pas un secret.
+Sur https://portal.azure.com, **Microsoft Entra ID → Inscriptions d'applications → Valcombe Launcher → Authentification** :
 
-## 2. Demander l'accès aux services Minecraft
+- plateforme **Applications mobiles et de bureau**, avec l'URI de redirection `http://localhost` : c'est elle qui permet au navigateur de revenir tout seul au launcher. Le port n'a pas à être précisé ;
+- **Autoriser les flux clients publics** : oui (connexion par code, en secours).
 
-Les nouvelles applications sont refusées par les services Minecraft tant que Microsoft ne les a pas validées. Déposez la demande avec le formulaire officiel de validation des applications tierces, en indiquant l'ID d'application : https://aka.ms/mce-reviewappid
+Sans `http://localhost`, rien ne casse : le launcher s'en aperçoit avant d'ouvrir le navigateur et affiche un code à saisir. `launcher.log` le note.
 
-Je n'ai pas pu vérifier que ce lien est toujours le bon. S'il ne fonctionne plus, cherchez « Minecraft AppID review form » sur le site d'aide de Microsoft.
+## Ce qui est gardé
 
-Décrivez le launcher honnêtement : un launcher privé pour une communauté d'amis, qui connecte des comptes ayant acheté le jeu et lance Minecraft avec un mod.
-
-## 3. Ensuite
-
-Quand Microsoft a donné son accord, envoyez-moi l'ID d'application. J'ajouterai au launcher :
-
-- la connexion par code (« Rendez-vous sur microsoft.com/link et saisissez ce code »), sans mot de passe tapé dans le launcher ;
-- l'enregistrement du compte, chiffré avec la protection Windows (DPAPI) dans `ValcombeData`, pour ne pas se reconnecter à chaque fois ;
-- le lancement direct du jeu, sans passer par Prism.
-
-En attendant, tout fonctionne déjà avec Prism.
+`ValcombeData/compte.bin` (jeton de renouvellement) et `ValcombeData/session.bin` (session de jeu du jour), chiffrés avec la protection Windows (DPAPI) : illisibles sur un autre PC ou avec un autre compte Windows. Le mot de passe ne passe jamais par le launcher.

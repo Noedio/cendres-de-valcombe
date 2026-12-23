@@ -20,7 +20,7 @@ public static class CrashReport
         }
         using var archive = ZipFile.Open(zip, ZipArchiveMode.Create);
         int added = 0;
-        foreach (string gameDir in new[] { Engine.GameDir, Paths.GameDir }.Distinct())
+        foreach (string gameDir in new[] { Engine.GameDir, Paths.OldGameDir })
         {
             string label = gameDir == Engine.GameDir ? "jeu" : "prism";
             added += Add(archive, Path.Combine(gameDir, "logs", "latest.log"), $"{label}/latest.log");
