@@ -336,7 +336,7 @@ public final class Workshop {
 		RoleDef mine = creations.roles().stream().filter(d -> d.id.equals(roleId)).findFirst().orElse(null);
 		if (mine != null) {
 			m.put("nom", mine.nom);
-			m.put("embleme", mine.embleme);
+			m.put("embleme", mine.look());
 			m.put("mal", mine.type().evil());
 			m.put("cree", true);
 			return m;
@@ -361,7 +361,7 @@ public final class Workshop {
 			m.put("camp", d.camp);
 			m.put("campTexte", d.type().displayName);
 			m.put("mal", d.type().evil());
-			m.put("embleme", d.embleme);
+			m.put("embleme", d.look());
 			m.put("texte", d.texte == null ? "" : d.texte);
 			m.put("premiereNuit", wake(d.premiereNuit));
 			m.put("autresNuits", wake(d.autresNuits));

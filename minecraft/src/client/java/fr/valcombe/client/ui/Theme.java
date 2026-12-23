@@ -39,9 +39,9 @@ public final class Theme {
 	 * l'écran ne dépend que du rectangle passé à image().
 	 */
 	/** Disques de siège (token_good, token_evil, token_neutral) et calques (token_dead, token_selected, token_hover). */
-	public static final int TOKEN_TEX = 128;
+	public static final int TOKEN_TEX = 256;
 	/** Emblèmes des rôles (roles/*.png). */
-	public static final int ICON_TEX = 128;
+	public static final int ICON_TEX = 256;
 	/** Lune, soleil et sablier de l'affichage en jeu. */
 	public static final int HUD_TEX = 128;
 	/** Marqueurs du grimoire (marker_*.png). */

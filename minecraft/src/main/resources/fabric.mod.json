@@ -5,6 +5,7 @@
 	"name": "Les Cendres de Valcombe",
 	"description": "Jeu de déduction sociale à Conteur : Citadins et Étrangers contre Sbires et Démon.",
 	"authors": ["yoann"],
+	"icon": "assets/valcombe/icon.png",
 	"license": "All-Rights-Reserved",
 	"environment": "*",
 	"entrypoints": {

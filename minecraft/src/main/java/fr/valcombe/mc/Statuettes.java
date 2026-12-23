@@ -9,7 +9,7 @@ import java.util.Locale;
 /**
  * Les statuettes des rôles dans le monde : le présentoir du mur (hub et salle d'attente du village), des étagères où
  * chaque rôle du script a sa statuette et son nom, et leur modèle pour la révélation de fin de partie. Un rôle créé dans
- * l'Atelier n'a pas de statuette : il garde son jeton. Avec les effets réduits, tous les rôles gardent leur jeton.
+ * l'Atelier prend la statuette du rôle auquel il ressemble. Avec les effets réduits, tous les rôles gardent leur jeton.
  * <p>
  * Le client choisit lui-même entre le modèle détaillé et les modèles allégés, selon la distance. Chaque entité a une
  * taille ({@code width}, {@code height}) : le jeu ne dessine pas celles qui sont hors du champ de vision.
@@ -34,9 +34,9 @@ public final class Statuettes {
 	private Statuettes() {
 	}
 
-	/** Le modèle de la statuette de ce rôle, ou null (rôle créé). */
+	/** Le modèle de la statuette de ce rôle ; un rôle créé prend celle du rôle auquel il ressemble. */
 	public static String model(Role r) {
-		return r.custom() ? null : "figurine_" + r.name().toLowerCase(Locale.ROOT);
+		return "figurine_" + r.icon;
 	}
 
 	/** Le nombre d'étagères qui donne les plus grandes statuettes ; une étagère de plus si elles n'y perdent presque rien, pour les espacer. */

@@ -45,10 +45,6 @@ import net.minecraft.server.level.ServerPlayer;
  */
 final class Atelier {
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-	/** Emblèmes de la bibliothèque, en plus de ceux des rôles intégrés. */
-	static final List<String> EMBLEMS = List.of("e_etoile", "e_lune", "e_soleil", "e_cle", "e_plume", "e_oeil", "e_coeur",
-		"e_epee", "e_bouclier", "e_couronne", "e_livre", "e_fiole", "e_rose", "e_cloche", "e_lanterne", "e_masque",
-		"e_ancre", "e_corbeau", "e_serpent", "e_main");
 	/** Nom d'une partie d'essai créée depuis la page (comme l'API d'administration). */
 	static final int MAX_GAME_NAME = 40;
 
@@ -251,36 +247,39 @@ final class Atelier {
 	// ------------------------------------------------------------------
 	// Pages
 	// ------------------------------------------------------------------
+	/** Les fichiers que la page demande : leur adresse, les noms permis, leur dossier dans le mod, leur type. */
+	private record PageFiles(String route, String names, String folder, String type) {
+	}
+
+	private static final List<PageFiles> PAGE_FILES = List.of(
+		new PageFiles("/atelier/embleme/", "[a-z_0-9]{2,30}\\.png", "/assets/valcombe/textures/gui/roles/", "image/png"),
+		new PageFiles("/atelier/statuette/", "[a-z]{2,30}\\.webp", "/valcombe/atelier/statuettes/", "image/webp"),
+		new PageFiles("/atelier/image/", "(logo|papier)\\.png", "/valcombe/atelier/", "image/png"),
+		new PageFiles("/atelier/police/", "(alegreya_sans(_medium)?|cinzel)\\.ttf", "/assets/valcombe/font/hd/", "font/ttf"));
+
+	/** Un fichier de la page, prêt à partir. */
+	record PageFile(String type, byte[] bytes) {
+	}
+
+	/** Le fichier de cette adresse, ou null s'il n'est pas de ceux que la page demande. */
+	static PageFile pageFile(String path) throws IOException {
+		for (PageFiles f : PAGE_FILES) {
+			String name = path.startsWith(f.route()) ? path.substring(f.route().length()) : "";
+			if (name.matches(f.names())) {
+				try (InputStream in = Atelier.class.getResourceAsStream(f.folder() + name)) {
+					return in == null ? null : new PageFile(f.type(), in.readAllBytes());
+				}
+			}
+		}
+		return null;
+	}
+
 	void page(HttpExchange ex) throws IOException {
 		String path = ex.getRequestURI().getPath();
-		if (path.startsWith("/atelier/embleme/")) {
-			String name = path.substring("/atelier/embleme/".length()).replace(".png", "");
-			if (!name.matches("[a-z_0-9]{2,30}")) {
-				send(ex, 404, "text/plain", "Introuvable".getBytes(StandardCharsets.UTF_8));
-				return;
-			}
-			try (InputStream in = Atelier.class.getResourceAsStream("/assets/valcombe/textures/gui/roles/" + name + ".png")) {
-				if (in == null) {
-					send(ex, 404, "text/plain", "Introuvable".getBytes(StandardCharsets.UTF_8));
-					return;
-				}
-				ex.getResponseHeaders().set("Cache-Control", "max-age=3600");
-				send(ex, 200, "image/png", in.readAllBytes());
-			}
-			return;
-		}
-		if (path.startsWith("/atelier/costume/")) {
-			// L'apparence d'un rôle à la révélation finale (skin 64 × 64) : la page en dessine le personnage de face.
-			String name = path.substring("/atelier/costume/".length()).replace(".png", "");
-			try (InputStream in = name.matches("[a-z]{2,30}")
-				? Atelier.class.getResourceAsStream("/assets/valcombe/textures/entity/role/" + name + ".png") : null) {
-				if (in == null) {
-					send(ex, 404, "text/plain", "Introuvable".getBytes(StandardCharsets.UTF_8));
-					return;
-				}
-				ex.getResponseHeaders().set("Cache-Control", "max-age=3600");
-				send(ex, 200, "image/png", in.readAllBytes());
-			}
+		PageFile file = pageFile(path);
+		if (file != null) {
+			ex.getResponseHeaders().set("Cache-Control", "max-age=3600");
+			send(ex, 200, file.type(), file.bytes());
 			return;
 		}
 		if (!path.equals("/atelier") && !path.equals("/atelier/")) {
@@ -513,14 +512,14 @@ final class Atelier {
 		return o.has("nouveau") && o.get("nouveau").getAsBoolean();
 	}
 
-	/** Ce qui manque à un rôle pour être joué (null : rien), et le costume qu'il porterait à la révélation (null : aucun). */
+	/** Ce qui manque à un rôle pour être joué (null : rien), et le rôle du jeu dont il a la statuette. */
 	static String checkRole(RoleDef d) {
 		if (d == null) {
 			throw new GameException("Fiche vide.");
 		}
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("probleme", d.problem());
-		m.put("costume", d.worn());
+		m.put("apparence", d.look());
 		return GSON.toJson(m);
 	}
 
@@ -793,10 +792,14 @@ final class Atelier {
 			builtin.add(m);
 		}
 		out.put("integres", builtin);
-		// Les costumes de la révélation finale : un par rôle intégré, le Voyageur compris.
+		// Les statuettes à choisir pour un rôle créé : une par rôle intégré, le Voyageur compris.
 		out.put("costumes", Arrays.stream(Role.values()).filter(r -> !r.custom())
 			.map(r -> Map.of("id", r.costume(), "nom", r.displayName, "camp", r.type.name())).toList());
 		out.put("roles", creations.roles());
+		// Le rôle du jeu auquel chaque rôle créé ressemble : sa statuette et son jeton.
+		Map<String, String> looks = new LinkedHashMap<>();
+		creations.roles().forEach(d -> looks.put(d.id, d.look()));
+		out.put("apparences", looks);
 		out.put("groupes", creations.groups());
 		List<Map<String, Object>> sc = new ArrayList<>();
 		for (ScenarioDef d : creations.scenarios()) {
@@ -822,9 +825,6 @@ final class Atelier {
 		out.put("modeles", Ability.MODELS);
 		out.put("modelesIntegres", fr.valcombe.rules.Builtins.templates());
 		out.put("cibles", Ability.TARGETS);
-		List<String> emb = new ArrayList<>(EMBLEMS);
-		Role.all().stream().filter(r -> !r.custom()).forEach(r -> emb.add(r.icon));
-		out.put("emblemes", emb);
 		out.put("themes", Village.THEMES);
 		return GSON.toJson(out);
 	}

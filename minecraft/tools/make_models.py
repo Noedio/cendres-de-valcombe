@@ -1,8 +1,7 @@
 """Génère les modèles 3D du village (jetons, trône, lutrin) et leurs textures originales.
 
 Lancer depuis le dossier minecraft :  python tools/make_models.py
-(après tools/make_assets.py : les faces des jetons reprennent ses emblèmes de rôles,
-redessinés à la taille voulue plutôt que réduits).
+(après tools/make_assets.py et tools/figurines/medaillons.py, qui peint les jetons des rôles).
 
 Sortie dans src/client/resources/assets/valcombe :
   items/<nom>.json           définitions d'objets (composant minecraft:item_model)
@@ -14,23 +13,20 @@ Les entités d'affichage du serveur portent ces modèles : rien à installer en 
 """
 import json
 import math
-import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dessin as D  # noqa: E402  (moteur haute résolution)
 import make_assets as A  # noqa: E402  (palette et emblèmes)
+sys.path.insert(0, str(Path(__file__).resolve().parent / "figurines"))
+import medaillons  # noqa: E402  (fond des jetons)
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "src/client/resources/assets/valcombe"
 TEX = ASSETS / "textures/item/scene"
 # Les emblèmes des rôles sont dans les ressources communes : le serveur les sert aussi à la page web de l'Atelier.
 ROLE_ICONS = ROOT / "src/main/resources/assets/valcombe/textures/gui/roles"
-ROLE_JAVA = ROOT / "src/main/java/fr/valcombe/rules/Role.java"
-
-GREY = (120, 116, 118)
-GREY_DARK = (70, 66, 68)
 
 TAILLE = 128  # côté des textures, en pixels
 
@@ -53,54 +49,19 @@ def toile_jeton():
     return D.Toile(32, 32, S, relief=1.0, biseau=1.0, degrade=0.8, creux=(A.INK,))
 
 
-_FONDS = {}
-
-
-def token_base(face, ring, inner):
-    """Jeton : anneau de métal bombé et brossé éclairé d'en haut à gauche, liseré,
-    intérieur ombré par l'anneau, douze rivets en relief. Calculé une fois par jeu de couleurs."""
-    cle = (face, ring, inner)
-    if cle not in _FONDS:
-        img = toile_jeton()
-        r_out, r_in = 15.6, 12.6
-        grain = D.Bruit(23)
-        lx, ly = D.LUMIERE
-
-        def f(x, y):
-            dx, dy = x - 16, y - 16
-            d = math.hypot(dx, dy)
-            a = (r_out - d) * S + 0.5
-            if a <= 0:
-                return None
-            a = min(1.0, a)
-            light = (dx * lx + dy * ly) / (d + 1e-6)
-            if d >= r_in:
-                # Anneau : normale radiale, bombé (plus clair vers le milieu de l'anneau), stries du tour
-                t = (d - r_in) / (r_out - r_in)
-                bulge = 1 - abs(t - 0.45) * 1.3
-                brosse = grain(math.atan2(dy, dx) * 40, d * 0.6) * 0.08 - 0.04
-                c = lit(ring, 0.7 + 0.25 * bulge + 0.3 * light + brosse)
-                spec = max(0.0, light - 0.5) * 2 * max(0.0, 1 - abs(t - 0.42) / 0.25)
-                return D.melange(c, A.WHITE, min(0.8, spec * 0.7)) + (a,)
-            # Intérieur : léger vignettage et grain, ombre portée de l'anneau en haut à gauche
-            v = 1 - 0.18 * (d / r_in) ** 2 + 0.04 * grain.fbm(x * 0.8, y * 0.8)
-            ombre = max(0.0, light) * A.smooth(r_in - 3, r_in, d) * 0.3
-            return lit(inner, v - ombre) + (1.0,)
-        img.peindre(f)
-        img.ring(16, 16, r_in, 0.4, A.INK, relief=0)
-        img.ring(16, 16, r_out - 0.15, 0.3, lit(ring, 0.45), relief=0)
-        for k in range(12):  # rivets en relief
-            ang = 2 * math.pi * k / 12
-            rx, ry = 16 + 14.1 * math.cos(ang), 16 + 14.1 * math.sin(ang)
-            img.disc(rx + 0.12, ry + 0.18, 0.95, lit(face, 0.4) + (150,), relief=0)
-            img.disc(rx, ry, 0.85, face, biseau=0.6)
-        _FONDS[cle] = img
-    return _FONDS[cle].copie()
+def token_base(camp):
+    """Le médaillon des jetons (figurines/medaillons.py) sur une toile, pour y dessiner."""
+    img = toile_jeton()
+    fond = medaillons.image(medaillons.medaillon(camp), TAILLE)
+    for i, (r, g, b, a) in enumerate(fond.get_flattened_data()):
+        a /= 255
+        img.R[i], img.G[i], img.B[i], img.A[i] = r * a, g * a, b * a, a
+    return img
 
 
 def crest():
     """Dos des jetons : la tour de Valcombe, ciselée d'or, sur fond lie-de-vin."""
-    img = token_base(A.GOLD, A.BRONZE, A.WINE)
+    img = token_base("neutral")
     for x, y, r in ((8.5, 11, 1.1), (23.5, 11, 1.1), (9.5, 18.5, 0.7), (22.5, 18.5, 0.7)):
         img.etincelle(x, y, r, A.GOLD, relief=0.6)
     tour = D.union(D.rect(13, 9, 19, 23), D.rect(11, 21, 21, 23.4),
@@ -115,7 +76,7 @@ def crest():
 
 
 def dead():
-    img = token_base(A.ASH, GREY_DARK, GREY)
+    img = token_base("gris")
     img.composee(D.union(D.disque(16, 14, 6), D.rect(13, 17, 19, 22)), A.WHITE)  # crâne
     img.disc(13.5, 14, 1.8, A.INK)
     img.disc(18.5, 14, 1.8, A.INK)
@@ -123,12 +84,11 @@ def dead():
     for x in (14, 16, 18):
         img.rect(x, 20, x + 1, 22, A.INK)
     img.chemin([(17.6, 8.3), (16.9, 10.2), (17.8, 11.4)], lit(A.WHITE, 0.62), 0.25, relief=0)  # fêlure
-    img.ombre(0.3, 0.45, 0.8, 0.35)
     return img
 
 
 def ghost():
-    img = token_base(A.GOLD, GREY_DARK, GREY)
+    img = token_base("gris")
     img.rect(14, 13, 18, 24, A.PARCH)  # cierge
     img.rect(14, 22.6, 18, 24, A.PARCH_DARK)
     img.poly([(14, 13), (15.2, 13), (15, 16.4), (14.4, 16.8), (14, 15.6)], lit(A.PARCH, 1.06))  # coulure
@@ -151,29 +111,12 @@ def edge():
     return img
 
 
-def role_teams():
-    teams = {}
-    for m in re.finditer(r"^\s*([A-Z_]+)\(\"[^\"]*\",\s*RoleType\.([A-Z]+)", ROLE_JAVA.read_text(encoding="utf-8"), re.M):
-        teams[m.group(1).lower()] = "evil" if m.group(2) in ("SBIRE", "DEMON") else "good"
-    return teams
-
-
-_EMBLEMES = {}
-
-
-def role_face(role, team):
-    """Emblème du rôle redessiné en 80 px (40 unités sur 64) au centre du jeton, aux couleurs du camp."""
-    ring = A.EVIL if team == "evil" else A.GOOD
-    img = token_base(A.GOLD, ring, A.PARCH)
-    taille = TAILLE * 40 // 64
-    if role not in _EMBLEMES:
-        _EMBLEMES[role] = A.dessiner_icone(role, taille)
+def emblem_face(nom):
+    """Emblème de la bibliothèque (cloche, lune, ancre…) sur un médaillon de papier, pour les fiches du hub et les menus."""
+    img = token_base("papier")
+    taille = TAILLE * 38 // 64
     off = (TAILLE - taille) // 2
-    rayon = 12.4 * S
-
-    def masque(px, py):
-        return min(1.0, rayon - math.hypot(px + 0.5 - TAILLE / 2, py + 0.5 - TAILLE / 2) + 0.5)
-    img.coller(_EMBLEMES[role], off, off, masque)
+    img.coller(A.dessiner_icone(nom, taille), off, off)
     return img
 
 
@@ -558,23 +501,21 @@ def main():
     write_item("jeton_vivant", token_model(back, back))
     write_item("jeton_mort", token_model("valcombe:item/scene/mort", back))
     write_item("jeton_fantome", token_model("valcombe:item/scene/fantome", back))
-    teams = role_teams()
-    for icon in sorted(ROLE_ICONS.glob("*.png")):
-        role = icon.stem
-        save(role_face(role, teams.get(role, "good")), TEX / f"role_{role}.png")
-        write_item(f"jeton_{role}", token_model(f"valcombe:item/scene/role_{role}", back))
-        # Icône plate du rôle, pour les menus en coffre (le jeton 3D se lit mal de face dans un inventaire)
-        write_item(f"icone_{role}", flat_item(f"valcombe:item/scene/role_{role}"))
-        # Rôles créés : n'importe quel emblème, aux couleurs de n'importe quel camp
-        for team, suffix in (("good", "bien"), ("evil", "mal")):
-            save(role_face(role, team), TEX / f"role_{role}_{suffix}.png")
-            write_item(f"jeton_{role}_{suffix}", token_model(f"valcombe:item/scene/role_{role}_{suffix}", back))
-            write_item(f"icone_{role}_{suffix}", flat_item(f"valcombe:item/scene/role_{role}_{suffix}"))
+    # Les rôles : le buste de leur statuette, déjà peint par figurines/medaillons.py, dans l'un ou l'autre camp
+    roles = sorted(p.stem for p in ROLE_ICONS.glob("*.png") if not p.stem.startswith("e_"))
+    faces = [r + camp for r in roles for camp in ("", "_bien", "_mal")]
+    for nom in A.EMBLEMS:
+        save(emblem_face(nom), TEX / f"role_{nom}.png")
+        faces.append(nom)
+    for nom in faces:
+        write_item(f"jeton_{nom}", token_model(f"valcombe:item/scene/role_{nom}", back))
+        # Icône plate, pour les menus en coffre (le jeton 3D se lit mal de face dans un inventaire)
+        write_item(f"icone_{nom}", flat_item(f"valcombe:item/scene/role_{nom}"))
     write_item("trone", throne_model())
     write_item("lutrin", lectern_model())
     write_hats()
     write_objects()
-    print(f"{len(teams)} rôles, modèles écrits dans {ASSETS}")
+    print(f"{len(roles)} rôles, modèles écrits dans {ASSETS}")
 
 
 if __name__ == "__main__":

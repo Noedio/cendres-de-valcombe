@@ -1,7 +1,6 @@
 package fr.valcombe.mc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.valcombe.rules.Role;
@@ -18,12 +17,8 @@ class StatuettesTest {
 	private static final Statuettes.Wall WALL = new Statuettes.Wall(0.5, 66, -11, 17, 2.8);
 
 	@Test
-	void chaqueRoleIntegreASaStatuette() {
+	void chaqueRoleASaStatuette() {
 		for (Role r : Role.values()) {
-			if (r.custom()) {
-				assertNull(Statuettes.model(r), "un rôle créé garde son jeton");
-				continue;
-			}
 			String m = Statuettes.model(r);
 			assertTrue(Files.exists(ASSETS.resolve("items/" + m + ".json")), "objet manquant : " + m);
 			for (String level : List.of("", "_loin", "_petit")) {
