@@ -1,18 +1,12 @@
 using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 
 namespace Valcombe.Launcher.Services;
 
-/// <summary>L'instance Prism « valcombe » : version du jeu, Fabric, mods, options.</summary>
+/// <summary>Le jeu installé par le launcher : version, mods, packs et options.</summary>
 public static class Instance
 {
-    public static string InstalledVersionFile => Path.Combine(Paths.InstanceDir, "valcombe-version.txt");
-
-    public static string? InstalledVersion =>
-        File.Exists(InstalledVersionFile) ? File.ReadAllText(InstalledVersionFile).Trim() : null;
-
     /// <summary>Version des mods prêts pour le moteur intégré (sans Prism).</summary>
     public static string EngineVersionFile => Path.Combine(Engine.Root, "valcombe-version.txt");
 
@@ -22,47 +16,9 @@ public static class Instance
     /// <summary>Met les mods du moteur intégré à la version publiée et note la version (sans lancer le jeu).</summary>
     public static async Task SyncEngineAsync(Release release, IProgress<(string, double)> progress, CancellationToken ct = default)
     {
-        await SyncModsAsync(release, Engine.ModsDir, progress, repair: false, ct);
+        await SyncModsAsync(release, Engine.ModsDir, progress, ct);
         Directory.CreateDirectory(Engine.Root);
         await File.WriteAllTextAsync(EngineVersionFile, release.Tag, ct);
-    }
-
-    /// <summary>Crée ou met à jour l'instance pour la version publiée.</summary>
-    public static async Task SyncAsync(Release release, LauncherConfig config, IProgress<(string, double)> progress,
-        bool repair, CancellationToken ct = default)
-    {
-        var m = release.Manifest;
-        Directory.CreateDirectory(Paths.ModsDir);
-
-        // Description de l'instance pour Prism
-        var cfg = new StringBuilder()
-            .AppendLine("[General]")
-            .AppendLine("ConfigVersion=1.2")
-            .AppendLine("InstanceType=OneSix")
-            .AppendLine("name=Les Cendres de Valcombe")
-            .AppendLine("iconKey=default")
-            .AppendLine("OverrideMemory=true")
-            .AppendLine("MinMemAlloc=1024")
-            .AppendLine($"MaxMemAlloc={config.MaxMemoryMb}")
-            .AppendLine("OverrideJavaArgs=false");
-        await File.WriteAllTextAsync(Path.Combine(Paths.InstanceDir, "instance.cfg"), cfg.ToString(), ct);
-        var pack = new
-        {
-            formatVersion = 1,
-            components = new object[]
-            {
-                new { uid = "net.minecraft", version = m.Minecraft, important = true },
-                new { uid = "net.fabricmc.fabric-loader", version = m.Loader },
-            },
-        };
-        await File.WriteAllTextAsync(Path.Combine(Paths.InstanceDir, "mmc-pack.json"),
-            JsonSerializer.Serialize(pack, new JsonSerializerOptions { WriteIndented = true }), ct);
-
-        await SyncModsAsync(release, Paths.ModsDir, progress, repair, ct);
-        PrepareOptions(config.Minecraft, Paths.GameDir);
-        await SyncExtrasAsync(release, Paths.GameDir, config, progress, ct);
-        await File.WriteAllTextAsync(InstalledVersionFile, release.Tag, ct);
-        progress.Report(("Prêt à jouer.", 1));
     }
 
     /// <summary>
@@ -70,7 +26,7 @@ public static class Instance
     /// tous les mods du manifeste (« both » et « client »), WorldEdit compris : la liste vient de la version publiée.
     /// </summary>
     public static async Task SyncModsAsync(Release release, string modsDir, IProgress<(string, double)> progress,
-        bool repair, CancellationToken ct = default)
+        CancellationToken ct = default)
     {
         var m = release.Manifest;
         Directory.CreateDirectory(modsDir);
@@ -86,7 +42,7 @@ public static class Instance
         {
             var mod = m.Mods[i];
             string target = Path.Combine(modsDir, mod.FileName);
-            if (File.Exists(target) && !repair && Http.Sha512(target) == mod.Sha512.ToLowerInvariant())
+            if (Engine.ValidSha512(target, mod.Sha512))
             {
                 continue;
             }
@@ -118,7 +74,7 @@ public static class Instance
             string dir = Path.Combine(gameDir, e.Folder.Length > 0 ? e.Folder : "resourcepacks");
             Directory.CreateDirectory(dir);
             string target = Path.Combine(dir, e.FileName);
-            if (File.Exists(target) && Http.Sha512(target) == e.Sha512.ToLowerInvariant())
+            if (Engine.ValidSha512(target, e.Sha512))
             {
                 continue;
             }
@@ -264,10 +220,9 @@ public static class Instance
         File.WriteAllLines(file, lines);
     }
 
-    /// <summary>Écrit les réglages choisis dans options.txt (instance Prism par défaut), en gardant les autres lignes.</summary>
-    public static void ApplyOptions(MinecraftOptions o, string? gameDir = null)
+    /// <summary>Écrit les réglages choisis dans options.txt, en gardant les autres lignes.</summary>
+    public static void ApplyOptions(MinecraftOptions o, string gameDir)
     {
-        gameDir ??= Paths.GameDir;
         Directory.CreateDirectory(gameDir);
         string file = Path.Combine(gameDir, "options.txt");
         var lines = File.Exists(file) ? File.ReadAllLines(file).ToList() : new List<string>();
@@ -297,15 +252,17 @@ public static class Instance
         File.WriteAllLines(file, lines);
     }
 
+    /// <summary>
+    /// Remet l'installation à neuf : les mods sont retéléchargés, et chaque fichier du jeu est relu et comparé à son
+    /// empreinte. Les réglages et les touches du joueur ne sont pas touchés.
+    /// </summary>
     public static void Repair()
     {
-        if (Directory.Exists(Paths.ModsDir))
+        if (Directory.Exists(Engine.ModsDir))
         {
-            Directory.Delete(Paths.ModsDir, true);
+            Directory.Delete(Engine.ModsDir, true);
         }
-        if (File.Exists(InstalledVersionFile))
-        {
-            File.Delete(InstalledVersionFile);
-        }
+        File.Delete(EngineVersionFile);
+        Engine.ForgetChecks();
     }
 }

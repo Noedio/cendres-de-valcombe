@@ -44,6 +44,63 @@ public sealed class Engine
     private static async Task<JsonNode> GetJsonAsync(string url, CancellationToken ct) =>
         JsonNode.Parse(await Http.Client.GetStringAsync(url, ct))!;
 
+    /// <summary>Les fiches du jeu déjà lues (version, Fabric, Java) : sans elles, chaque lancement les redemandait une à une.</summary>
+    private static string SheetsDir => Path.Combine(Root, "fiches");
+
+    /// <summary>
+    /// Une fiche gardée sur le disque : relue tant qu'elle a moins de <paramref name="maxAge"/>, redemandée ensuite. Si
+    /// le réseau manque, l'ancienne sert encore : un jeu déjà installé se lance même quand Mojang ou Fabric ne répond pas.
+    /// </summary>
+    private static async Task<JsonNode> SheetAsync(string name, TimeSpan maxAge, Func<Task<JsonNode>> fetch)
+    {
+        string file = Path.Combine(SheetsDir, name + ".json");
+        JsonNode? kept = null;
+        try
+        {
+            kept = File.Exists(file) ? JsonNode.Parse(await File.ReadAllTextAsync(file)) : null;
+        }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        {
+            // fiche abîmée : elle est redemandée
+        }
+        if (kept != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < maxAge)
+        {
+            return kept;
+        }
+        JsonNode fresh;
+        try
+        {
+            fresh = await fetch();
+        }
+        catch (Exception e) when (kept != null && e is System.Net.Http.HttpRequestException or TaskCanceledException { InnerException: TimeoutException })
+        {
+            return kept!;
+        }
+        try
+        {
+            Directory.CreateDirectory(SheetsDir);
+            string tmp = file + ".tmp";
+            await File.WriteAllTextAsync(tmp, fresh.ToJsonString());
+            File.Move(tmp, file, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // la fiche n'est qu'une économie
+        }
+        return fresh;
+    }
+
+    /// <summary>La fiche d'une version de Minecraft : elle ne change plus une fois publiée.</summary>
+    private static Task<JsonNode> VersionSheetAsync(string mcVersion, CancellationToken ct) =>
+        SheetAsync("minecraft-" + mcVersion, TimeSpan.MaxValue, async () =>
+        {
+            var manifest = await GetJsonAsync(VersionManifest, ct);
+            string url = manifest["versions"]!.AsArray()
+                .FirstOrDefault(v => v!["id"]!.GetValue<string>() == mcVersion)?["url"]?.GetValue<string>()
+                ?? throw new InvalidOperationException($"Version de Minecraft inconnue : {mcVersion}");
+            return await GetJsonAsync(url, ct);
+        });
+
     // ------------------------------------------------------------------
     // Règles (bibliothèques et arguments réservés à certains systèmes)
     // ------------------------------------------------------------------
@@ -99,14 +156,7 @@ public sealed class Engine
     public static async Task<Plan> PrepareAsync(string mcVersion, string loaderVersion, CancellationToken ct = default)
     {
         var plan = new Plan { MinecraftVersion = mcVersion };
-        var manifest = await GetJsonAsync(VersionManifest, ct);
-        string? versionUrl = manifest["versions"]!.AsArray()
-            .FirstOrDefault(v => v!["id"]!.GetValue<string>() == mcVersion)?["url"]?.GetValue<string>();
-        if (versionUrl == null)
-        {
-            throw new InvalidOperationException($"Version de Minecraft inconnue : {mcVersion}");
-        }
-        var version = await GetJsonAsync(versionUrl, ct);
+        var version = await VersionSheetAsync(mcVersion, ct);
 
         // Jeu
         var client = version["downloads"]!["client"]!;
@@ -114,8 +164,8 @@ public sealed class Engine
         plan.Files.Add((client["url"]!.GetValue<string>(), clientJar, client["sha1"]!.GetValue<string>()));
 
         // Fabric (ses bibliothèques passent avant celles du jeu en cas de doublon)
-        var fabric = await GetJsonAsync(
-            $"https://meta.fabricmc.net/v2/versions/loader/{mcVersion}/{loaderVersion}/profile/json", ct);
+        var fabric = await SheetAsync($"fabric-{mcVersion}-{loaderVersion}", TimeSpan.MaxValue, () => GetJsonAsync(
+            $"https://meta.fabricmc.net/v2/versions/loader/{mcVersion}/{loaderVersion}/profile/json", ct));
         plan.FabricId = fabric["id"]!.GetValue<string>();
         plan.MainClass = fabric["mainClass"]!.GetValue<string>();
         var seen = new HashSet<string>();
@@ -151,7 +201,10 @@ public sealed class Engine
         var assetIndex = version["assetIndex"]!;
         plan.AssetIndex = assetIndex["id"]!.GetValue<string>();
         string indexPath = Path.Combine(Assets, "indexes", plan.AssetIndex + ".json");
-        await Http.DownloadAsync(assetIndex["url"]!.GetValue<string>(), indexPath, null, null, ct);
+        if (!Valid(indexPath, assetIndex["sha1"]?.GetValue<string>()))
+        {
+            await Http.DownloadAsync(assetIndex["url"]!.GetValue<string>(), indexPath, null, null, ct);
+        }
         var objects = JsonNode.Parse(await File.ReadAllTextAsync(indexPath, ct))!["objects"]!.AsObject();
         foreach (var (_, obj) in objects)
         {
@@ -162,10 +215,8 @@ public sealed class Engine
 
         // Java officiel de Mojang
         plan.JavaComponent = version["javaVersion"]?["component"]?.GetValue<string>() ?? "java-runtime-delta";
-        var runtimes = await GetJsonAsync(JavaRuntimes, ct);
-        var entry = runtimes["windows-x64"]?[plan.JavaComponent]?.AsArray().FirstOrDefault()
+        var javaFiles = await JavaRuntimeFilesAsync("windows-x64", plan.JavaComponent, ct)
             ?? throw new InvalidOperationException($"Java {plan.JavaComponent} indisponible pour Windows.");
-        var javaFiles = (await GetJsonAsync(entry["manifest"]!["url"]!.GetValue<string>(), ct))["files"]!.AsObject();
         string runtimeDir = Path.Combine(Runtimes, plan.JavaComponent);
         foreach (var (rel, f) in javaFiles)
         {
@@ -213,14 +264,7 @@ public sealed class Engine
     /// </summary>
     public static async Task<(string Component, int Major)> JavaRequirementAsync(string mcVersion, CancellationToken ct = default)
     {
-        var manifest = await GetJsonAsync(VersionManifest, ct);
-        string? versionUrl = manifest["versions"]!.AsArray()
-            .FirstOrDefault(v => v!["id"]!.GetValue<string>() == mcVersion)?["url"]?.GetValue<string>();
-        if (versionUrl == null)
-        {
-            throw new InvalidOperationException($"Version de Minecraft inconnue : {mcVersion}");
-        }
-        var version = await GetJsonAsync(versionUrl, ct);
+        var version = await VersionSheetAsync(mcVersion, ct);
         return (version["javaVersion"]?["component"]?.GetValue<string>() ?? "java-runtime-delta",
             version["javaVersion"]?["majorVersion"]?.GetValue<int>() ?? 21);
     }
@@ -231,13 +275,14 @@ public sealed class Engine
     /// </summary>
     public static async Task<JsonObject?> JavaRuntimeFilesAsync(string platform, string component, CancellationToken ct = default)
     {
-        var runtimes = await GetJsonAsync(JavaRuntimes, ct);
-        var entry = runtimes[platform]?[component]?.AsArray().FirstOrDefault();
-        if (entry == null)
+        // Mojang corrige Java de temps en temps : la fiche est redemandée chaque semaine.
+        var sheet = await SheetAsync($"java-{platform}-{component}", TimeSpan.FromDays(7), async () =>
         {
-            return null;
-        }
-        return (await GetJsonAsync(entry["manifest"]!["url"]!.GetValue<string>(), ct))["files"]!.AsObject();
+            var runtimes = await GetJsonAsync(JavaRuntimes, ct);
+            var entry = runtimes[platform]?[component]?.AsArray().FirstOrDefault();
+            return entry == null ? new JsonObject() : await GetJsonAsync(entry["manifest"]!["url"]!.GetValue<string>(), ct);
+        });
+        return sheet["files"]?.AsObject();
     }
 
     // ------------------------------------------------------------------
@@ -275,7 +320,7 @@ public sealed class Engine
         return _checked;
     }
 
-    private static void SaveChecked()
+    public static void SaveChecked()
     {
         lock (CheckedLock)
         {
@@ -298,6 +343,25 @@ public sealed class Engine
         }
     }
 
+    /// <summary>Oublie les empreintes et les fiches gardées : tout sera relu et vérifié (« Réparer »).</summary>
+    public static void ForgetChecks()
+    {
+        lock (CheckedLock)
+        {
+            _checked = new();
+            _checkedDirty = false;
+            File.Delete(CheckedFile);
+        }
+        if (Directory.Exists(SheetsDir))
+        {
+            Directory.Delete(SheetsDir, true);
+        }
+    }
+
+    /// <summary>Un mod ou un pack déjà là, avec la bonne empreinte SHA-512 (relu seulement s'il a changé depuis).</summary>
+    public static bool ValidSha512(string path, string sha512) => Http.IsSha512(sha512) && Valid(path, sha512);
+
+    /// <summary>Le fichier est-il là, avec cette empreinte ? SHA-1 (Mojang) ou SHA-512 (nos mods), selon sa longueur.</summary>
     private static bool Valid(string path, string? sha1)
     {
         var info = new FileInfo(path);
@@ -321,7 +385,7 @@ public sealed class Engine
         string actual;
         using (var s = File.OpenRead(path))
         {
-            actual = Convert.ToHexString(SHA1.HashData(s));
+            actual = Convert.ToHexString(sha1.Length == 128 ? SHA512.HashData(s) : SHA1.HashData(s));
         }
         bool ok = actual.Equals(sha1, StringComparison.OrdinalIgnoreCase);
         lock (CheckedLock)
@@ -349,11 +413,24 @@ public sealed class Engine
         await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism = 12, CancellationToken = ct },
             async (f, token) =>
             {
-                await Http.DownloadAsync(f.Url, f.Path, null, null, token);
-                if (!Valid(f.Path, f.Sha1))
+                // Des milliers de petits fichiers : une coupure sur l'un d'eux ne doit pas tout arrêter.
+                for (int attempt = 1; ; attempt++)
                 {
-                    File.Delete(f.Path);
-                    throw new InvalidDataException("Fichier corrompu : " + Path.GetFileName(f.Path));
+                    try
+                    {
+                        await Http.DownloadAsync(f.Url, f.Path, null, null, token);
+                        if (Valid(f.Path, f.Sha1))
+                        {
+                            break;
+                        }
+                        File.Delete(f.Path);
+                        throw new InvalidDataException("Fichier corrompu : " + Path.GetFileName(f.Path));
+                    }
+                    catch (Exception e) when (attempt < 3 && !token.IsCancellationRequested
+                        && e is System.Net.Http.HttpRequestException or IOException or InvalidDataException or TaskCanceledException)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(attempt), token);
+                    }
                 }
                 int n = Interlocked.Increment(ref done);
                 if (n % 25 == 0 || n == todo.Count)

@@ -1,0 +1,212 @@
+[
+ {
+  "id": "commere",
+  "nom": "La Commère",
+  "type": "Citadin",
+  "pouvoir": "Apprend que l'un de deux joueurs est un Citadin précis.",
+  "conseil": "Un écran donne deux noms et un rôle. Croisez avec les annonces : l'un des deux dit vrai."
+ },
+ {
+  "id": "greffier",
+  "nom": "Le Greffier",
+  "type": "Citadin",
+  "pouvoir": "L'un de deux joueurs est un Étranger précis, ou il n'y en a aucun.",
+  "conseil": "Utile pour démasquer un Somnambule ou un Martyr."
+ },
+ {
+  "id": "inquisiteur",
+  "nom": "L'Inquisiteur",
+  "type": "Citadin",
+  "pouvoir": "L'un de deux joueurs est un Sbire précis.",
+  "conseil": "Information forte : un des deux est mauvais. Ne la criez pas trop tôt."
+ },
+ {
+  "id": "aubergiste",
+  "nom": "L'Aubergiste",
+  "type": "Citadin",
+  "pouvoir": "Combien de paires de mauvais sont assis côte à côte.",
+  "conseil": "Un nombre : regardez l'ordre des trônes."
+ },
+ {
+  "id": "veilleuse",
+  "nom": "La Veilleuse",
+  "type": "Citadin",
+  "pouvoir": "Combien de ses deux voisins vivants sont mauvais.",
+  "conseil": "L'information change quand un voisin meurt : notez-la chaque nuit dans le carnet."
+ },
+ {
+  "id": "astrologue",
+  "nom": "L'Astrologue",
+  "type": "Citadin",
+  "pouvoir": "Désigne deux joueurs : l'un d'eux est-il le Démon ? Un joueur du bien passe pour le Démon.",
+  "conseil": "Cliquez sur deux jetons. Méfiez-vous du faux présage : un « oui » n'est pas une preuve."
+ },
+ {
+  "id": "embaumeur",
+  "nom": "L'Embaumeur",
+  "type": "Citadin",
+  "pouvoir": "Apprend le rôle du joueur exécuté dans la journée.",
+  "conseil": "Ne se réveille que s'il y a eu une exécution."
+ },
+ {
+  "id": "chapelain",
+  "nom": "Le Chapelain",
+  "type": "Citadin",
+  "pouvoir": "Désigne un autre joueur : le Démon ne peut pas l'atteindre cette nuit.",
+  "conseil": "Protégez une information précieuse."
+ },
+ {
+  "id": "fauconnier",
+  "nom": "Le Fauconnier",
+  "type": "Citadin",
+  "pouvoir": "En mourant la nuit, désigne un joueur et apprend son rôle.",
+  "conseil": "Son dernier regard : choisissez bien."
+ },
+ {
+  "id": "pelerine",
+  "nom": "La Pèlerine",
+  "type": "Citadin",
+  "pouvoir": "La première fois qu'elle est accusée, si l'accusateur est un Citadin, il est exécuté sur-le-champ.",
+  "conseil": "Rien à faire : on l'accuse, l'effet est automatique."
+ },
+ {
+  "id": "arbaletrier",
+  "nom": "L'Arbalétrier",
+  "type": "Citadin",
+  "pouvoir": "Désigne publiquement un joueur : s'il est le Démon, il meurt.",
+  "conseil": "Menu J, « Tirer ». Une seule flèche par partie."
+ },
+ {
+  "id": "templier",
+  "nom": "Le Templier",
+  "type": "Citadin",
+  "pouvoir": "Le Démon ne peut pas le tuer.",
+  "conseil": "Il peut se déclarer pour attirer… ou protéger les autres."
+ },
+ {
+  "id": "chatelain",
+  "nom": "Le Châtelain",
+  "type": "Citadin",
+  "pouvoir": "À 3 vivants sans exécution, le bien gagne. S'il meurt la nuit, un autre peut mourir à sa place.",
+  "conseil": "En fin de partie, il propose de ne pas exécuter."
+ },
+ {
+  "id": "sonneur",
+  "nom": "Le Sonneur",
+  "type": "Citadin",
+  "pouvoir": "Désigne deux joueurs : combien sont mauvais.",
+  "conseil": "Deux jetons à choisir chaque nuit."
+ },
+ {
+  "id": "cartographe",
+  "nom": "Le Cartographe",
+  "type": "Citadin",
+  "pouvoir": "À combien de sièges se trouve le Démon, par le plus court côté.",
+  "conseil": "Comptez les trônes autour du cercle."
+ },
+ {
+  "id": "fleuriste",
+  "nom": "La Fleuriste",
+  "type": "Citadin",
+  "pouvoir": "Chaque nuit sauf la première, apprend si un Sbire ou le Démon a levé la main au dernier Conseil.",
+  "conseil": "Souvenez-vous de qui a voté."
+ },
+ {
+  "id": "jongleur",
+  "nom": "Le Jongleur",
+  "type": "Citadin",
+  "pouvoir": "La deuxième nuit, prête un rôle à cinq joueurs et apprend combien de ces hypothèses sont justes.",
+  "conseil": "Le premier jour, écoutez qui annonce quoi."
+ },
+ {
+  "id": "ecuyer",
+  "nom": "L'Écuyer",
+  "type": "Étranger",
+  "pouvoir": "Choisit un maître : il ne peut voter que si son maître vote.",
+  "conseil": "Un vote de trop est signalé au Conteur."
+ },
+ {
+  "id": "somnambule",
+  "nom": "Le Somnambule",
+  "type": "Étranger",
+  "pouvoir": "Croit être un Citadin, mais ne l'est pas : ses informations sont fausses.",
+  "conseil": "Il ne le sait pas ! Sa carte montre un Citadin."
+ },
+ {
+  "id": "excommunie",
+  "nom": "L'Excommunié",
+  "type": "Étranger",
+  "pouvoir": "Peut passer pour mauvais, Sbire ou Démon, même mort.",
+  "conseil": "Il attire les soupçons : à lui de convaincre."
+ },
+ {
+  "id": "martyr",
+  "nom": "Le Martyr",
+  "type": "Étranger",
+  "pouvoir": "S'il meurt exécuté, son camp perd.",
+  "conseil": "Évitez le billot à tout prix."
+ },
+ {
+  "id": "bavard",
+  "nom": "Le Bavard",
+  "type": "Étranger",
+  "pouvoir": "À la fin de chaque Conseil, prête un rôle à un joueur. S'il a vu juste, il meurt la nuit suivante.",
+  "conseil": "Un écran s'ouvre pour choisir."
+ },
+ {
+  "id": "alchimiste",
+  "nom": "L'Alchimiste",
+  "type": "Sbire",
+  "pouvoir": "Empoisonne un joueur : son pouvoir ne marche pas cette nuit et le lendemain.",
+  "conseil": "Visez les rôles d'information."
+ },
+ {
+  "id": "mouchard",
+  "nom": "Le Mouchard",
+  "type": "Sbire",
+  "pouvoir": "Consulte le grimoire chaque nuit ; peut passer pour bon.",
+  "conseil": "Il voit tout : guidez votre Démon."
+ },
+ {
+  "id": "heritiere",
+  "nom": "L'Héritière",
+  "type": "Sbire",
+  "pouvoir": "S'il reste au moins 5 vivants et que le Démon meurt, elle devient le Démon (sans condition avec la règle de la table « Héritière sans seuil »).",
+  "conseil": "La relève : restez discrète."
+ },
+ {
+  "id": "margrave",
+  "nom": "Le Margrave",
+  "type": "Sbire",
+  "pouvoir": "Deux Étrangers de plus sont en jeu.",
+  "conseil": "Son effet joue au tirage."
+ },
+ {
+  "id": "faussaire",
+  "nom": "La Faussaire",
+  "type": "Sbire",
+  "pouvoir": "Désigne un joueur : s'il reçoit une information cette nuit, elle est fausse.",
+  "conseil": "Brouillez la meilleure source du bien."
+ },
+ {
+  "id": "sorciere",
+  "nom": "La Sorcière",
+  "type": "Sbire",
+  "pouvoir": "Chaque nuit, maudit un joueur : s'il est accusé au Conseil suivant, il meurt après les votes.",
+  "conseil": "Maudissez celui que le village va accuser. Le pouvoir s'éteint à 3 vivants."
+ },
+ {
+  "id": "goule",
+  "nom": "La Goule",
+  "type": "Démon",
+  "pouvoir": "Désigne un joueur : il meurt. Si elle se désigne, un Sbire devient la Goule.",
+  "conseil": "Bluffez avec les rôles absents donnés la première nuit."
+ },
+ {
+  "id": "voyageur",
+  "nom": "Le Voyageur",
+  "type": "Voyageur",
+  "pouvoir": "Arrivé en cours de partie, dans le camp choisi par le Conteur ; vote et accuse ; le village peut l'exiler.",
+  "conseil": "Un voyageur du mal connaît le Démon."
+ }
+]

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -8,12 +9,15 @@ using System.Text.Json.Nodes;
 namespace Valcombe.Launcher.Services;
 
 /// <summary>Compte Minecraft prêt à lancer le jeu.</summary>
-public sealed record MinecraftAccount(string Name, string Uuid, string AccessToken, string Xuid);
+/// <param name="Expires">Fin de validité du jeton (un jour environ).</param>
+/// <param name="Skin">Adresse de son apparence chez Mojang ; vide si elle est inconnue.</param>
+public sealed record MinecraftAccount(string Name, string Uuid, string AccessToken, string Xuid, DateTime Expires = default, string Skin = "");
 
 /// <summary>
 /// Connexion Microsoft intégrée (nécessite un ID d'application Azure validé par Microsoft) :
-/// code à saisir sur microsoft.com/link, puis Xbox Live, XSTS et services Minecraft.
-/// Le jeton de renouvellement est gardé chiffré (DPAPI Windows) pour ne pas se reconnecter.
+/// dans le navigateur (le joueur n'a rien à recopier) ou, en secours, par un code à saisir sur microsoft.com/link ;
+/// puis Xbox Live, XSTS et services Minecraft. Le jeton de renouvellement et la session de jeu du jour sont gardés
+/// chiffrés (DPAPI Windows) : on ne se reconnecte pas, et un lancement ne refait pas toute la chaîne.
 /// </summary>
 public sealed class MicrosoftAuth
 {
@@ -28,13 +32,32 @@ public sealed class MicrosoftAuth
 
     private static string TokenFile => Path.Combine(Paths.DataDir, "compte.bin");
 
+    /// <summary>La session de jeu du jour (jeton Minecraft, pseudo).</summary>
+    private static string SessionFile => Path.Combine(Paths.DataDir, "session.bin");
+
     public static bool HasSavedAccount => File.Exists(TokenFile);
 
     public static void SignOut()
     {
-        if (File.Exists(TokenFile))
+        foreach (string file in new[] { TokenFile, SessionFile })
         {
-            File.Delete(TokenFile);
+            if (File.Exists(file))
+            {
+                File.Delete(file);
+            }
+        }
+    }
+
+    private static MinecraftAccount? SavedSession()
+    {
+        try
+        {
+            return File.Exists(SessionFile)
+                ? JsonSerializer.Deserialize<MinecraftAccount>(Dpapi.Unprotect(File.ReadAllBytes(SessionFile))) : null;
+        }
+        catch (Exception)
+        {
+            return null; // illisible (autre compte Windows, fichier abîmé) : la chaîne complète la remplacera
         }
     }
 
@@ -79,27 +102,137 @@ public sealed class MicrosoftAuth
         }
     }
 
-    /// <summary>Reconnexion silencieuse avec le jeton enregistré (null s'il n'y en a pas ou s'il a expiré).</summary>
+    // ------------------------------------------------------------------
+    // Connexion dans le navigateur
+    // ------------------------------------------------------------------
+    /// <summary>L'application n'accepte pas le retour vers ce PC : il faut passer par le code.</summary>
+    public sealed class BrowserRefusedException : Exception
+    {
+    }
+
+    /// <summary>
+    /// Ouvre la page de Microsoft dans le navigateur, qui revient tout seul au launcher : aucun code à recopier. Le
+    /// retour passe par une adresse de ce PC (http://localhost, port libre), avec une preuve (PKCE) et un numéro
+    /// tiré au sort que seule cette demande connaît.
+    /// </summary>
+    public async Task<MinecraftAccount> SignInWithBrowserAsync(Action<string> open, CancellationToken ct)
+    {
+        string verifier = RandomText();
+        string state = RandomText();
+        using var back = new BrowserReturn();
+        string redirect = $"http://localhost:{back.Port}";
+        string url = $"{Authority}/authorize?" + string.Join("&", new Dictionary<string, string>
+        {
+            ["client_id"] = _clientId,
+            ["response_type"] = "code",
+            ["redirect_uri"] = redirect,
+            ["scope"] = Scope,
+            ["state"] = state,
+            ["code_challenge"] = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
+            ["code_challenge_method"] = "S256",
+            ["prompt"] = "select_account",
+        }.Select(p => p.Key + "=" + Uri.EscapeDataString(p.Value)));
+        if (await RedirectRefusedAsync(url, ct))
+        {
+            throw new BrowserRefusedException();
+        }
+        open(url);
+        string code = await back.WaitAsync(state, ct);
+        using var resp = await Http.Client.PostAsync($"{Authority}/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = _clientId,
+            ["code"] = code,
+            ["redirect_uri"] = redirect,
+            ["code_verifier"] = verifier,
+            ["scope"] = Scope,
+        }), ct);
+        string body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("Microsoft n'a pas validé la connexion : recommencez.");
+        }
+        return await FinishAsync(JsonNode.Parse(body)!, ct);
+    }
+
+    /// <summary>
+    /// Microsoft refuse-t-il l'adresse de retour (elle doit être déclarée sur la fiche Azure de l'application) ? On le
+    /// demande avant d'ouvrir le navigateur : sinon le joueur tomberait sur une page d'erreur sans issue.
+    /// </summary>
+    private static async Task<bool> RedirectRefusedAsync(string url, CancellationToken ct)
+    {
+        try
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(8));
+            using var resp = await Http.Client.GetAsync(url, limit.Token);
+            string said = Uri.UnescapeDataString(resp.RequestMessage?.RequestUri?.ToString() ?? "")
+                + await resp.Content.ReadAsStringAsync(limit.Token);
+            return SaysRedirectRefused(said);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return false; // sans réponse claire, le navigateur dira ce qu'il en est ; le code reste proposé à côté
+        }
+    }
+
+    /// <summary>Les refus connus : « invalid_request » de login.live.com, AADSTS50011 et AADSTS900971 d'Entra.</summary>
+    public static bool SaysRedirectRefused(string text) =>
+        System.Text.RegularExpressions.Regex.IsMatch(text,
+            @"AADSTS(50011|900971|500113)|error=invalid_request|input[ +]parameter[ +]['""&#;0-9a-z]*redirect_uri",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static string RandomText() => Base64Url(RandomNumberGenerator.GetBytes(32));
+
+    private static string Base64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    // ------------------------------------------------------------------
+    // Reconnexion
+    // ------------------------------------------------------------------
+    /// <summary>
+    /// Reconnexion silencieuse (null s'il n'y a pas de compte ou si Microsoft demande de se reconnecter). La session du
+    /// jour sert d'abord : une seule question à Minecraft au lieu de cinq. Une panne passagère ne déconnecte pas.
+    /// </summary>
     public async Task<MinecraftAccount?> RefreshAsync(CancellationToken ct)
     {
         if (!HasSavedAccount)
         {
             return null;
         }
-        string refresh = Encoding.UTF8.GetString(Dpapi.Unprotect(await File.ReadAllBytesAsync(TokenFile, ct)));
-        var resp = await Http.Client.PostAsync($"{Authority}/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        var session = SavedSession();
+        if (session != null && session.Expires > DateTime.UtcNow.AddHours(1)
+            && await ProfileAsync(session.AccessToken, ct) is (_, { } known))
+        {
+            return session with { Name = known["name"]!.GetValue<string>() };
+        }
+        string refresh;
+        try
+        {
+            refresh = Encoding.UTF8.GetString(Dpapi.Unprotect(await File.ReadAllBytesAsync(TokenFile, ct)));
+        }
+        catch (Exception e) when (e is not (IOException or UnauthorizedAccessException or OperationCanceledException))
+        {
+            SignOut(); // dossier venu d'un autre PC ou d'un autre compte Windows : ce compte ne se lit pas ici
+            return null;
+        }
+        using var resp = await Http.Client.PostAsync($"{Authority}/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["grant_type"] = "refresh_token",
             ["client_id"] = _clientId,
             ["refresh_token"] = refresh,
             ["scope"] = Scope,
         }), ct);
+        string body = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode)
         {
-            SignOut();
-            return null;
+            if (body.Contains("invalid_grant") || body.Contains("interaction_required"))
+            {
+                SignOut();
+                return null;
+            }
+            throw new InvalidOperationException($"Microsoft ne répond pas correctement (code {(int)resp.StatusCode}) : réessayez dans un moment.");
         }
-        return await FinishAsync(JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))!, ct);
+        return await FinishAsync(JsonNode.Parse(body)!, ct);
     }
 
     // ------------------------------------------------------------------
@@ -140,16 +273,40 @@ public sealed class MicrosoftAuth
         var mc = await PostJsonAsync("https://api.minecraftservices.com/authentication/login_with_xbox",
             new JsonObject { ["identityToken"] = $"XBL3.0 x={uhs};{xstsToken}" }, ct);
         string mcToken = mc["access_token"]!.GetValue<string>();
+        var expires = DateTime.UtcNow.AddSeconds(mc["expires_in"]?.GetValue<int>() ?? 0);
 
-        var profileReq = new HttpRequestMessage(HttpMethod.Get, "https://api.minecraftservices.com/minecraft/profile");
-        profileReq.Headers.Authorization = new("Bearer", mcToken);
-        var profileResp = await Http.Client.SendAsync(profileReq, ct);
-        if (!profileResp.IsSuccessStatusCode)
+        var (status, profile) = await ProfileAsync(mcToken, ct);
+        if (profile == null)
         {
-            throw new InvalidOperationException("Ce compte Microsoft ne possède pas Minecraft Java Edition.");
+            throw new InvalidOperationException(status == System.Net.HttpStatusCode.NotFound
+                ? "Ce compte Microsoft ne possède pas Minecraft Java Edition (ou n'a pas encore choisi son pseudo sur minecraft.net)."
+                : $"Les services de Minecraft ne répondent pas correctement (code {(int)status}) : réessayez dans un moment.");
         }
-        var profile = JsonNode.Parse(await profileResp.Content.ReadAsStringAsync(ct))!;
-        return new MinecraftAccount(profile["name"]!.GetValue<string>(), profile["id"]!.GetValue<string>(), mcToken, "0");
+        var account = new MinecraftAccount(profile["name"]!.GetValue<string>(), profile["id"]!.GetValue<string>(), mcToken, "0", expires, SkinOf(profile));
+        try
+        {
+            await File.WriteAllBytesAsync(SessionFile, Dpapi.Protect(JsonSerializer.SerializeToUtf8Bytes(account)), ct);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // la session du jour n'est qu'une économie
+        }
+        return account;
+    }
+
+    /// <summary>L'apparence portée, chez Mojang seulement (l'adresse est annoncée en http).</summary>
+    private static string SkinOf(JsonNode profile)
+    {
+        string? url = (profile["skins"] as JsonArray)?.FirstOrDefault(s => (string?)s?["state"] == "ACTIVE")?["url"]?.GetValue<string>();
+        return Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host == "textures.minecraft.net" ? $"https://{u.Host}{u.AbsolutePath}" : "";
+    }
+
+    private static async Task<(System.Net.HttpStatusCode Status, JsonNode? Profile)> ProfileAsync(string mcToken, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.minecraftservices.com/minecraft/profile");
+        req.Headers.Authorization = new("Bearer", mcToken);
+        using var resp = await Http.Client.SendAsync(req, ct);
+        return (resp.StatusCode, resp.IsSuccessStatusCode ? JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct)) : null);
     }
 
     private static async Task<JsonNode> PostFormAsync(string url, Dictionary<string, string> form, CancellationToken ct)

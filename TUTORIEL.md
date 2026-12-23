@@ -38,8 +38,8 @@ Sommaire :
 ## 2. Une première soirée, pas à pas
 
 1. **Chaque joueur** installe le launcher et connecte son compte (partie 3).
-2. **L'hôte** ouvre le launcher, page **Héberger une partie**, accepte le contrat de Minecraft et clique sur **Démarrer le serveur** (partie 4). Il ajoute le pseudo de chaque ami dans « Invités » et leur donne l'adresse affichée sous « Inviter vos amis ».
-3. **Les joueurs** enregistrent cette adresse (launcher › Réglages › Serveurs enregistrés), la choisissent sur l'accueil, puis **JOUER**. L'hôte clique sur **Jouer sur mon serveur**.
+2. **L'hôte** ouvre le launcher, page **Héberger**, accepte le contrat de Minecraft et clique sur **Ouvrir ma soirée** (partie 4). Il ajoute le pseudo de chaque ami dans « Réglages de la soirée », puis **Copier l'invitation** et l'envoie dans son groupe.
+3. **Les joueurs** copient ce message et ouvrent leur launcher, qui leur propose le serveur ; puis **Rejoindre**. L'hôte clique sur **Entrer dans ma soirée**.
 4. **Tout le monde arrive au hub**, la salle d'accueil commune (partie 5). Le village de la **Partie principale** est déjà bâti : le serveur l'a posé à son premier démarrage.
 5. **S'inscrire** : marcher sur la dalle **dorée** du hub (elle inscrit à la Partie principale), ou cliquer sur la fiche de la partie au **tableau des parties**, puis **Rejoindre**. Chacun est conduit à la salle d'attente du village.
 6. **Le Conteur** (un opérateur, par exemple l'hôte) marche sur la dalle d'**obsidienne**, ou ouvre le menu (**J**) › **Panneau du Conteur** › **Devenir le Conteur**. Sans Conteur humain, le jeu mène seul.
@@ -54,10 +54,12 @@ Sommaire :
 2. Rangez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Les Cendres de Valcombe\` (collez ce chemin dans la barre d'adresse de l'Explorateur).
 3. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même** (le launcher n'est pas signé ; Windows ne le redemande plus).
 4. Le launcher se range tout seul dans le **menu Démarrer** et pose un raccourci sur le **Bureau**.
-5. Onglet **Compte** : connectez votre compte Microsoft (une seule fois).
-6. Accueil : choisissez le serveur (celui de la version publiée, ou ajoutez-en un dans Réglages › Serveurs enregistrés), puis **JOUER**.
+5. **Une partie d'essai** s'ouvre pendant que le jeu s'installe : deux minutes, seul, pour voir une nuit, un débat et un vote. Elle se passe d'un clic et se retrouve sous « Apprendre en jouant ».
+6. **Se connecter** : la page de Microsoft s'ouvre dans votre navigateur, choisissez votre compte, et vous revenez au launcher (une seule fois).
+7. **Coller une invitation** : le message de votre hôte, ou l'adresse de son serveur. Pendant ce temps, le jeu s'installe tout seul.
+8. **Rejoindre**. Le grand bouton rouge dit toujours l'étape suivante.
 
-Le launcher se met à jour tout seul et met le jeu à la dernière version dès son démarrage. En bas de sa barre latérale, il affiche son numéro et celui du jeu installé. Vos touches et réglages sont gardés, même après une réinstallation. Page **Guide du joueur** : les règles et les touches ; page **Mon carnet** : vos parties.
+Le launcher se met à jour tout seul et met le jeu à la dernière version dès son démarrage. Réglages › Le launcher affiche, tout en bas, son numéro et celui du jeu installé. Vos touches et réglages sont gardés, même après une réinstallation. Sous **Jouer**, la page **Comment jouer** donne les règles et les touches, et **Mon carnet** vos parties.
 
 **Graphismes** : le launcher installe de quoi rendre le jeu plus beau et plus fluide, côté joueur seulement (rien à faire sur le serveur) :
 
@@ -65,7 +67,7 @@ Le launcher se met à jour tout seul et met le jeu à la dernière version dès 
 - des **textures haute définition** (Faithful 64x) ;
 - des **shaders** (Iris + Complementary Reimagined) : ombres, lumière du soleil, eau et ciel réalistes.
 
-Page **Apparence › Graphismes du jeu** : décochez les shaders si le jeu saccade (carte graphique ancienne ou PC portable), ou les textures HD si vous préférez l'aspect d'origine. C'est appliqué au lancement suivant. En jeu, la touche **O** ouvre les réglages des shaders (Iris).
+**Réglages › Le jeu** : trois choix, « Petite machine » (sans shaders ni textures HD), « Équilibré » (textures HD, le choix de départ) et « Haute qualité » (avec les shaders). Chaque réglage se retouche dans « Réglages détaillés ». C'est appliqué au lancement suivant. En jeu, la touche **O** ouvre les réglages des shaders (Iris).
 
 Les écrans de Valcombe sont dessinés à la résolution réelle de votre écran, avec une police lisse : ils restent nets à toutes les tailles d'interface (Options › Taille de l'interface).
 
@@ -100,15 +102,15 @@ Le port du jeu se change dans le launcher (page Héberger, ou page Serveur › R
 
 ### Sur votre PC, avec le launcher
 
-1. Page **Héberger une partie** : cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton « Lire le contrat de Minecraft » l'ouvre).
-2. **Démarrer le serveur**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (Fabric API, Simple Voice Chat, WorldEdit et Valcombe ; environ 250 Mo), puis le serveur télécharge Minecraft et crée ses mondes (le hub, le monde de la Partie principale et son village) : comptez une à deux minutes. Ensuite, chaque démarrage met le serveur à la dernière version publiée.
-3. Quand la pastille passe au vert, donnez à vos amis l'adresse affichée sous **Inviter vos amis** (même box, même Wi-Fi). Ils l'enregistrent dans leur launcher : Réglages › Serveurs enregistrés.
-4. Ajoutez le pseudo de chaque ami dans **Invités** : par défaut, le serveur leur est réservé.
-5. **Jouer sur mon serveur** lance le jeu et vous connecte chez vous. Avec votre pseudo (« Votre pseudo Minecraft », rempli tout seul à votre première connexion), vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties, ouvrir l'Atelier et construire dans les ateliers.
+1. Page **Héberger** : cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton « Lire le contrat » l'ouvre).
+2. **Ouvrir ma soirée**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (Fabric API, Simple Voice Chat, WorldEdit et Valcombe ; environ 250 Mo), puis le serveur télécharge Minecraft et crée ses mondes (le hub, le monde de la Partie principale et son village) : comptez une à deux minutes. Ensuite, chaque démarrage met le serveur à la dernière version publiée.
+3. Quand la pastille passe au vert, **Copier l'invitation** (même box, même Wi-Fi) et envoyez-la à vos amis : leur launcher la leur propose dès qu'ils l'ont copiée.
+4. Ajoutez le pseudo de chaque ami dans **Réglages de la soirée** : par défaut, le serveur leur est réservé.
+5. **Entrer dans ma soirée** lance le jeu et vous connecte chez vous. Avec votre pseudo (« Votre pseudo Minecraft », rempli tout seul à votre première connexion), vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties, ouvrir l'Atelier et construire dans les ateliers.
 
 Le launcher doit rester ouvert pendant la soirée : le fermer arrête le serveur (les mondes et les parties en cours sont enregistrés, elles reprendront au prochain démarrage). Tout est rangé dans `ValcombeData/serveur`, à côté du launcher (« Ouvrir le dossier du serveur »).
 
-Pour que vos amis vous rejoignent **par Internet**, ouvrez sur votre box le port **25565 en TCP** et le port **24454 en UDP** vers ce PC, puis donnez-leur votre adresse publique (bouton « Voir mon adresse publique »). Sans accès à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP).
+Pour que vos amis vous rejoignent **par Internet**, ouvrez sur votre box le port **25565 en TCP** et le port **24454 en UDP** vers ce PC, puis envoyez-leur l'invitation par Internet (volet « Vos amis jouent de chez eux ? », bouton « Voir mon adresse publique »). Sans accès à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP).
 
 ### La page Serveur du launcher
 
