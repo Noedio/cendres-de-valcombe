@@ -33,7 +33,7 @@ import net.minecraft.world.item.Items;
 public class TexturesGameTest implements FabricClientGameTest {
 	private static final String[] ROLES = { "commere", "goule", "templier", "veilleuse", "fleuriste", "sorciere" };
 	private static final String[] MARKERS = { "poison", "protect", "drunk", "herring", "master", "ghost" };
-	private static final String[] FACES = { "item/scene/dos", "item/scene/mort", "item/scene/fantome", "item/scene/role_goule",
+	private static final String[] FACES = { "item/scene/dos", "item/scene/role_templier", "item/scene/role_veilleuse", "item/scene/role_goule",
 		"item/scene/role_sorciere", "item/scene/tranche" };
 
 	private static void check(boolean ok, String what) {
@@ -187,6 +187,7 @@ public class TexturesGameTest implements FabricClientGameTest {
 			checkGui(ctx, "marker_" + m, Theme.MARKER_TEX);
 		}
 		for (String p : new String[] { "item/scene/dos", "item/scene/role_goule", "item/scene/role_sorciere", "item/scene/tranche",
+				"item/objets/jeton_vivant", "item/objets/jeton_mort", "item/objets/jeton_fantome",
 				"item/objets/crane_mort", "item/objets/plume", "item/objets/grimoire", "item/outils/trone", "item/outils/structure" }) {
 			checkItem(ctx, p);
 		}

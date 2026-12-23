@@ -1,4 +1,4 @@
-"""Génère les modèles des jetons (sièges, rôles, emblèmes) et leurs textures.
+"""Génère les modèles des jetons (rôles, emblèmes) et leurs textures.
 
 Lancer depuis le dossier minecraft :  python tools/make_models.py
 (après tools/make_assets.py et tools/figurines/medaillons.py, qui peint les jetons des rôles).
@@ -7,7 +7,7 @@ Sortie dans src/client/resources/assets/valcombe :
   items/<nom>.json           définitions d'objets (composant minecraft:item_model)
   models/item/<nom>.json     modèles 3D
   textures/item/scene/*.png  textures des jetons
-Les autres objets sont en cubes : voir figurines/objets.py et figurines/mains.py.
+Les jetons des sièges et les autres objets sont en cubes : voir figurines/objets.py et figurines/mains.py.
 Les entités d'affichage du serveur portent ces modèles : rien à installer en plus du mod.
 """
 import json
@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dessin as D  # noqa: E402  (moteur haute résolution)
 import make_assets as A  # noqa: E402  (palette et emblèmes)
 sys.path.insert(0, str(Path(__file__).resolve().parent / "figurines"))
+import mains  # noqa: E402  (jetons des sièges, en cubes)
 import medaillons  # noqa: E402  (fond des jetons)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,90 +59,21 @@ def token_base(camp):
     return img
 
 
-def token_drawing(lignes, couleurs):
-    """Un dessin au pixel, une lettre par couleur, centré sur le médaillon d'un jeton."""
-    img = token_base("neutral" if lignes is TOUR else "gris")
-    k = TAILLE // 32
-    x0, y0 = (32 - max(map(len, lignes))) // 2, (32 - len(lignes)) // 2
-    for y, ligne in enumerate(lignes):
-        for x, lettre in enumerate(ligne):
-            if lettre in couleurs:
-                for q in range(k * k):
-                    img.pixel((x0 + x) * k + q % k, (y0 + y) * k + q // k, couleurs[lettre])
+def token_back():
+    """Dos des jetons de rôle : le jeton de siège à la tour (figurines/mains.py) vu de face, étendu jusqu'au bord du disque."""
+    tour = mains.de_face("jeton_vivant")
+    n = len(tour)
+    plein = [(x, y) for y in range(n) for x in range(n) if tour[y, x, 3]]
+    bord = medaillons.medaillon("neutral")[16::32, 16::32, 3] > 0.5
+    img = toile_jeton()
+    for y in range(TAILLE):
+        for x in range(TAILLE):
+            if bord[y * 32 // TAILLE, x * 32 // TAILLE]:
+                u, v = x * n // TAILLE, y * n // TAILLE
+                if not tour[v, u, 3]:
+                    u, v = min(plein, key=lambda q: (q[0] - u) ** 2 + (q[1] - v) ** 2)
+                img.pixel(x, y, tuple(int(c) for c in tour[v, u, :3]))
     return img
-
-
-# Dos des jetons : la tour de Valcombe, en or, les fenêtres allumées
-TOUR = """
-.kkkk.kkkk.kkkk.
-.klgk.kggk.kgdk.
-.klgkkkggkkkgdk.
-.klgggggggggddk.
-.kklgggggggddkk.
-..kkkkkkkkkkkk..
-...klggggggdk...
-...klggkkggdk...
-...klgkyykgdk...
-...klgkyykgdk...
-...klggkkggdk...
-...klggggggdk...
-...kldddddddk...
-...klggggggdk...
-...klggkkggdk...
-...klgkookgdk...
-..kklgkookgdkk..
-.klggdkookdggdk.
-.kkkkkkkkkkkkkk.
-""".split()
-COULEURS_TOUR = {"k": (38, 24, 20), "l": (255, 222, 126), "g": (236, 178, 62), "d": (178, 118, 38), "y": (255, 240, 170), "o": (112, 60, 34)}
-
-# Jeton d'un mort qui a dépensé son dernier vote
-CRANE = """
-....kkkkkkkk....
-..kkhhhhhhwwkk..
-.khhhwwwwwwwwsk.
-.khwwwwwwwwwwsk.
-khwwwwwwwwwwwssk
-khwwwwwwwwwwwssk
-khwkkkwwwwkkkssk
-kwkkkkkwwkkkkksk
-kwkkrkkwwkkrkksk
-kwkkkkkwwkkkkksk
-kwwkkkwkkwkkkssk
-.kwwwwwkkwwwssk.
-..kkwwwwwwsskk..
-...khkwkwkwsk...
-...khkwkwkwsk...
-...kskskskssk...
-....kkkkkkkk....
-""".split()
-COULEURS_CRANE = {"k": (24, 20, 28), "h": (252, 248, 232), "w": (226, 217, 194), "s": (172, 158, 136), "r": (150, 40, 44)}
-
-# Jeton d'un mort qui a encore son dernier vote : la bougie brûle
-BOUGIE = """
-......kk......
-.....koyk.....
-.....kyyk.....
-....koyyok....
-....kywwyk....
-....kywwyk....
-....koyyok....
-.....kkkk.....
-...kkhkkwkk...
-...khhwwwsk...
-...khwhwwsk...
-..khhwhwssk...
-..khhwwwssk...
-..kkhwwwssk...
-...khwwwssk...
-.kkkhwwwsskkk.
-klgkkkkkkkkgdk
-kgggggggggggdk
-.kkddddddddkk.
-...kkkkkkkk...
-""".split()
-COULEURS_BOUGIE = {"k": (30, 22, 26), "o": (246, 122, 34), "y": (255, 204, 70), "w": (238, 228, 204), "h": (255, 252, 238), "s": (190, 172, 142),
-                   "l": (255, 222, 126), "g": (222, 164, 58), "d": (160, 104, 36)}
 
 
 def edge():
@@ -230,15 +162,10 @@ def flat_item(texture):
 
 
 def main():
-    save(token_drawing(TOUR, COULEURS_TOUR), TEX / "dos.png")
-    save(token_drawing(CRANE, COULEURS_CRANE), TEX / "mort.png")
-    save(token_drawing(BOUGIE, COULEURS_BOUGIE), TEX / "fantome.png")
+    token_back().enregistrer(TEX / "dos.png")
     save(edge(), TEX / "tranche.png")
     back = "valcombe:item/scene/dos"
     (ASSETS / "models/item/jeton_disque.json").write_text(json.dumps(token_disc(), indent=1), encoding="utf-8")
-    write_item("jeton_vivant", token_model(back, back))
-    write_item("jeton_mort", token_model("valcombe:item/scene/mort", back))
-    write_item("jeton_fantome", token_model("valcombe:item/scene/fantome", back))
     # Les rôles : le buste de leur statuette, déjà peint par figurines/medaillons.py, dans l'un ou l'autre camp
     roles = sorted(p.stem for p in ROLE_ICONS.glob("*.png") if not p.stem.startswith("e_"))
     faces = [r + camp for r in roles for camp in ("", "_bien", "_mal")]

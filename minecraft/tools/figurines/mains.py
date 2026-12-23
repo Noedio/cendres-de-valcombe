@@ -215,6 +215,62 @@ def grimoire(o):
 
 
 # ---------------------------------------------------------------------------
+# Jetons des sièges : le métal du bord dit l'état du joueur de loin, le motif est en relief sur les deux faces
+# ---------------------------------------------------------------------------
+def piece(o, bord, champ, lignes, P, n=0, saillie=()):
+    """Une pièce de 22 cubes : bord épais éclairé d'en haut à gauche, fond en creux, motif posé dessus (lettres de saillie : un cube de plus)."""
+    for x in range(-11, 11):
+        for y in range(22):
+            u, v = x + .5, y - 10.5; r = np.hypot(u, v)
+            if r >= 11: continue
+            if r >= 8.8:
+                for z in range(-2, 2): o[x, y, z] = (bord, n + (-1.6 if r < 9.6 else 0) + (.8 if v > 3 else -1 if v < -5 else 0))
+            else: o.b(x, x + 1, y, y + 1, -1, 1, champ, -.8 if v > 6 or r > 8 else 0)
+    h, l = len(lignes), max(map(len, lignes))
+    for i, L in enumerate(lignes):
+        for j, c in enumerate(L):
+            if c in P:
+                y = 10 + (h + 1) // 2 - i; a = 3 if c in saillie else 2
+                for q in range(2, a + 1): o[l // 2 - 1 - j, y, -q] = o[j - l // 2, y, q - 1] = P[c]
+    return (lambda T: np.stack([T[..., 0] * 8 / 11 + 8, T[..., 1] * 8 / 11, T[..., 2] * 8 / 11 + 8], -1)), EN_MAIN
+
+
+def jeton_vivant(o):
+    """Vivant : la tour de Valcombe, en or sur émail rouge."""
+    r = piece(o, 'or_', 'rouge_f', ["lg..gg..gd", "lg..gg..gd", "lggggggggd", "lggggggggd", ".ssssssss.", "..lgkkgd..", "..lgyygd..", "..lgyygd..", "..lggggd..", "..lggggd..", "..lgkkgd..", ".llkookgd.", ".lgkookgd.", "llgkookggd"],
+              {'l': ('or_', 1.3), 'g': ('or_', .3), 'd': ('or_', -1.4), 's': ('or_', -2.4), 'k': ('cuir_f', -1), 'y': ('braise', 0), 'o': ('noir', 0)}, saillie='lgd')
+    for x, y in ((-1, 21), (0, 21), (-1, 20), (0, 20), (-1, 0), (0, 0), (-1, 1), (0, 1), (-11, 10), (-11, 11), (-10, 10), (-10, 11), (10, 10), (10, 11), (9, 10), (9, 11)):
+        for z in (-3, 2): o[x, y, z] = ('rouge', 1 if y % 2 else -.4)
+    return r
+
+
+def jeton_mort(o):
+    """Mort, dernier vote dépensé : un crâne sur du fer ébréché."""
+    r = piece(o, 'acier_f', 'suie', ["...hhhhhh...", ".hhhbbbbbbs.", "hhbbbbbbbbbs", "hbbbbbbbbbbs", "hbkkkbbkkkbs", "hbkkkbbkkkbs", "hbkkkbbkkkbs", "hbbbbkkbbbbs", ".sbbbkkbbbs.", "..sbbbbbbs..", "..stkttkts..", "...tkttkt...", "...ssssss..."],
+              {'h': ('os', 1), 'b': ('os', 0), 's': ('os_f', -.6), 't': ('blanc', .6), 'k': ('noir', 0)}, n=-.4, saillie='hbst')
+    for x, y in ((-8, 18), (-7, 18), (-7, 19), (-8, 17), (-9, 17), (-6, 19), (9, 4), (8, 4), (9, 5)):               # éclats du bord
+        for z in range(-3, 3): o.pop((x, y, z), None)
+    for x, y in ((-6, 18), (-7, 17), (-6, 17), (-7, 16), (7, 4), (6, 4), (6, 3), (5, 3)):
+        for z in (-1, 0):
+            if (x, y, z) in o: o[x, y, z] = ('noir', 0)
+    for x, y in ((-10, 7), (-9, 7), (-9, 6), (4, 20), (4, 19), (10, 12), (9, 13)):
+        for z in (-2, 1): o[x, y, z] = ('rouille', -.6)
+    return r
+
+
+def jeton_fantome(o):
+    """Mort qui garde son dernier vote : la bougie brûle encore, dans un cercle couleur d'âme."""
+    r = piece(o, 'turquoise', 'nuit', [".....o......", ".....oo.....", "....oyyo....", "....oywo....", "....oywo....", ".....oo.....", ".....kk.....", "...hwwwws...", "...hwhwws...", "...hwhwws...", "...hwwwws...", "...hwwwws...", "lgghwwwwsggd", ".gggggggggd.", "..dddddddd.."],
+              {'o': ('braise', 0), 'y': ('braise_c', 0), 'w': ('blanc', .2), 'h': ('blanc', 1.2), 's': ('creme_f', -.3), 'k': ('noir', 0), 'l': ('or_', 1), 'g': ('or_', .2), 'd': ('or_', -1.4)}, saillie='oywhslg')
+    for x in range(-9, 9):                                                                                          # lueur de la flamme sur le fond
+        for y in range(8, 21):
+            d = np.hypot(x + .5, y - 14.5)
+            if np.hypot(x + .5, y - 10.5) < 8.8 and d < 5.4:
+                for z in (-1, 0): o[x, y, z] = ('orange', -2.5) if d < 3.7 else ('prune', -.6)
+    return r
+
+
+# ---------------------------------------------------------------------------
 # Sur la place
 # ---------------------------------------------------------------------------
 def lutrin(o):
@@ -302,8 +358,16 @@ def chapeau_mort(o, vote=False):
 def chapeau_mort_vote(o): return chapeau_mort(o, True)
 
 
+def de_face(nom):
+    """L'objet vu de face, un pixel par cube et sans grain : le dos des jetons de rôle reprend ainsi la tour du jeton de siège."""
+    o = Objet(); OBJETS[nom](o); K = np.array(list(o)); (x0, y0, _), (x1, y1, _) = K.min(0), K.max(0)
+    im = np.zeros((y1 - y0 + 1, x1 - x0 + 1, 4), np.uint8)
+    for x, y, z in sorted(o, key=lambda q: -q[2]): im[y1 - y, x1 - x] = (*np.round(px.ton(*o[x, y, z])).astype(int), 255)
+    return im
+
+
 OBJETS = {f.__name__: f for f in (baton, plume, equerre, outil_baguette, outil_main, outil_centre, outil_gomme, outil_maison, outil_salle, outil_structure, outil_trone,
-                                  grimoire, lutrin, crane_mort, crane_mort_vote, chapeau_mort, chapeau_mort_vote)}
+                                  grimoire, jeton_vivant, jeton_mort, jeton_fantome, lutrin, crane_mort, crane_mort_vote, chapeau_mort, chapeau_mort_vote)}
 
 
 def fait(nom):
