@@ -28,9 +28,7 @@ public class AdminApiGameTest implements FabricClientGameTest {
 	/** Requête HTTP pendant que le jeu continue de tourner (le serveur ne répond qu'entre deux ticks). */
 	private HttpResponse<String> fetch(ClientGameTestContext ctx, HttpRequest req) {
 		var future = http.sendAsync(req, HttpResponse.BodyHandlers.ofString());
-		for (int i = 0; i < 400 && !future.isDone(); i++) {
-			ctx.waitTick();
-		}
+		Cadence.await(400, 1, ctx::waitTicks, future::isDone);
 		return future.join();
 	}
 
@@ -137,9 +135,7 @@ public class AdminApiGameTest implements FabricClientGameTest {
 			check(mondes.size() == server.computeOnServer(s -> manager.list().size()), "tous les mondes du registre listés");
 			var deleted = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CompletableFuture<Void>>();
 			server.runOnServer(s -> deleted.set(manager.delete(worldId)));
-			for (int i = 0; i < 600 && !deleted.get().isDone(); i++) {
-				ctx.waitTick();
-			}
+			Cadence.await(600, 1, ctx::waitTicks, () -> deleted.get().isDone());
 			check(deleted.get().isDone() && !deleted.get().isCompletedExceptionally(), "monde d'essai supprimé");
 			JsonArray remaining = json(get(ctx, "/admin/etat", key())).getAsJsonArray("mondes");
 			check(remaining.size() == mondes.size() - 1 && !remaining.toString().contains("\"" + worldId + "\""),

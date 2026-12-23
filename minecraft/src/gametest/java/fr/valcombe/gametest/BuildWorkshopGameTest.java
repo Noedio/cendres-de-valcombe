@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.BuildSelection;
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.screen.WorldsScreen;
@@ -13,7 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -55,7 +56,7 @@ public class BuildWorkshopGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 	}
 
 	/** Une commande /vc envoyée par l'écran du mod (comme un bouton). */
@@ -68,16 +69,6 @@ public class BuildWorkshopGameTest implements FabricClientGameTest {
 	private static void type(ClientGameTestContext ctx, String command) {
 		ctx.runOnClient(mc -> mc.player.connection.sendCommand(command));
 		ctx.waitTicks(10);
-	}
-
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
 	}
 
 	private static ServerPlayer player(MinecraftServer s, String name) {

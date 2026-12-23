@@ -1,5 +1,8 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitClient;
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
@@ -16,11 +19,40 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 /**
- * Joue une partie en solo avec des joueurs fictifs, en passant par les écrans du mod,
- * et prend une capture de chaque écran rencontré.
+ * Les écrans du mod en passant par une vraie partie en solo avec des joueurs fictifs, et une capture de chacun. Trois tests
+ * qui se lancent séparément, chacun dans son propre monde : {@link #partie()} (salon, partie avec Conteur automatique,
+ * révélation, carte remise en état), {@link #cartes()} (bibliothèque, imports, Atelier en jeu, mode construction) et
+ * {@link #conteur()} (partie avec Conteur humain, tablette, Atelier web, monde vidé).
  */
 public class ScreensGameTest implements FabricClientGameTest {
+	/** Une des trois parties du test, dans un monde neuf, le joueur (opérateur) au village de la partie principale. */
+	@FunctionalInterface
+	private interface Part {
+		void play(ScreensGameTest test, ClientGameTestContext ctx, TestSingleplayerContext world, String me);
+	}
+
 	private final Set<String> captured = new HashSet<>();
+	private final Part part;
+
+	private ScreensGameTest(Part part) {
+		this.part = part;
+	}
+
+	static ScreensGameTest partie() {
+		return new ScreensGameTest(ScreensGameTest::autoGame);
+	}
+
+	static ScreensGameTest cartes() {
+		return new ScreensGameTest(ScreensGameTest::maps);
+	}
+
+	static ScreensGameTest conteur() {
+		return new ScreensGameTest(ScreensGameTest::storyteller);
+	}
+
+	private static net.minecraft.core.BlockPos center(TestSingleplayerContext world) {
+		return world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
+	}
 
 	private static JsonObject prompt(ClientGameTestContext ctx) {
 		return ctx.computeOnClient(mc -> ClientState.obj(ClientState.view(), "prompt"));
@@ -33,7 +65,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 	private void shot(ClientGameTestContext ctx, String name) {
 		if (captured.add(name)) {
 			ctx.waitTicks(10);
-			System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
+			System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 		}
 	}
 
@@ -51,24 +83,9 @@ public class ScreensGameTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 	}
 
-	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le client ; renvoie si elle l'est devenue. */
-	private static boolean waitClient(ClientGameTestContext ctx, int ticks,
-			java.util.function.Predicate<net.minecraft.client.Minecraft> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (ctx.computeOnClient(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return ctx.computeOnClient(cond::test);
-	}
-
 	/** Attend la fin d'un chantier de carte : les blocs sont posés par petits lots, sur plusieurs ticks. */
 	private static void waitBuild(ClientGameTestContext ctx, TestSingleplayerContext world) {
-		for (int i = 0; i < 240 && world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()); i++) {
-			ctx.waitTicks(10);
-		}
-		check(!world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()), "chantier terminé");
+		check(waitFor(ctx, world, 2400, server -> !fr.valcombe.mc.games.Games.main().host().busy()), "chantier terminé");
 		ctx.waitTicks(20);
 	}
 
@@ -90,10 +107,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 			java.util.function.BiFunction<fr.valcombe.mc.MapEditor, net.minecraft.server.level.ServerPlayer, String> op) {
 		String msg = world.getServer().computeOnServer(server -> op.apply(fr.valcombe.mc.ValcombeMod.editor(),
 			server.getPlayerList().getPlayerByName(me)));
-		for (int i = 0; i < 600 && world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()); i++) {
-			ctx.waitTicks(2);
-		}
-		check(!world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()), "opération de l'éditeur terminée : " + msg);
+		check(waitFor(ctx, world, 1200, server -> !fr.valcombe.mc.games.Games.main().host().busy()), "opération de l'éditeur terminée : " + msg);
 		System.out.println("[valcombe-test] éditeur : " + msg);
 		return msg;
 	}
@@ -408,9 +422,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 			"partie d'essai en attente du chantier (" + waiting + ") : " + reply(ctx));
 		shot(ctx, "28m-atelier-essai-en-attente");
 		ctx.setScreen(() -> null);
-		for (int i = 0; i < 400 && server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().game() == null); i++) {
-			ctx.waitTicks(10);
-		}
+		Cadence.await(4000, 10, ctx::waitTicks, () -> server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().game() != null));
 		String trial = server.computeOnServer(s -> {
 			var ses = fr.valcombe.mc.games.Games.main().session();
 			var v = fr.valcombe.mc.games.Games.main().host().village();
@@ -442,11 +454,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "28n0-atelier-scenario-deja-choisi");
 		press(ctx, fr.valcombe.client.screen.atelier.ScenarioSheetPage.UNCHOOSE);
-		boolean unchosen = false;
-		for (int i = 0; i < 40 && !unchosen; i++) {
-			ctx.waitTicks(2);
-			unchosen = server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() == null);
-		}
+		boolean unchosen = Cadence.await(80, 2, ctx::waitTicks, () -> server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() == null));
 		check(unchosen, "« Ne plus le choisir » : la partie joue sans scénario : " + reply(ctx));
 		// Le même scénario de nouveau, la carte intacte en place : on confirme, mais rien n'est rechargé.
 		ctx.setScreen(() -> fr.valcombe.client.screen.atelier.ScenarioSheetPage.visit("essai-carte"));
@@ -456,9 +464,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "28n-atelier-scenario-pour-une-partie");
 		press(ctx, fr.valcombe.client.screen.atelier.ScenarioSheetPage.CHOOSE_CONFIRM);
-		for (int i = 0; i < 40 && server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() == null); i++) {
-			ctx.waitTicks(2);
-		}
+		Cadence.await(80, 2, ctx::waitTicks, () -> server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() != null));
 		check(!server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().host().busy()), "carte déjà en place : pas de rechargement");
 		check(server.computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().scenario() != null
 			&& fr.valcombe.mc.games.Games.main().session().scenario().id.equals("essai-carte")), "scénario choisi pour la partie : " + reply(ctx));
@@ -688,6 +694,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 			case "info", "grimoire" -> send(ctx, "vc dormir");
 			case "vote" -> send(ctx, "vc vote oui");
 			case "confirm" -> send(ctx, "vc envoyer");
+			case "decide" -> send(ctx, "vc decider 0"); // sans réponse, la nuit attendrait la fin du délai du Conteur
 			default -> ctx.waitTicks(5);
 		}
 	}
@@ -843,19 +850,11 @@ public class ScreensGameTest implements FabricClientGameTest {
 			return r != null && (sender == null || sender.sendingTo(trialId) == null) && !r.host().busy()
 				&& !fr.valcombe.mc.ValcombeMod.worlds().busy(trialId);
 		});
-		boolean idle = trialIdle.get();
-		for (int i = 0; i < 1200 && !idle; i += 5) {
-			ctx.waitTicks(5);
-			idle = trialIdle.get();
-		}
+		boolean idle = Cadence.await(1200, 5, ctx::waitTicks, trialIdle::get);
 		check(idle, "la partie d'essai de la page a reçu son village");
 		integrated.runOnServer(s -> fr.valcombe.mc.games.Games.current().delete(trialId));
-		boolean gone = false;
-		for (int i = 0; i < 600 && !gone; i += 5) {
-			ctx.waitTicks(5);
-			gone = integrated.computeOnServer(s -> fr.valcombe.mc.games.Games.byWorld(trialId) == null
-				&& !fr.valcombe.mc.ValcombeMod.worlds().busy(trialId));
-		}
+		boolean gone = Cadence.await(600, 5, ctx::waitTicks, () -> integrated.computeOnServer(s ->
+			fr.valcombe.mc.games.Games.byWorld(trialId) == null && !fr.valcombe.mc.ValcombeMod.worlds().busy(trialId)));
 		check(gone, "la partie d'essai de la page est supprimée");
 		// Fermer la tablette du Conteur ne ferme pas l'Atelier ; /vc atelier fermer ferme le lien de cet opérateur.
 		send(ctx, "vc tablette fermer");
@@ -982,9 +981,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 	private static <T> java.net.http.HttpResponse<T> fetch(ClientGameTestContext ctx, java.net.http.HttpClient http,
 		java.net.http.HttpRequest req, java.net.http.HttpResponse.BodyHandler<T> body) {
 		var future = http.sendAsync(req, body);
-		for (int i = 0; i < 200 && !future.isDone(); i++) {
-			ctx.waitTick();
-		}
+		Cadence.await(200, 1, ctx::waitTicks, future::isDone);
 		return future.join();
 	}
 
@@ -1008,697 +1005,710 @@ public class ScreensGameTest implements FabricClientGameTest {
 				seance(ctx, world, me);
 				return;
 			}
-			shot(ctx, "0-salle-attente");
-			ctx.runOnClient(mc -> mc.player.setYRot(0));
-			ctx.waitTicks(10);
-			shot(ctx, "0b-salle-dalles");
+			part.play(this, ctx, world, me);
+		}
+	}
 
-			// Salon
-			send(ctx, "vc rejoindre");
-			inGame(world, "vc bots 6");
-			ctx.waitTicks(20);
-			ctx.setScreen(MainScreen::new);
-			shot(ctx, "1-salon");
-			ctx.setScreen(SheetsScreen::new);
-			shot(ctx, "2-fiches");
-			ctx.setScreen(fr.valcombe.client.screen.NotebookScreen::new);
-			shot(ctx, "2b-carnet");
-			ctx.setScreen(StorytellerScreen::new);
-			shot(ctx, "3-panneau-salon");
-			inGame(world, "vc script basculer margrave");
-			ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
-			shot(ctx, "3b-script");
-			// Groupes de rôles : ranger le script dans un groupe, le réduire au groupe, l'agrandir de nouveau.
-			send(ctx, "vc script basculer goule");
-			send(ctx, "vc script basculer margrave");
-			send(ctx, "vc script groupe ranger Sans la Goule");
-			send(ctx, "vc script complet");
-			ctx.waitTicks(10);
-			ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
-			ctx.waitTicks(10);
-			shot(ctx, "3b2-script-groupe");
-			send(ctx, "vc script groupe seulement Sans la Goule");
-			ctx.waitTicks(5);
-			int inGroup = world.getServer().computeOnServer(s -> fr.valcombe.mc.ValcombeMod.creations().groups()
-				.getOrDefault("Sans la Goule", java.util.List.of()).size());
-			int scripted = world.getServer().computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().script().size());
-			check(inGroup > 10 && scripted == inGroup, "groupe rangé puis appliqué : " + inGroup + " / " + scripted);
-			send(ctx, "vc script groupe supprimer Sans la Goule");
-			ctx.waitTicks(5);
-			check(world.getServer().computeOnServer(s -> fr.valcombe.mc.ValcombeMod.creations().groups().isEmpty()), "groupe supprimé");
-			inGame(world, "vc script complet");
-			ctx.setScreen(fr.valcombe.client.screen.SettingsScreen::new);
-			shot(ctx, "3c-reglages");
-			inGame(world, "vc figure sablier oui");
-			ctx.setScreen(fr.valcombe.client.screen.FiguresScreen::new);
-			shot(ctx, "3d-figures");
-			inGame(world, "vc figure sablier non");
+	private void autoGame(ClientGameTestContext ctx, TestSingleplayerContext world, String me) {
+		shot(ctx, "0-salle-attente");
+		ctx.runOnClient(mc -> mc.player.setYRot(0));
+		ctx.waitTicks(10);
+		shot(ctx, "0b-salle-dalles");
 
-			// Partie avec Conteur automatique
-			ctx.setScreen(() -> null);
-			inGame(world, "vc lancer auto");
-			ctx.waitTicks(20);
-			ctx.setScreen(() -> null);
-			ctx.runOnClient(mc -> mc.player.setXRot(10));
-			ctx.waitTicks(30);
-			shot(ctx, "4b-jetons-flottants");
+		// Salon
+		send(ctx, "vc rejoindre");
+		inGame(world, "vc bots 6");
+		ctx.waitTicks(20);
+		ctx.setScreen(MainScreen::new);
+		shot(ctx, "1-salon");
+		ctx.setScreen(SheetsScreen::new);
+		shot(ctx, "2-fiches");
+		ctx.setScreen(fr.valcombe.client.screen.NotebookScreen::new);
+		shot(ctx, "2b-carnet");
+		ctx.setScreen(StorytellerScreen::new);
+		shot(ctx, "3-panneau-salon");
+		inGame(world, "vc script basculer margrave");
+		ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
+		shot(ctx, "3b-script");
+		// Groupes de rôles : ranger le script dans un groupe, le réduire au groupe, l'agrandir de nouveau.
+		send(ctx, "vc script basculer goule");
+		send(ctx, "vc script basculer margrave");
+		send(ctx, "vc script groupe ranger Sans la Goule");
+		send(ctx, "vc script complet");
+		ctx.waitTicks(10);
+		ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
+		ctx.waitTicks(10);
+		shot(ctx, "3b2-script-groupe");
+		send(ctx, "vc script groupe seulement Sans la Goule");
+		ctx.waitTicks(5);
+		int inGroup = world.getServer().computeOnServer(s -> fr.valcombe.mc.ValcombeMod.creations().groups()
+			.getOrDefault("Sans la Goule", java.util.List.of()).size());
+		int scripted = world.getServer().computeOnServer(s -> fr.valcombe.mc.games.Games.main().session().script().size());
+		check(inGroup > 10 && scripted == inGroup, "groupe rangé puis appliqué : " + inGroup + " / " + scripted);
+		send(ctx, "vc script groupe supprimer Sans la Goule");
+		ctx.waitTicks(5);
+		check(world.getServer().computeOnServer(s -> fr.valcombe.mc.ValcombeMod.creations().groups().isEmpty()), "groupe supprimé");
+		inGame(world, "vc script complet");
+		ctx.setScreen(fr.valcombe.client.screen.SettingsScreen::new);
+		shot(ctx, "3c-reglages");
+		inGame(world, "vc figure sablier oui");
+		ctx.setScreen(fr.valcombe.client.screen.FiguresScreen::new);
+		shot(ctx, "3d-figures");
+		inGame(world, "vc figure sablier non");
+
+		// Partie avec Conteur automatique
+		ctx.setScreen(() -> null);
+		inGame(world, "vc lancer auto");
+		ctx.waitTicks(20);
+		ctx.setScreen(() -> null);
+		ctx.runOnClient(mc -> mc.player.setXRot(10));
+		ctx.waitTicks(30);
+		shot(ctx, "4b-jetons-flottants");
+		ctx.setScreen(MainScreen::new);
+		shot(ctx, "4-partie");
+		ctx.setScreen(() -> null);
+		// Cycle de vie de la carte : pendant la partie, un bloc est cassé, un autre posé (sous la place, hors des
+		// captures) et un objet lâché dans une maison ; tout doit être revenu comme avant après la partie.
+		var scar = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center().offset(4, -2, -4));
+		var scarBefore = world.getServer().computeOnServer(server -> java.util.List.of(
+			fr.valcombe.mc.games.Games.main().host().level().getBlockState(scar), fr.valcombe.mc.games.Games.main().host().level().getBlockState(scar.above())));
+		check(world.getServer().computeOnServer(server -> java.nio.file.Files.exists(
+			fr.valcombe.mc.games.Games.main().host().snapshotFile())), "instantané de la carte pris au lancement");
+		var litter = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().houseFeet().get(3));
+		inGame(world, String.format(java.util.Locale.ROOT, "setblock %d %d %d minecraft:air", scar.getX(), scar.getY(), scar.getZ()));
+		inGame(world, String.format(java.util.Locale.ROOT, "setblock %d %d %d minecraft:gold_block",
+			scar.getX(), scar.getY() + 1, scar.getZ()));
+		inGame(world, String.format(java.util.Locale.ROOT,
+			"summon minecraft:item %.1f %.1f %.1f {Item:{id:\"minecraft:stick\",count:1}}", litter.x, litter.y + 0.5, litter.z));
+		inGame(world, "vc nuit");
+		ctx.waitTicks(40);
+		playNight(ctx);
+		if (phase(ctx).equals("DAY")) {
 			ctx.setScreen(MainScreen::new);
-			shot(ctx, "4-partie");
+			shot(ctx, "5-jour");
+			ctx.setScreen(fr.valcombe.client.screen.ClaimScreen::new);
+			shot(ctx, "5d-annoncer-role");
+			send(ctx, "vc annoncer greffier");
+			ctx.setScreen(fr.valcombe.client.screen.SignScreen::new);
+			shot(ctx, "5e-signes");
 			ctx.setScreen(() -> null);
-			// Cycle de vie de la carte : pendant la partie, un bloc est cassé, un autre posé (sous la place, hors des
-			// captures) et un objet lâché dans une maison ; tout doit être revenu comme avant après la partie.
-			var scar = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center().offset(4, -2, -4));
-			var scarBefore = world.getServer().computeOnServer(server -> java.util.List.of(
-				fr.valcombe.mc.games.Games.main().host().level().getBlockState(scar), fr.valcombe.mc.games.Games.main().host().level().getBlockState(scar.above())));
-			check(world.getServer().computeOnServer(server -> java.nio.file.Files.exists(
-				fr.valcombe.mc.games.Games.main().host().snapshotFile())), "instantané de la carte pris au lancement");
-			var litter = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().houseFeet().get(3));
-			inGame(world, String.format(java.util.Locale.ROOT, "setblock %d %d %d minecraft:air", scar.getX(), scar.getY(), scar.getZ()));
-			inGame(world, String.format(java.util.Locale.ROOT, "setblock %d %d %d minecraft:gold_block",
-				scar.getX(), scar.getY() + 1, scar.getZ()));
-			inGame(world, String.format(java.util.Locale.ROOT,
-				"summon minecraft:item %.1f %.1f %.1f {Item:{id:\"minecraft:stick\",count:1}}", litter.x, litter.y + 0.5, litter.z));
-			inGame(world, "vc nuit");
-			ctx.waitTicks(40);
-			playNight(ctx);
-			if (phase(ctx).equals("DAY")) {
-				ctx.setScreen(MainScreen::new);
-				shot(ctx, "5-jour");
-				ctx.setScreen(fr.valcombe.client.screen.ClaimScreen::new);
-				shot(ctx, "5d-annoncer-role");
-				send(ctx, "vc annoncer greffier");
-				ctx.setScreen(fr.valcombe.client.screen.SignScreen::new);
-				shot(ctx, "5e-signes");
-				ctx.setScreen(() -> null);
-				String target = ctx.computeOnClient(mc -> {
-					for (var e : ClientState.view().getAsJsonArray("seats")) {
-						var s = e.getAsJsonObject();
-						if (s.get("alive").getAsBoolean() && s.get("bot").getAsBoolean()) {
-							return s.get("name").getAsString();
-						}
+			String target = ctx.computeOnClient(mc -> {
+				for (var e : ClientState.view().getAsJsonArray("seats")) {
+					var s = e.getAsJsonObject();
+					if (s.get("alive").getAsBoolean() && s.get("bot").getAsBoolean()) {
+						return s.get("name").getAsString();
 					}
-					return null;
-				});
-				send(ctx, "vc nominer " + target);
-				ctx.waitTicks(10);
-				send(ctx, "vc vote oui"); // Conseil de la table : refusé tant que les votes n'ont pas commencé
+				}
+				return null;
+			});
+			send(ctx, "vc nominer " + target);
+			ctx.waitTicks(10);
+			send(ctx, "vc vote oui"); // Conseil de la table : refusé tant que les votes n'ont pas commencé
+			ctx.waitTicks(20);
+			shot(ctx, "5b-defense");
+			inGame(world, "vc voter");
+			// Le premier vote commence un court temps après la fin des accusations (2 × Settings.stepDelayTicks,
+			// 60 ticks du serveur). On attend l'invite de vote (un nombre fixe de ticks du client tombait tantôt juste
+			// avant, tantôt après). Aucun écran ne s'ouvre : le vote se joue sur la place, à la touche de la main.
+			check(waitClient(ctx, 200, mc -> {
+				JsonObject vp = ClientState.obj(ClientState.view(), "prompt");
+				return vp != null && "vote".equals(ClientState.str(vp, "type")) && mc.gui.screen() == null;
+			}), "le vote commence sans écran devant la place");
+			ctx.waitTicks(20);
+			shot(ctx, "5c-vote-horloge-hud");
+			ctx.waitTicks(50);
+			JsonObject p = prompt(ctx);
+			if (p != null) {
+				answer(ctx, p);
+				ctx.setScreen(fr.valcombe.client.screen.PromptScreen::new);
 				ctx.waitTicks(20);
-				shot(ctx, "5b-defense");
-				inGame(world, "vc voter");
-				// Le premier vote commence un court temps après la fin des accusations (2 × Settings.stepDelayTicks,
-				// 60 ticks du serveur). On attend l'invite de vote (un nombre fixe de ticks du client tombait tantôt juste
-				// avant, tantôt après). Aucun écran ne s'ouvre : le vote se joue sur la place, à la touche de la main.
-				check(waitClient(ctx, 200, mc -> {
-					JsonObject vp = ClientState.obj(ClientState.view(), "prompt");
-					return vp != null && "vote".equals(ClientState.str(vp, "type")) && mc.gui.screen() == null;
-				}), "le vote commence sans écran devant la place");
-				ctx.waitTicks(20);
-				shot(ctx, "5c-vote-horloge-hud");
-				ctx.waitTicks(50);
-				JsonObject p = prompt(ctx);
-				if (p != null) {
-					answer(ctx, p);
-					ctx.setScreen(fr.valcombe.client.screen.PromptScreen::new);
-					ctx.waitTicks(20);
-					shot(ctx, "invite-vote-main-levee");
-				}
-				ctx.setScreen(() -> null);
-				inGame(world, "ride Player0 dismount");
-				inGame(world, "gamemode spectator Player0");
-				inGame(world, "execute at @e[tag=vc_hand,limit=1] run tp Player0 ~ ~9 ~19 facing entity @e[tag=vc_hand,limit=1] feet");
-				ctx.waitTicks(40);
-				shot(ctx, "14-horloge-vote");
-				inGame(world, "gamemode adventure Player0");
-				inGame(world, "vc rassembler");
-				ctx.waitTicks(10);
-				ctx.runOnClient(mc -> {
-					mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
-					mc.player.setXRot(-12);
-				});
-				ctx.waitTicks(10);
-				shot(ctx, "14b-mains-gibet");
-				ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
-				send(ctx, "vc signe question");
-				ctx.waitTicks(10);
-				shot(ctx, "14c-assis");
-				// Coiffe des morts : chapeau, puis crâne (seulement si le joueur est du bien : sa mort ne finit pas la partie)
-				// Joueur du mal : il échange son rôle avec un joueur fictif du bien, pour que sa mort ne finisse pas la partie.
-				String swap = world.getServer().computeOnServer(server -> {
-					var g = fr.valcombe.mc.games.Games.main().session().game();
-					var mine = g.player(g.seatOf(me));
-					if (mine.team() == fr.valcombe.rules.Team.GOOD) {
-						return "";
-					}
-					for (var q : g.players()) {
-						if (q.alive() && q.team() == fr.valcombe.rules.Team.GOOD && !q.name.equals(me)) {
-							return q.name + " " + q.role().name().toLowerCase() + " " + mine.role().name().toLowerCase();
-						}
-					}
-					return null;
-				});
-				if (swap != null && !swap.isEmpty()) {
-					String[] w = swap.split(" ");
-					inGame(world, "vc changer " + me + " " + w[1]);
-					inGame(world, "vc changer " + w[0] + " " + w[2]);
-					ctx.waitTicks(5);
-				}
-				if (swap != null) {
-					inGame(world, "vc tuer " + me);
-					ctx.runOnClient(mc -> {
-						if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
-						mc.player.setXRot(10);
-					});
-					ctx.waitTicks(30);
-					shot(ctx, "17-coiffe-chapeau");
-					inGame(world, "vc reglage coiffe crane");
-					ctx.waitTicks(15);
-					shot(ctx, "17b-coiffe-crane");
-					ctx.runOnClient(mc -> { if (mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
-					inGame(world, "vc reglage coiffe chapeau");
-					inGame(world, "vc ressusciter " + me);
-					ctx.waitTicks(10);
-				}
-				ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
-				ctx.waitTicks(500);
+				shot(ctx, "invite-vote-main-levee");
 			}
-			// Fin de partie : le Conteur tue les joueurs fictifs jusqu'à la victoire d'un camp
 			ctx.setScreen(() -> null);
-			for (int b = 1; b <= 6; b++) {
-				inGame(world, "vc tuer Bot" + b);
-				ctx.waitTicks(5);
-			}
-			ctx.waitTicks(100);
-			ctx.runOnClient(mc -> mc.player.setXRot(-8));
-			shot(ctx, "13-revelation");
-			// Vue d'ensemble de la place, depuis les airs
+			inGame(world, "ride Player0 dismount");
 			inGame(world, "gamemode spectator Player0");
 			inGame(world, "execute at @e[tag=vc_hand,limit=1] run tp Player0 ~ ~9 ~19 facing entity @e[tag=vc_hand,limit=1] feet");
-			ctx.waitTicks(30);
-			shot(ctx, "13b-place-revelation");
-			inGame(world, "gamemode creative Player0");
-			ctx.setScreen(fr.valcombe.client.screen.ChronicleScreen::new);
-			shot(ctx, "15-chronique");
-			ctx.setScreen(() -> null);
-			inGame(world, "vc arreter");
-			ctx.waitTicks(20);
-			shot(ctx, "15b-remise-en-etat");
-			// Fin de partie : la carte est remise en état par petits lots, chacun attend dans la salle d'attente.
-			waitBuild(ctx, world);
-			String restored = world.getServer().computeOnServer(server -> {
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				var v = fr.valcombe.mc.games.Games.main().host().village();
-				int r = v.extent();
-				var box = new net.minecraft.world.phys.AABB(v.center().getX() - r, v.center().getY() - 8, v.center().getZ() - r,
-					v.center().getX() + r, v.center().getY() + 50, v.center().getZ() + r);
-				int items = level.getEntities((net.minecraft.world.entity.Entity) null, box,
-					e -> e instanceof net.minecraft.world.entity.item.ItemEntity).size();
-				int scene = 0;
-				for (var e : level.getAllEntities()) {
-					if (e.entityTags().contains("vc_scene")) {
-						scene++;
-					}
-				}
-				boolean lanterns = true;
-				for (var pos : net.minecraft.core.BlockPos.betweenClosed(v.center().offset(-20, 1, -20), v.center().offset(20, 6, 20))) {
-					lanterns &= !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN);
-				}
-				return "cassé " + (level.getBlockState(scar) == scarBefore.get(0)) + " | posé "
-					+ (level.getBlockState(scar.above()) == scarBefore.get(1)) + " | objets " + items + " | scène " + scene
-					+ " | lanternes " + lanterns + " | instantané "
-					+ java.nio.file.Files.exists(fr.valcombe.mc.games.Games.main().host().snapshotFile());
-			});
-			System.out.println("[valcombe-test] remise en état : " + restored);
-			check(restored.equals("cassé true | posé true | objets 0 | scène 0 | lanternes true | instantané false"),
-				"carte remise en état après la partie : " + restored);
-
-			// Hors partie : clic droit sur un trône pour s'y asseoir
-			ctx.setScreen(() -> null);
-			inGame(world, "gamemode adventure " + me);
-			var seat = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().seatFeet(0));
-			var center = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f facing %.2f %.2f %.2f",
-				me, seat.x + (center.getX() + 0.5 - seat.x) * 0.2, seat.y, seat.z + (center.getZ() + 0.5 - seat.z) * 0.2,
-				seat.x, seat.y + 0.3, seat.z));
+			ctx.waitTicks(40);
+			shot(ctx, "14-horloge-vote");
+			inGame(world, "gamemode adventure Player0");
+			inGame(world, "vc rassembler");
 			ctx.waitTicks(10);
 			ctx.runOnClient(mc -> {
-				var bp = net.minecraft.core.BlockPos.containing(seat);
-				mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-					new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(bp),
-						net.minecraft.core.Direction.UP, bp, false));
+				mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+				mc.player.setXRot(-12);
 			});
-			ctx.waitTicks(15);
-			ctx.setScreen(() -> null);
-			check(ctx.computeOnClient(mc -> mc.player.isPassenger()), "assis sur le trône d'un clic droit");
-			// Assis : un vrai clic droit (souris), comme un joueur, ne doit afficher aucun message d'erreur.
-			ctx.getInput().pressKey(o -> o.keyUse);
 			ctx.waitTicks(10);
-			String overlay = ctx.computeOnClient(mc -> overlayText(mc));
-			System.out.println("[valcombe-test] assis, clic droit : position " + ctx.computeOnClient(mc -> mc.player.position().toString())
-				+ " ; message « " + overlay + " »");
-			check(!overlay.contains("height") && !overlay.contains("hauteur"), "pas de message de hauteur en cliquant assis : " + overlay);
+			shot(ctx, "14b-mains-gibet");
 			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+			send(ctx, "vc signe question");
 			ctx.waitTicks(10);
-			ctx.runOnClient(mc -> { if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
-			ctx.waitTicks(5);
-			shot(ctx, "16-trone-libre");
-			ctx.runOnClient(mc -> { if (mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
-			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
-			inGame(world, "ride " + me + " dismount");
-			// Vue aérienne de tout le village
-			inGame(world, "gamemode spectator " + me);
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
-				center.getX(), center.getY() + 34, center.getZ() + 46, center.getX(), center.getY(), center.getZ() + 4));
-			ctx.waitTicks(60);
-			shot(ctx, "8a-village-vue-aerienne");
-			inGame(world, "gamemode creative " + me);
-
-			// Bibliothèque de cartes : enregistrer, envoyer à la partie un village de 8 trônes, puis la carte enregistrée
-			send(ctx, "vc carte enregistrer village-test Village de test");
-			ctx.waitTicks(40);
-			check(world.getServer().computeOnServer(server -> fr.valcombe.mc.ValcombeMod.maps().exists("village-test")), "carte enregistrée");
-			// Partage : l'aperçu vu de dessus voyage avec la carte et revient à l'import.
-			check(world.getServer().computeOnServer(server -> {
-				var maps = fr.valcombe.mc.ValcombeMod.maps();
-				var shared = maps.exportMap("village-test");
-				boolean sent = shared != null && shared.has("apercu");
-				shared.addProperty("id", "village-partage");
-				maps.importMap(shared);
-				boolean back = maps.preview("village-partage") != null && maps.exists("village-partage");
-				maps.delete("village-partage");
-				return sent && back && maps.preview("village-partage") == null;
-			}), "aperçu joint à une carte partagée");
-			// Une carte partagée de même identifiant arrive à côté : celle du serveur n'est jamais écrasée.
-			check(world.getServer().computeOnServer(server -> {
-				var maps = fr.valcombe.mc.ValcombeMod.maps();
-				var shared = maps.exportMap("village-test");
-				shared.addProperty("nom", "Village importé");
-				String said = maps.importMap(shared);
-				boolean beside = maps.exists("village-test-2") && said.contains("village-test-2");
-				boolean kept = maps.list().stream().anyMatch(m -> m.id.equals("village-test") && m.nom.equals("Village de test"));
-				if (maps.exists("village-test-2")) {
-					maps.delete("village-test-2");
+			shot(ctx, "14c-assis");
+			// Coiffe des morts : chapeau, puis crâne (seulement si le joueur est du bien : sa mort ne finit pas la partie)
+			// Joueur du mal : il échange son rôle avec un joueur fictif du bien, pour que sa mort ne finisse pas la partie.
+			String swap = world.getServer().computeOnServer(server -> {
+				var g = fr.valcombe.mc.games.Games.main().session().game();
+				var mine = g.player(g.seatOf(me));
+				if (mine.team() == fr.valcombe.rules.Team.GOOD) {
+					return "";
 				}
-				return beside && kept;
-			}), "carte importée sous un nouvel identifiant, l'originale gardée");
-			send(ctx, "vc carte generer 8 petite monastere oui");
-			ctx.setScreen(() -> null);
-			ctx.waitTicks(20);
-			shot(ctx, "19a-chantier-en-cours");
-			waitBuild(ctx, world);
-			check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().seatCount()) == 8, "8 trônes");
-			check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center().equals(center)),
-				"village envoyé au centre du monde de la partie");
-			inGame(world, "gamemode spectator " + me);
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
-				center.getX(), center.getY() + 30, center.getZ() + 38, center.getX(), center.getY(), center.getZ() + 4));
-			ctx.waitTicks(60);
-			shot(ctx, "19-village-8-tronees");
-			// « charger » : l'ancien nom de « envoyer », vers le monde de la partie.
-			send(ctx, "vc carte charger village-test");
-			waitBuild(ctx, world);
-			check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().seatCount()) == 16, "carte rechargée");
-			// Sortis au hub pendant l'envoi, on revient au-dessus de la place pour la voir.
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
-				center.getX(), center.getY() + 30, center.getZ() + 38, center.getX(), center.getY(), center.getZ() + 4));
-			ctx.waitTicks(40);
-			shot(ctx, "19b-carte-rechargee");
-			inGame(world, "gamemode creative " + me);
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d", me,
-				center.getX(), center.getY() + 1, center.getZ() + 4));
-			ctx.waitTicks(20);
-			checkAtelierScreen(ctx, world, me);
-			inGame(world, "gamemode creative " + me);
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d", me,
-				center.getX(), center.getY() + 1, center.getZ() + 4));
-
-			// Import de constructions : une petite schématique WorldEdit (v2) et un fichier Litematica
-			String imported = world.getServer().computeOnServer(server -> {
-				var schem = new net.minecraft.nbt.CompoundTag();
-				schem.putShort("Width", (short) 3);
-				schem.putShort("Height", (short) 2);
-				schem.putShort("Length", (short) 3);
-				var pal = new net.minecraft.nbt.CompoundTag();
-				pal.putInt("minecraft:air", 0);
-				pal.putInt("minecraft:stone", 1);
-				pal.putInt("minecraft:oak_planks", 2);
-				schem.put("Palette", pal);
-				byte[] data = new byte[18];
-				for (int i = 0; i < 9; i++) {
-					data[i] = 1; // couche du bas : pierre
-					data[9 + i] = (byte) (i == 4 ? 2 : 0); // au-dessus : une planche au centre
-				}
-				schem.putByteArray("BlockData", data);
-				var out = new java.io.ByteArrayOutputStream();
-				try {
-					net.minecraft.nbt.NbtIo.writeCompressed(schem, out);
-				} catch (java.io.IOException e) {
-					throw new AssertionError(e);
-				}
-				return fr.valcombe.mc.ValcombeMod.sender().sendImport("essai.schem", out.toByteArray(), null, null);
-			});
-			waitBuild(ctx, world); // le monde est remis à neuf, puis la construction est posée par petits lots
-			boolean schemOk = world.getServer().computeOnServer(server -> {
-				var c = fr.valcombe.mc.games.Games.main().host().village().center();
-				var corner = c.offset(-1, 0, -1);
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				System.out.println("[valcombe-test] import schem : centre " + c + " ; coin " + level.getBlockState(corner)
-					+ " ; dessus " + level.getBlockState(corner.offset(1, 1, 1)) + " ; sous " + level.getBlockState(corner.below()));
-				return level.getBlockState(corner).is(net.minecraft.world.level.block.Blocks.STONE)
-					&& level.getBlockState(corner.offset(1, 1, 1)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS);
-			});
-			world.getServer().computeOnServer(server -> {
-				// Litematica : une région 2 × 1 × 1, palette [air, or], états compactés sur 2 bits
-				var lit = new net.minecraft.nbt.CompoundTag();
-				var regions = new net.minecraft.nbt.CompoundTag();
-				var reg = new net.minecraft.nbt.CompoundTag();
-				var size = new net.minecraft.nbt.CompoundTag();
-				size.putInt("x", 2);
-				size.putInt("y", 1);
-				size.putInt("z", 1);
-				reg.put("Size", size);
-				var lp = new net.minecraft.nbt.ListTag();
-				var air = new net.minecraft.nbt.CompoundTag();
-				air.putString("Name", "minecraft:air");
-				var gold = new net.minecraft.nbt.CompoundTag();
-				gold.putString("Name", "minecraft:gold_block");
-				lp.add(air);
-				lp.add(gold);
-				reg.put("BlockStatePalette", lp);
-				reg.putLongArray("BlockStates", new long[] {0b0101L});
-				regions.put("place", reg);
-				lit.put("Regions", regions);
-				var out2 = new java.io.ByteArrayOutputStream();
-				try {
-					net.minecraft.nbt.NbtIo.writeCompressed(lit, out2);
-				} catch (java.io.IOException e) {
-					throw new AssertionError(e);
-				}
-				return fr.valcombe.mc.ValcombeMod.sender().sendImport("essai.litematic", out2.toByteArray(), null, null);
-			});
-			waitBuild(ctx, world);
-			boolean litOk = world.getServer().computeOnServer(server -> {
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				var c2 = fr.valcombe.mc.games.Games.main().host().village().center();
-				System.out.println("[valcombe-test] import litematic : " + level.getBlockState(c2.offset(-1, 0, 0)) + " ; " + level.getBlockState(c2));
-				return level.getBlockState(c2.offset(-1, 0, 0)).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)
-					&& level.getBlockState(c2).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK);
-			});
-			check(schemOk, "import d'une construction .schem");
-			check(litOk, "import d'une construction .litematic");
-			System.out.println("[valcombe-test] import : " + imported);
-
-			// Envoyer à la partie : chaque carte arrive sur un monde remis à neuf. Sur la carte faite à la main, un bloc
-			// très haut (la sauvegarde automatique doit le contenir) et un autre loin de la place, hors de toute emprise :
-			// ni l'un ni l'autre ne reste dans le monde neuf.
-			ctx.setScreen(() -> null);
-			var stray = center.offset(170, 1, 0);
-			world.getServer().runOnServer(server -> {
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				level.setBlockAndUpdate(center.above(40), net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK.defaultBlockState());
-				level.setBlockAndUpdate(stray, net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState());
-			});
-			send(ctx, "vc carte construire");
-			ctx.waitTicks(5);
-			String hub = world.getServer().computeOnServer(server -> "valcombe:" + fr.valcombe.mc.ValcombeMod.hub().id());
-			check(world.getServer().computeOnServer(server -> server.getPlayerList().getPlayerByName(me).level().dimension()
-				.identifier().toString()).equals(hub), "le joueur attend au hub pendant l'envoi");
-			waitBuild(ctx, world);
-			String tall = world.getServer().computeOnServer(server -> {
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				int height = fr.valcombe.mc.ValcombeMod.maps().list().stream().filter(d -> d.id.startsWith("sauvegarde-"))
-					.mapToInt(d -> d.hauteur).max().orElse(0);
-				return "haut parti " + level.getBlockState(center.above(40)).isAir() + " | loin parti " + level.getBlockState(stray).isAir()
-					+ " | sauvegardé jusque-là " + (height >= 45);
-			});
-			check(tall.equals("haut parti true | loin parti true | sauvegardé jusque-là true"),
-				"carte haute sauvegardée en entier, monde neuf sans aucun reste : " + tall);
-			var seat0 = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village()
-				.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0)));
-			String first = world.getServer().computeOnServer(server -> {
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				var v = fr.valcombe.mc.games.Games.main().host().village();
-				// La construction importée était faite à la main : elle a d'abord été sauvegardée dans la bibliothèque.
-				long backups = fr.valcombe.mc.ValcombeMod.maps().list().stream().filter(d -> d.id.startsWith("sauvegarde-")).count();
-				return "au centre " + v.center().equals(center) + " | sauvegardes " + (backups >= 1) + " | trône "
-					+ level.getBlockState(seat0).is(net.minecraft.world.level.block.Blocks.BARRIER) + " | salle de convocation "
-					+ (v.convocation() != null);
-			});
-			System.out.println("[valcombe-test] village envoyé : " + first);
-			check(first.equals("au centre true | sauvegardes true | trône true | salle de convocation true"), "village envoyé : " + first);
-			shot(ctx, "19c-envoi-termine-au-hub"); // le message de fin et son lien « [Y aller] », vus du hub
-			backToVillage(ctx, world, me);
-
-			// Un autre village : le monde est de nouveau remis à neuf, il ne reste rien du précédent (ni blocs ni décors).
-			send(ctx, "vc carte construire port");
-			waitBuild(ctx, world);
-			// L'envoi a sorti le joueur au hub : les tronçons du monde de la partie ne sont plus chargés, et leurs entités
-			// (les trônes sculptés) n'y sont pas comptées. On revient sur la place, puis on attend qu'elles soient chargées.
-			backToVillage(ctx, world, me);
-			String second = "";
-			for (int i = 0; i < 20 && !second.equals("thème port | trônes sculptés 16 dont anciens 0"); i++) {
-				ctx.waitTicks(10);
-				second = world.getServer().computeOnServer(server -> {
-				var level = fr.valcombe.mc.games.Games.main().host().level();
-				var v = fr.valcombe.mc.games.Games.main().host().village();
-				int thrones = 0;
-				int stale = 0;
-				for (var e : level.getAllEntities()) {
-					if (e.entityTags().contains("vc_trone")) {
-						thrones++;
-						if (!e.entityTags().contains("vc_tr_" + v.decorGen())) {
-							stale++;
-						}
+				for (var q : g.players()) {
+					if (q.alive() && q.team() == fr.valcombe.rules.Team.GOOD && !q.name.equals(me)) {
+						return q.name + " " + q.role().name().toLowerCase() + " " + mine.role().name().toLowerCase();
 					}
 				}
-				return "thème " + v.theme() + " | trônes sculptés " + thrones + " dont anciens " + stale;
+				return null;
+			});
+			if (swap != null && !swap.isEmpty()) {
+				String[] w = swap.split(" ");
+				inGame(world, "vc changer " + me + " " + w[1]);
+				inGame(world, "vc changer " + w[0] + " " + w[2]);
+				ctx.waitTicks(5);
+			}
+			if (swap != null) {
+				inGame(world, "vc tuer " + me);
+				ctx.runOnClient(mc -> {
+					if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+					mc.player.setXRot(10);
 				});
+				ctx.waitTicks(30);
+				shot(ctx, "17-coiffe-chapeau");
+				inGame(world, "vc reglage coiffe crane");
+				ctx.waitTicks(15);
+				shot(ctx, "17b-coiffe-crane");
+				ctx.runOnClient(mc -> { if (mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
+				inGame(world, "vc reglage coiffe chapeau");
+				inGame(world, "vc ressusciter " + me);
+				ctx.waitTicks(10);
 			}
-			System.out.println("[valcombe-test] village renvoyé : " + second);
-			check(second.equals("thème port | trônes sculptés 16 dont anciens 0"), "un monde neuf pour chaque carte : " + second);
-			// On revient sur la place pour la photo.
-			var port = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d 180 0", me,
-				port.getX(), port.getY() + 1, port.getZ() + 12));
-			ctx.waitTicks(40);
-			shot(ctx, "8-village");
-			ctx.runOnClient(mc -> mc.player.setXRot(35));
-			ctx.waitTicks(20);
-			shot(ctx, "9-village-place");
-
-			// Mode construction : étiquettes des repères, maison bâtie d'un clic, gomme, déplacement, vue de dessus
-			ctx.runOnClient(mc -> mc.player.setXRot(10));
-			send(ctx, "vc carte construction");
-			ctx.waitTicks(40);
-			shot(ctx, "25-construction-etiquettes");
-			var spot = port.offset(5, 0, 25);
-			String built = world.getServer().computeOnServer(server -> {
-				var host = fr.valcombe.mc.games.Games.main().host();
-				var p = server.getPlayerList().getPlayerByName(me);
-				String msg = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.HOUSE, spot, true);
-				return msg + " | maisons " + host.village().houseCount() + " | toit "
-					+ !fr.valcombe.mc.games.Games.main().host().level().getBlockState(spot.above(5)).isAir();
-			});
-			System.out.println("[valcombe-test] maison bâtie : " + built);
-			check(built.contains("maisons 17") && built.endsWith("toit true"), "maison bâtie d'un clic");
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
-				port.getX() + 5, port.getY() + 4, port.getZ() + 12, spot.getX(), spot.getY() + 3, spot.getZ()));
-			ctx.waitTicks(40);
-			shot(ctx, "25b-maison-batie");
-			boolean edited = world.getServer().computeOnServer(server -> {
-				var host = fr.valcombe.mc.games.Games.main().host();
-				var p = server.getPlayerList().getPlayerByName(me);
-				var v = host.village();
-				String erased = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.ERASE, spot, false);
-				boolean gone = fr.valcombe.mc.games.Games.main().host().level().getBlockState(spot.above(5)).isAir();
-				var throne = v.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0));
-				String taken = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.below(), false);
-				String moved = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.offset(1, -1, 0), false);
-				boolean there = v.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0)).equals(throne.offset(1, 0, 0));
-				host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.offset(1, -1, 0), false);
-				host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.below(), false);
-				boolean back = v.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0)).equals(throne);
-				String plan = host.editMarker("ajouter", "siege", 0, 3, 3) + " / " + host.editMarker("retirer", "siege", 16, 0, 0);
-				byte[] png = host.topView();
-				try {
-					java.nio.file.Files.write(java.nio.file.Path.of("screenshots", "valcombe-vue-de-dessus.png"), png);
-				} catch (java.io.IOException e) {
-					throw new AssertionError(e);
-				}
-				System.out.println("[valcombe-test] repères : " + erased + " | " + taken + " | " + moved + " | " + plan
-					+ " | vue " + png.length + " octets | salle " + v.convocation());
-				return gone && there && back && v.houseCount() == 16 && v.seatCount() == 16 && png.length > 1000 && v.convocation() != null;
-			});
-			check(edited, "gomme, déplacement d'un trône, plan de l'Atelier et vue de dessus");
-			// Éditeur du mode construction : catalogue de structures, pose tournée, « annuler » commun, fichiers
-			checkEditor(ctx, world, me, port, spot);
-			send(ctx, "vc carte construction");
-			ctx.waitTicks(10);
-			check(world.getServer().computeOnServer(server -> {
-				try {
-					fr.valcombe.mc.ValcombeMod.editor().undo(server.getPlayerList().getPlayerByName(me), 1);
-					return false;
-				} catch (fr.valcombe.rules.GameException e) {
-					return e.getMessage().contains("mode construction");
-				}
-			}), "l'éditeur est refusé hors du mode construction");
-
-			// Partie avec Conteur humain : le joueur devient Conteur
-			send(ctx, "vc quitter");
-			send(ctx, "vc conteur");
-			inGame(world, "vc bots 2");
-			inGame(world, "vc lancer humain");
-			ctx.waitTicks(20);
-			// Salle de convocation : le Conteur y reçoit un joueur à l'écart (ici, lui-même, faute d'autre joueur réel)
-			check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().summon("personne", me)), "salle de convocation");
-			ctx.runOnClient(mc -> mc.player.setXRot(5));
-			ctx.waitTicks(40);
-			shot(ctx, "26-salle-de-convocation");
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d 180 0", me,
-				port.getX(), port.getY() + 1, port.getZ() + 12));
-			ctx.waitTicks(20);
-			ctx.setScreen(StorytellerScreen::new);
-			shot(ctx, "6-panneau-grimoire");
-			ctx.setScreen(() -> new fr.valcombe.client.screen.SeatScreen("Bot1"));
-			shot(ctx, "10-siege");
-			ctx.setScreen(() -> new fr.valcombe.client.screen.RolePickerScreen("Bot1", null));
-			shot(ctx, "11-choix-role");
-			send(ctx, "vc attribuer Bot1 somnambule astrologue");
-			send(ctx, "vc note Bot1 Surveiller ses votes");
-			ctx.setScreen(() -> new fr.valcombe.client.screen.SeatScreen("Bot1"));
-			shot(ctx, "12-siege-retouche");
-			ctx.setScreen(() -> null);
-			inGame(world, "vc nuit");
-			ctx.waitTicks(40);
-			ctx.setScreen(() -> null);
-			shot(ctx, "6b-conteur-nuit");
-			// Pupitre du Conteur : nuit pas à pas, jetons de rappel par rôle, pause.
-			ctx.setScreen(fr.valcombe.client.screen.NightScreen::new);
-			shot(ctx, "24-nuit-pas-a-pas");
-			ctx.setScreen(() -> new fr.valcombe.client.screen.TokenScreen("Bot1", true));
-			shot(ctx, "24b-jetons-de-rappel");
-			send(ctx, "vc rappel Bot1 ivre");
-			send(ctx, "vc pause");
-			ctx.setScreen(StorytellerScreen::new);
-			shot(ctx, "24c-pupitre-nuit-en-pause");
-			send(ctx, "vc pause");
-			ctx.setScreen(() -> null);
-			playNight(ctx);
-			ctx.setScreen(StorytellerScreen::new);
-			shot(ctx, "7-panneau-jour");
-			send(ctx, "vc parole tour 30");
-			send(ctx, "vc note partie Bot2 parle beaucoup");
-			ctx.setScreen(StorytellerScreen::new);
-			shot(ctx, "7b-pupitre-pendant-la-parole");
-			send(ctx, "vc parole stop");
-			ctx.setScreen(() -> new fr.valcombe.client.screen.ChronicleScreen("journal"));
-			shot(ctx, "7c-journal-du-conteur");
-			ctx.setScreen(() -> null);
-			// Le Conteur voit le rôle de chacun au-dessus de lui
-			inGame(world, "gamemode spectator " + me);
-			var ctr = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
-			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
-				ctr.getX(), ctr.getY() + 9, ctr.getZ() + 16, ctr.getX(), ctr.getY() + 1, ctr.getZ()));
-			ctx.waitTicks(40);
-			shot(ctx, "23-conteur-roles");
-			inGame(world, "gamemode creative " + me);
-			// Bâton du Conteur : viser un joueur montre son rôle ; clic droit ouvre sa ligne du grimoire
-			ctx.runOnClient(mc -> {
-				var inv = mc.player.getInventory();
-				for (int i = 0; i < 9; i++) {
-					if (inv.getItem(i).is(net.minecraft.world.item.Items.BREEZE_ROD)) {
-						inv.setSelectedSlot(i);
-					}
-				}
-			});
-			inGame(world, "execute as " + me + " at @s facing entity @e[tag=vc_seat_1,limit=1] feet run tp @s ~ ~ ~ ~ ~");
-			ctx.waitTicks(20);
-			shot(ctx, "18-baton-conteur");
-			ctx.runOnClient(mc -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-			ctx.waitTicks(15);
-			shot(ctx, "18b-baton-grimoire");
-			ctx.setScreen(() -> null);
-			checkTablet(ctx);
-			send(ctx, "vc stats");
-			inGame(world, "vc arreter");
-			waitBuild(ctx, world); // la carte est remise en état avant de passer à la suite
-			// L'Atelier, puis le scénario du Bal masqué qu'il a choisi : écran Scénarios et rôle créé dans le script
-			checkAtelier(ctx, world);
-			ctx.setScreen(fr.valcombe.client.screen.ScenarioScreen::new);
-			shot(ctx, "20-scenarios");
-			ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
-			shot(ctx, "20b-script-avec-role-cree");
-			ctx.setScreen(() -> null);
-
-			// Phase 12 : prochaine soirée (description du serveur), carnet pour le launcher, daltonien, présentoir
-			inGame(world, "vc soiree vendredi 21 h");
-			ctx.waitTicks(60);
-			check(world.getServer().computeOnServer(server -> server.getMotd()).contains("vendredi 21 h"), "prochaine soirée annoncée");
-			check(ctx.computeOnClient(mc -> java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("valcombe-carnet.json"))),
-				"carnet écrit pour le launcher");
-			ctx.runOnClient(mc -> fr.valcombe.client.ClientConfig.get().daltonien = true);
-			ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
-			shot(ctx, "21-daltonien");
-			ctx.runOnClient(mc -> fr.valcombe.client.ClientConfig.get().daltonien = false);
-			ctx.setScreen(() -> null);
-			var hall = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().hallSpot());
-			if (hall != null) {
-				inGame(world, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f facing %.2f %.2f %.2f",
-					me, hall.x, hall.y, hall.z + 1.5, hall.x, hall.y + 3.2, hall.z - 6));
-				ctx.waitTicks(60);
-				shot(ctx, "22-salle-presentoir");
-				inGame(world, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f facing %.2f %.2f %.2f",
-					me, hall.x + 3, hall.y, hall.z, hall.x - 8, hall.y + 2.5, hall.z));
-				ctx.waitTicks(20);
-				shot(ctx, "22b-salle-panneau-mur");
-			}
-
-			// Arrêt du serveur en pleine partie, sans partie à reprendre : au démarrage, la carte est tout de même remise en état.
-			var gap = world.getServer().computeOnServer(server -> {
-				var host = fr.valcombe.mc.games.Games.main().host();
-				var pos = host.village().center().offset(3, 0, 3);
-				host.gameStarted(); // l'instantané d'une partie qui ne reprendra pas
-				fr.valcombe.mc.games.Games.main().host().level().setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-				host.resumeRestore(); // ce que fait le démarrage du serveur
-				return pos;
-			});
-			check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()), "remise en état reprise au démarrage");
-			waitBuild(ctx, world);
-			check(world.getServer().computeOnServer(server -> !fr.valcombe.mc.games.Games.main().host().level().getBlockState(gap).isAir()), "bloc revenu après la reprise");
-
-			// Vider le monde : remis à neuf, plat et vide, on y joue sans carte (et le démarrage n'y bâtira rien).
-			var oldCenter = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
-			send(ctx, "vc carte vider");
-			waitBuild(ctx, world);
-			String empty = world.getServer().computeOnServer(server -> {
-				var host = fr.valcombe.mc.games.Games.main().host();
-				var level = host.level();
-				return "sans carte " + (host.village() == null) + " | sans fiche " + !java.nio.file.Files.exists(host.villageFile())
-					+ " | marqué " + java.nio.file.Files.exists(fr.valcombe.mc.ValcombeMod.worlds().folder(host.worldId())
-						.resolve("valcombe-sans-carte.txt"))
-					+ " | sol plat " + (level.getBlockState(oldCenter).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
-						&& level.getBlockState(oldCenter.above()).isAir() && level.getBlockState(gap).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK));
-			});
-			System.out.println("[valcombe-test] monde vidé : " + empty);
-			check(empty.equals("sans carte true | sans fiche true | marqué true | sol plat true"), "monde vidé : " + empty);
-			// Nouvelle carte vide : un monde neuf, la place au centre, sans repères ni décors, à enregistrer.
-			send(ctx, "vc carte nouvelle");
-			waitBuild(ctx, world);
-			String fresh = world.getServer().computeOnServer(server -> {
-				var host = fr.valcombe.mc.games.Games.main().host();
-				var v = host.village();
-				int thrones = 0;
-				for (var e : host.level().getAllEntities()) {
-					if (e.entityTags().contains("vc_trone")) {
-						thrones++;
-					}
-				}
-				return "à la main " + !v.isGenerated() + " | au centre " + v.center().equals(oldCenter) + " | repères " + v.seatCount()
-					+ " | trônes sculptés " + thrones + " | à protéger " + v.modified() + " | marque partie "
-					+ !java.nio.file.Files.exists(fr.valcombe.mc.ValcombeMod.worlds().folder(host.worldId()).resolve("valcombe-sans-carte.txt"));
-			});
-			System.out.println("[valcombe-test] nouvelle carte : " + fresh);
-			check(fresh.equals("à la main true | au centre true | repères 0 | trônes sculptés 0 | à protéger true | marque partie true"),
-				"nouvelle carte vide sur un monde neuf : " + fresh);
+			ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+			ctx.waitTicks(500);
 		}
+		// Fin de partie : le Conteur tue les joueurs fictifs jusqu'à la victoire d'un camp
+		ctx.setScreen(() -> null);
+		for (int b = 1; b <= 6; b++) {
+			inGame(world, "vc tuer Bot" + b);
+			ctx.waitTicks(5);
+		}
+		ctx.waitTicks(100);
+		ctx.runOnClient(mc -> mc.player.setXRot(-8));
+		shot(ctx, "13-revelation");
+		// Vue d'ensemble de la place, depuis les airs
+		inGame(world, "gamemode spectator Player0");
+		inGame(world, "execute at @e[tag=vc_hand,limit=1] run tp Player0 ~ ~9 ~19 facing entity @e[tag=vc_hand,limit=1] feet");
+		ctx.waitTicks(30);
+		shot(ctx, "13b-place-revelation");
+		inGame(world, "gamemode creative Player0");
+		ctx.setScreen(fr.valcombe.client.screen.ChronicleScreen::new);
+		shot(ctx, "15-chronique");
+		ctx.setScreen(() -> null);
+		inGame(world, "vc arreter");
+		ctx.waitTicks(20);
+		shot(ctx, "15b-remise-en-etat");
+		// Fin de partie : la carte est remise en état par petits lots, chacun attend dans la salle d'attente.
+		waitBuild(ctx, world);
+		String restored = world.getServer().computeOnServer(server -> {
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			var v = fr.valcombe.mc.games.Games.main().host().village();
+			int r = v.extent();
+			var box = new net.minecraft.world.phys.AABB(v.center().getX() - r, v.center().getY() - 8, v.center().getZ() - r,
+				v.center().getX() + r, v.center().getY() + 50, v.center().getZ() + r);
+			int items = level.getEntities((net.minecraft.world.entity.Entity) null, box,
+				e -> e instanceof net.minecraft.world.entity.item.ItemEntity).size();
+			int scene = 0;
+			for (var e : level.getAllEntities()) {
+				if (e.entityTags().contains("vc_scene")) {
+					scene++;
+				}
+			}
+			boolean lanterns = true;
+			for (var pos : net.minecraft.core.BlockPos.betweenClosed(v.center().offset(-20, 1, -20), v.center().offset(20, 6, 20))) {
+				lanterns &= !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN);
+			}
+			return "cassé " + (level.getBlockState(scar) == scarBefore.get(0)) + " | posé "
+				+ (level.getBlockState(scar.above()) == scarBefore.get(1)) + " | objets " + items + " | scène " + scene
+				+ " | lanternes " + lanterns + " | instantané "
+				+ java.nio.file.Files.exists(fr.valcombe.mc.games.Games.main().host().snapshotFile());
+		});
+		System.out.println("[valcombe-test] remise en état : " + restored);
+		check(restored.equals("cassé true | posé true | objets 0 | scène 0 | lanternes true | instantané false"),
+			"carte remise en état après la partie : " + restored);
+
+		// Hors partie : clic droit sur un trône pour s'y asseoir
+		ctx.setScreen(() -> null);
+		inGame(world, "gamemode adventure " + me);
+		var seat = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().seatFeet(0));
+		var center = center(world);
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f facing %.2f %.2f %.2f",
+			me, seat.x + (center.getX() + 0.5 - seat.x) * 0.2, seat.y, seat.z + (center.getZ() + 0.5 - seat.z) * 0.2,
+			seat.x, seat.y + 0.3, seat.z));
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> {
+			var bp = net.minecraft.core.BlockPos.containing(seat);
+			mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(bp),
+					net.minecraft.core.Direction.UP, bp, false));
+		});
+		ctx.waitTicks(15);
+		ctx.setScreen(() -> null);
+		check(ctx.computeOnClient(mc -> mc.player.isPassenger()), "assis sur le trône d'un clic droit");
+		// Assis : un vrai clic droit (souris), comme un joueur, ne doit afficher aucun message d'erreur.
+		ctx.getInput().pressKey(o -> o.keyUse);
+		ctx.waitTicks(10);
+		String overlay = ctx.computeOnClient(mc -> overlayText(mc));
+		System.out.println("[valcombe-test] assis, clic droit : position " + ctx.computeOnClient(mc -> mc.player.position().toString())
+			+ " ; message « " + overlay + " »");
+		check(!overlay.contains("height") && !overlay.contains("hauteur"), "pas de message de hauteur en cliquant assis : " + overlay);
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> { if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
+		ctx.waitTicks(5);
+		shot(ctx, "16-trone-libre");
+		ctx.runOnClient(mc -> { if (mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		inGame(world, "ride " + me + " dismount");
+	}
+
+	private void maps(ClientGameTestContext ctx, TestSingleplayerContext world, String me) {
+		var center = center(world);
+		// Vue aérienne de tout le village
+		inGame(world, "gamemode spectator " + me);
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
+			center.getX(), center.getY() + 34, center.getZ() + 46, center.getX(), center.getY(), center.getZ() + 4));
+		ctx.waitTicks(60);
+		shot(ctx, "8a-village-vue-aerienne");
+		inGame(world, "gamemode creative " + me);
+
+		// Bibliothèque de cartes : enregistrer, envoyer à la partie un village de 8 trônes, puis la carte enregistrée
+		send(ctx, "vc carte enregistrer village-test Village de test");
+		ctx.waitTicks(40);
+		check(world.getServer().computeOnServer(server -> fr.valcombe.mc.ValcombeMod.maps().exists("village-test")), "carte enregistrée");
+		// Partage : l'aperçu vu de dessus voyage avec la carte et revient à l'import.
+		check(world.getServer().computeOnServer(server -> {
+			var maps = fr.valcombe.mc.ValcombeMod.maps();
+			var shared = maps.exportMap("village-test");
+			boolean sent = shared != null && shared.has("apercu");
+			shared.addProperty("id", "village-partage");
+			maps.importMap(shared);
+			boolean back = maps.preview("village-partage") != null && maps.exists("village-partage");
+			maps.delete("village-partage");
+			return sent && back && maps.preview("village-partage") == null;
+		}), "aperçu joint à une carte partagée");
+		// Une carte partagée de même identifiant arrive à côté : celle du serveur n'est jamais écrasée.
+		check(world.getServer().computeOnServer(server -> {
+			var maps = fr.valcombe.mc.ValcombeMod.maps();
+			var shared = maps.exportMap("village-test");
+			shared.addProperty("nom", "Village importé");
+			String said = maps.importMap(shared);
+			boolean beside = maps.exists("village-test-2") && said.contains("village-test-2");
+			boolean kept = maps.list().stream().anyMatch(m -> m.id.equals("village-test") && m.nom.equals("Village de test"));
+			if (maps.exists("village-test-2")) {
+				maps.delete("village-test-2");
+			}
+			return beside && kept;
+		}), "carte importée sous un nouvel identifiant, l'originale gardée");
+		send(ctx, "vc carte generer 8 petite monastere oui");
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(20);
+		shot(ctx, "19a-chantier-en-cours");
+		waitBuild(ctx, world);
+		check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().seatCount()) == 8, "8 trônes");
+		check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center().equals(center)),
+			"village envoyé au centre du monde de la partie");
+		inGame(world, "gamemode spectator " + me);
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
+			center.getX(), center.getY() + 30, center.getZ() + 38, center.getX(), center.getY(), center.getZ() + 4));
+		ctx.waitTicks(60);
+		shot(ctx, "19-village-8-tronees");
+		// « charger » : l'ancien nom de « envoyer », vers le monde de la partie.
+		send(ctx, "vc carte charger village-test");
+		waitBuild(ctx, world);
+		check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().seatCount()) == 16, "carte rechargée");
+		// Sortis au hub pendant l'envoi, on revient au-dessus de la place pour la voir.
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
+			center.getX(), center.getY() + 30, center.getZ() + 38, center.getX(), center.getY(), center.getZ() + 4));
+		ctx.waitTicks(40);
+		shot(ctx, "19b-carte-rechargee");
+		inGame(world, "gamemode creative " + me);
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d", me,
+			center.getX(), center.getY() + 1, center.getZ() + 4));
+		ctx.waitTicks(20);
+		checkAtelierScreen(ctx, world, me);
+		inGame(world, "gamemode creative " + me);
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d", me,
+			center.getX(), center.getY() + 1, center.getZ() + 4));
+
+		// Import de constructions : une petite schématique WorldEdit (v2) et un fichier Litematica
+		String imported = world.getServer().computeOnServer(server -> {
+			var schem = new net.minecraft.nbt.CompoundTag();
+			schem.putShort("Width", (short) 3);
+			schem.putShort("Height", (short) 2);
+			schem.putShort("Length", (short) 3);
+			var pal = new net.minecraft.nbt.CompoundTag();
+			pal.putInt("minecraft:air", 0);
+			pal.putInt("minecraft:stone", 1);
+			pal.putInt("minecraft:oak_planks", 2);
+			schem.put("Palette", pal);
+			byte[] data = new byte[18];
+			for (int i = 0; i < 9; i++) {
+				data[i] = 1; // couche du bas : pierre
+				data[9 + i] = (byte) (i == 4 ? 2 : 0); // au-dessus : une planche au centre
+			}
+			schem.putByteArray("BlockData", data);
+			var out = new java.io.ByteArrayOutputStream();
+			try {
+				net.minecraft.nbt.NbtIo.writeCompressed(schem, out);
+			} catch (java.io.IOException e) {
+				throw new AssertionError(e);
+			}
+			return fr.valcombe.mc.ValcombeMod.sender().sendImport("essai.schem", out.toByteArray(), null, null);
+		});
+		waitBuild(ctx, world); // le monde est remis à neuf, puis la construction est posée par petits lots
+		boolean schemOk = world.getServer().computeOnServer(server -> {
+			var c = fr.valcombe.mc.games.Games.main().host().village().center();
+			var corner = c.offset(-1, 0, -1);
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			System.out.println("[valcombe-test] import schem : centre " + c + " ; coin " + level.getBlockState(corner)
+				+ " ; dessus " + level.getBlockState(corner.offset(1, 1, 1)) + " ; sous " + level.getBlockState(corner.below()));
+			return level.getBlockState(corner).is(net.minecraft.world.level.block.Blocks.STONE)
+				&& level.getBlockState(corner.offset(1, 1, 1)).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+		});
+		world.getServer().computeOnServer(server -> {
+			// Litematica : une région 2 × 1 × 1, palette [air, or], états compactés sur 2 bits
+			var lit = new net.minecraft.nbt.CompoundTag();
+			var regions = new net.minecraft.nbt.CompoundTag();
+			var reg = new net.minecraft.nbt.CompoundTag();
+			var size = new net.minecraft.nbt.CompoundTag();
+			size.putInt("x", 2);
+			size.putInt("y", 1);
+			size.putInt("z", 1);
+			reg.put("Size", size);
+			var lp = new net.minecraft.nbt.ListTag();
+			var air = new net.minecraft.nbt.CompoundTag();
+			air.putString("Name", "minecraft:air");
+			var gold = new net.minecraft.nbt.CompoundTag();
+			gold.putString("Name", "minecraft:gold_block");
+			lp.add(air);
+			lp.add(gold);
+			reg.put("BlockStatePalette", lp);
+			reg.putLongArray("BlockStates", new long[] {0b0101L});
+			regions.put("place", reg);
+			lit.put("Regions", regions);
+			var out2 = new java.io.ByteArrayOutputStream();
+			try {
+				net.minecraft.nbt.NbtIo.writeCompressed(lit, out2);
+			} catch (java.io.IOException e) {
+				throw new AssertionError(e);
+			}
+			return fr.valcombe.mc.ValcombeMod.sender().sendImport("essai.litematic", out2.toByteArray(), null, null);
+		});
+		waitBuild(ctx, world);
+		boolean litOk = world.getServer().computeOnServer(server -> {
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			var c2 = fr.valcombe.mc.games.Games.main().host().village().center();
+			System.out.println("[valcombe-test] import litematic : " + level.getBlockState(c2.offset(-1, 0, 0)) + " ; " + level.getBlockState(c2));
+			return level.getBlockState(c2.offset(-1, 0, 0)).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)
+				&& level.getBlockState(c2).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK);
+		});
+		check(schemOk, "import d'une construction .schem");
+		check(litOk, "import d'une construction .litematic");
+		System.out.println("[valcombe-test] import : " + imported);
+
+		// Envoyer à la partie : chaque carte arrive sur un monde remis à neuf. Sur la carte faite à la main, un bloc
+		// très haut (la sauvegarde automatique doit le contenir) et un autre loin de la place, hors de toute emprise :
+		// ni l'un ni l'autre ne reste dans le monde neuf.
+		ctx.setScreen(() -> null);
+		var stray = center.offset(170, 1, 0);
+		world.getServer().runOnServer(server -> {
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			level.setBlockAndUpdate(center.above(40), net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK.defaultBlockState());
+			level.setBlockAndUpdate(stray, net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState());
+		});
+		send(ctx, "vc carte construire");
+		ctx.waitTicks(5);
+		String hub = world.getServer().computeOnServer(server -> "valcombe:" + fr.valcombe.mc.ValcombeMod.hub().id());
+		check(world.getServer().computeOnServer(server -> server.getPlayerList().getPlayerByName(me).level().dimension()
+			.identifier().toString()).equals(hub), "le joueur attend au hub pendant l'envoi");
+		waitBuild(ctx, world);
+		String tall = world.getServer().computeOnServer(server -> {
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			int height = fr.valcombe.mc.ValcombeMod.maps().list().stream().filter(d -> d.id.startsWith("sauvegarde-"))
+				.mapToInt(d -> d.hauteur).max().orElse(0);
+			return "haut parti " + level.getBlockState(center.above(40)).isAir() + " | loin parti " + level.getBlockState(stray).isAir()
+				+ " | sauvegardé jusque-là " + (height >= 45);
+		});
+		check(tall.equals("haut parti true | loin parti true | sauvegardé jusque-là true"),
+			"carte haute sauvegardée en entier, monde neuf sans aucun reste : " + tall);
+		var seat0 = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village()
+			.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0)));
+		String first = world.getServer().computeOnServer(server -> {
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			var v = fr.valcombe.mc.games.Games.main().host().village();
+			// La construction importée était faite à la main : elle a d'abord été sauvegardée dans la bibliothèque.
+			long backups = fr.valcombe.mc.ValcombeMod.maps().list().stream().filter(d -> d.id.startsWith("sauvegarde-")).count();
+			return "au centre " + v.center().equals(center) + " | sauvegardes " + (backups >= 1) + " | trône "
+				+ level.getBlockState(seat0).is(net.minecraft.world.level.block.Blocks.BARRIER) + " | salle de convocation "
+				+ (v.convocation() != null);
+		});
+		System.out.println("[valcombe-test] village envoyé : " + first);
+		check(first.equals("au centre true | sauvegardes true | trône true | salle de convocation true"), "village envoyé : " + first);
+		shot(ctx, "19c-envoi-termine-au-hub"); // le message de fin et son lien « [Y aller] », vus du hub
+		backToVillage(ctx, world, me);
+
+		// Un autre village : le monde est de nouveau remis à neuf, il ne reste rien du précédent (ni blocs ni décors).
+		send(ctx, "vc carte construire port");
+		waitBuild(ctx, world);
+		// L'envoi a sorti le joueur au hub : les tronçons du monde de la partie ne sont plus chargés, et leurs entités
+		// (les trônes sculptés) n'y sont pas comptées. On revient sur la place, puis on attend qu'elles soient chargées.
+		backToVillage(ctx, world, me);
+		String second = "";
+		for (int i = 0; i < 20 && !second.equals("thème port | trônes sculptés 16 dont anciens 0"); i++) {
+			ctx.waitTicks(10);
+			second = world.getServer().computeOnServer(server -> {
+			var level = fr.valcombe.mc.games.Games.main().host().level();
+			var v = fr.valcombe.mc.games.Games.main().host().village();
+			int thrones = 0;
+			int stale = 0;
+			for (var e : level.getAllEntities()) {
+				if (e.entityTags().contains("vc_trone")) {
+					thrones++;
+					if (!e.entityTags().contains("vc_tr_" + v.decorGen())) {
+						stale++;
+					}
+				}
+			}
+			return "thème " + v.theme() + " | trônes sculptés " + thrones + " dont anciens " + stale;
+			});
+		}
+		System.out.println("[valcombe-test] village renvoyé : " + second);
+		check(second.equals("thème port | trônes sculptés 16 dont anciens 0"), "un monde neuf pour chaque carte : " + second);
+		// On revient sur la place pour la photo.
+		var port = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d 180 0", me,
+			port.getX(), port.getY() + 1, port.getZ() + 12));
+		ctx.waitTicks(40);
+		shot(ctx, "8-village");
+		ctx.runOnClient(mc -> mc.player.setXRot(35));
+		ctx.waitTicks(20);
+		shot(ctx, "9-village-place");
+
+		// Mode construction : étiquettes des repères, maison bâtie d'un clic, gomme, déplacement, vue de dessus
+		ctx.runOnClient(mc -> mc.player.setXRot(10));
+		send(ctx, "vc carte construction");
+		ctx.waitTicks(40);
+		shot(ctx, "25-construction-etiquettes");
+		var spot = port.offset(5, 0, 25);
+		String built = world.getServer().computeOnServer(server -> {
+			var host = fr.valcombe.mc.games.Games.main().host();
+			var p = server.getPlayerList().getPlayerByName(me);
+			String msg = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.HOUSE, spot, true);
+			return msg + " | maisons " + host.village().houseCount() + " | toit "
+				+ !fr.valcombe.mc.games.Games.main().host().level().getBlockState(spot.above(5)).isAir();
+		});
+		System.out.println("[valcombe-test] maison bâtie : " + built);
+		check(built.contains("maisons 17") && built.endsWith("toit true"), "maison bâtie d'un clic");
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
+			port.getX() + 5, port.getY() + 4, port.getZ() + 12, spot.getX(), spot.getY() + 3, spot.getZ()));
+		ctx.waitTicks(40);
+		shot(ctx, "25b-maison-batie");
+		boolean edited = world.getServer().computeOnServer(server -> {
+			var host = fr.valcombe.mc.games.Games.main().host();
+			var p = server.getPlayerList().getPlayerByName(me);
+			var v = host.village();
+			String erased = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.ERASE, spot, false);
+			boolean gone = fr.valcombe.mc.games.Games.main().host().level().getBlockState(spot.above(5)).isAir();
+			var throne = v.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0));
+			String taken = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.below(), false);
+			String moved = host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.offset(1, -1, 0), false);
+			boolean there = v.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0)).equals(throne.offset(1, 0, 0));
+			host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.offset(1, -1, 0), false);
+			host.useTool(p, fr.valcombe.mc.ValcombeUi.MapTool.SEAT, throne.below(), false);
+			boolean back = v.markerPos(new fr.valcombe.mc.Village.Hit(fr.valcombe.mc.Village.Mark.SEAT, 0)).equals(throne);
+			String plan = host.editMarker("ajouter", "siege", 0, 3, 3) + " / " + host.editMarker("retirer", "siege", 16, 0, 0);
+			byte[] png = host.topView();
+			try {
+				java.nio.file.Files.write(java.nio.file.Path.of("screenshots", "valcombe-vue-de-dessus.png"), png);
+			} catch (java.io.IOException e) {
+				throw new AssertionError(e);
+			}
+			System.out.println("[valcombe-test] repères : " + erased + " | " + taken + " | " + moved + " | " + plan
+				+ " | vue " + png.length + " octets | salle " + v.convocation());
+			return gone && there && back && v.houseCount() == 16 && v.seatCount() == 16 && png.length > 1000 && v.convocation() != null;
+		});
+		check(edited, "gomme, déplacement d'un trône, plan de l'Atelier et vue de dessus");
+		// Éditeur du mode construction : catalogue de structures, pose tournée, « annuler » commun, fichiers
+		checkEditor(ctx, world, me, port, spot);
+		send(ctx, "vc carte construction");
+		ctx.waitTicks(10);
+		check(world.getServer().computeOnServer(server -> {
+			try {
+				fr.valcombe.mc.ValcombeMod.editor().undo(server.getPlayerList().getPlayerByName(me), 1);
+				return false;
+			} catch (fr.valcombe.rules.GameException e) {
+				return e.getMessage().contains("mode construction");
+			}
+		}), "l'éditeur est refusé hors du mode construction");
+	}
+
+	private void storyteller(ClientGameTestContext ctx, TestSingleplayerContext world, String me) {
+		// Partie avec Conteur humain : le joueur devient Conteur
+		var center = center(world);
+		// La carte que l'Atelier web montre, copie et choisit pour un scénario.
+		send(ctx, "vc carte enregistrer village-test Village de test");
+		check(waitFor(ctx, world, 200, server -> fr.valcombe.mc.ValcombeMod.maps().exists("village-test")), "carte enregistrée");
+		send(ctx, "vc conteur");
+		inGame(world, "vc bots 8");
+		inGame(world, "vc lancer humain");
+		ctx.waitTicks(20);
+		// Salle de convocation : le Conteur y reçoit un joueur à l'écart (ici, lui-même, faute d'autre joueur réel)
+		check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().summon("personne", me)), "salle de convocation");
+		ctx.runOnClient(mc -> mc.player.setXRot(5));
+		ctx.waitTicks(40);
+		shot(ctx, "26-salle-de-convocation");
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d 180 0", me,
+			center.getX(), center.getY() + 1, center.getZ() + 12));
+		ctx.waitTicks(20);
+		ctx.setScreen(StorytellerScreen::new);
+		shot(ctx, "6-panneau-grimoire");
+		ctx.setScreen(() -> new fr.valcombe.client.screen.SeatScreen("Bot1"));
+		shot(ctx, "10-siege");
+		ctx.setScreen(() -> new fr.valcombe.client.screen.RolePickerScreen("Bot1", null));
+		shot(ctx, "11-choix-role");
+		send(ctx, "vc attribuer Bot1 somnambule astrologue");
+		send(ctx, "vc note Bot1 Surveiller ses votes");
+		ctx.setScreen(() -> new fr.valcombe.client.screen.SeatScreen("Bot1"));
+		shot(ctx, "12-siege-retouche");
+		ctx.setScreen(() -> null);
+		inGame(world, "vc nuit");
+		ctx.waitTicks(40);
+		ctx.setScreen(() -> null);
+		shot(ctx, "6b-conteur-nuit");
+		// Pupitre du Conteur : nuit pas à pas, jetons de rappel par rôle, pause.
+		ctx.setScreen(fr.valcombe.client.screen.NightScreen::new);
+		shot(ctx, "24-nuit-pas-a-pas");
+		ctx.setScreen(() -> new fr.valcombe.client.screen.TokenScreen("Bot1", true));
+		shot(ctx, "24b-jetons-de-rappel");
+		send(ctx, "vc rappel Bot1 ivre");
+		send(ctx, "vc pause");
+		ctx.setScreen(StorytellerScreen::new);
+		shot(ctx, "24c-pupitre-nuit-en-pause");
+		send(ctx, "vc pause");
+		ctx.setScreen(() -> null);
+		playNight(ctx);
+		ctx.setScreen(StorytellerScreen::new);
+		shot(ctx, "7-panneau-jour");
+		send(ctx, "vc parole tour 30");
+		send(ctx, "vc note partie Bot2 parle beaucoup");
+		ctx.setScreen(StorytellerScreen::new);
+		shot(ctx, "7b-pupitre-pendant-la-parole");
+		send(ctx, "vc parole stop");
+		ctx.setScreen(() -> new fr.valcombe.client.screen.ChronicleScreen("journal"));
+		shot(ctx, "7c-journal-du-conteur");
+		ctx.setScreen(() -> null);
+		// Le Conteur voit le rôle de chacun au-dessus de lui
+		inGame(world, "gamemode spectator " + me);
+		var ctr = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
+		inGame(world, String.format(java.util.Locale.ROOT, "tp %s %d %d %d facing %d %d %d", me,
+			ctr.getX(), ctr.getY() + 9, ctr.getZ() + 16, ctr.getX(), ctr.getY() + 1, ctr.getZ()));
+		ctx.waitTicks(40);
+		shot(ctx, "23-conteur-roles");
+		inGame(world, "gamemode creative " + me);
+		// Bâton du Conteur : viser un joueur montre son rôle ; clic droit ouvre sa ligne du grimoire
+		ctx.runOnClient(mc -> {
+			var inv = mc.player.getInventory();
+			for (int i = 0; i < 9; i++) {
+				if (inv.getItem(i).is(net.minecraft.world.item.Items.BREEZE_ROD)) {
+					inv.setSelectedSlot(i);
+				}
+			}
+		});
+		inGame(world, "execute as " + me + " at @s facing entity @e[tag=vc_seat_1,limit=1] feet run tp @s ~ ~ ~ ~ ~");
+		ctx.waitTicks(20);
+		shot(ctx, "18-baton-conteur");
+		ctx.runOnClient(mc -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+		ctx.waitTicks(15);
+		shot(ctx, "18b-baton-grimoire");
+		ctx.setScreen(() -> null);
+		checkTablet(ctx);
+		send(ctx, "vc stats");
+		inGame(world, "vc arreter");
+		waitBuild(ctx, world); // la carte est remise en état avant de passer à la suite
+		// L'Atelier, puis le scénario du Bal masqué qu'il a choisi : écran Scénarios et rôle créé dans le script
+		checkAtelier(ctx, world);
+		ctx.setScreen(fr.valcombe.client.screen.ScenarioScreen::new);
+		shot(ctx, "20-scenarios");
+		ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
+		shot(ctx, "20b-script-avec-role-cree");
+		ctx.setScreen(() -> null);
+
+		// Phase 12 : prochaine soirée (description du serveur), carnet pour le launcher, daltonien, présentoir
+		inGame(world, "vc soiree vendredi 21 h");
+		ctx.waitTicks(60);
+		check(world.getServer().computeOnServer(server -> server.getMotd()).contains("vendredi 21 h"), "prochaine soirée annoncée");
+		check(ctx.computeOnClient(mc -> java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("valcombe-carnet.json"))),
+			"carnet écrit pour le launcher");
+		ctx.runOnClient(mc -> fr.valcombe.client.ClientConfig.get().daltonien = true);
+		ctx.setScreen(fr.valcombe.client.screen.ScriptScreen::new);
+		shot(ctx, "21-daltonien");
+		ctx.runOnClient(mc -> fr.valcombe.client.ClientConfig.get().daltonien = false);
+		ctx.setScreen(() -> null);
+		var hall = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().hallSpot());
+		if (hall != null) {
+			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f facing %.2f %.2f %.2f",
+				me, hall.x, hall.y, hall.z + 1.5, hall.x, hall.y + 3.2, hall.z - 6));
+			ctx.waitTicks(60);
+			shot(ctx, "22-salle-presentoir");
+			inGame(world, String.format(java.util.Locale.ROOT, "tp %s %.2f %.2f %.2f facing %.2f %.2f %.2f",
+				me, hall.x + 3, hall.y, hall.z, hall.x - 8, hall.y + 2.5, hall.z));
+			ctx.waitTicks(20);
+			shot(ctx, "22b-salle-panneau-mur");
+		}
+
+		// Arrêt du serveur en pleine partie, sans partie à reprendre : au démarrage, la carte est tout de même remise en état.
+		var gap = world.getServer().computeOnServer(server -> {
+			var host = fr.valcombe.mc.games.Games.main().host();
+			var pos = host.village().center().offset(3, 0, 3);
+			host.gameStarted(); // l'instantané d'une partie qui ne reprendra pas
+			fr.valcombe.mc.games.Games.main().host().level().setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+			host.resumeRestore(); // ce que fait le démarrage du serveur
+			return pos;
+		});
+		check(world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().busy()), "remise en état reprise au démarrage");
+		waitBuild(ctx, world);
+		check(world.getServer().computeOnServer(server -> !fr.valcombe.mc.games.Games.main().host().level().getBlockState(gap).isAir()), "bloc revenu après la reprise");
+
+		// Vider le monde : remis à neuf, plat et vide, on y joue sans carte (et le démarrage n'y bâtira rien).
+		var oldCenter = world.getServer().computeOnServer(server -> fr.valcombe.mc.games.Games.main().host().village().center());
+		send(ctx, "vc carte vider");
+		waitBuild(ctx, world);
+		String empty = world.getServer().computeOnServer(server -> {
+			var host = fr.valcombe.mc.games.Games.main().host();
+			var level = host.level();
+			return "sans carte " + (host.village() == null) + " | sans fiche " + !java.nio.file.Files.exists(host.villageFile())
+				+ " | marqué " + java.nio.file.Files.exists(fr.valcombe.mc.ValcombeMod.worlds().folder(host.worldId())
+					.resolve("valcombe-sans-carte.txt"))
+				+ " | sol plat " + (level.getBlockState(oldCenter).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+					&& level.getBlockState(oldCenter.above()).isAir() && level.getBlockState(gap).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK));
+		});
+		System.out.println("[valcombe-test] monde vidé : " + empty);
+		check(empty.equals("sans carte true | sans fiche true | marqué true | sol plat true"), "monde vidé : " + empty);
+		// Nouvelle carte vide : un monde neuf, la place au centre, sans repères ni décors, à enregistrer.
+		send(ctx, "vc carte nouvelle");
+		waitBuild(ctx, world);
+		String fresh = world.getServer().computeOnServer(server -> {
+			var host = fr.valcombe.mc.games.Games.main().host();
+			var v = host.village();
+			int thrones = 0;
+			for (var e : host.level().getAllEntities()) {
+				if (e.entityTags().contains("vc_trone")) {
+					thrones++;
+				}
+			}
+			return "à la main " + !v.isGenerated() + " | au centre " + v.center().equals(oldCenter) + " | repères " + v.seatCount()
+				+ " | trônes sculptés " + thrones + " | à protéger " + v.modified() + " | marque partie "
+				+ !java.nio.file.Files.exists(fr.valcombe.mc.ValcombeMod.worlds().folder(host.worldId()).resolve("valcombe-sans-carte.txt"));
+		});
+		System.out.println("[valcombe-test] nouvelle carte : " + fresh);
+		check(fresh.equals("à la main true | au centre true | repères 0 | trônes sculptés 0 | à protéger true | marque partie true"),
+			"nouvelle carte vide sur un monde neuf : " + fresh);
 	}
 }

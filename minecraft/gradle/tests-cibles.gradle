@@ -1,0 +1,64 @@
+// Tests en jeu ciblés : « runClientGameTest » ne joue que les tests des fichiers modifiés, d'après tests-cibles.txt.
+//   -Ptests=Recette,Hub   ces tests-là ; -Ptests=echecs : ceux qui ont échoué au lancement précédent ; -Ptests=tout : la série
+//   -Pdepuis=HEAD         les fichiers modifiés depuis cette version de Git (par défaut : ce que origin/main n'a pas)
+// « testsCibles » dit ce qui serait joué, et pourquoi, sans lancer le jeu.
+
+def table = file('src/gametest/tests-cibles.txt')
+
+/** Les règles du fichier : [motif, tests], dans l'ordre. */
+def readRules = { File f ->
+	f.readLines('UTF-8').collect { it.trim() }.findAll { it && !it.startsWith('#') }.collect { line ->
+		int at = line.indexOf(':')
+		if (at < 0) {
+			throw new GradleException("${f.name} : « ${line} » n'a pas la forme « fichiers : tests »")
+		}
+		def pattern = line.substring(0, at).trim().collect { it == '*' ? '.*' : java.util.regex.Pattern.quote(it) }.join('')
+		[pattern: pattern, tests: line.substring(at + 1).split(',').collect { it.trim() }.findAll { it }]
+	}
+}
+
+def git = { String... args ->
+	def run = providers.exec {
+		commandLine(['git', '-c', 'core.quotepath=off'] + (args as List))
+		workingDir = projectDir
+		ignoreExitValue = true
+	}
+	if (run.result.get().exitValue != 0) {
+		throw new GradleException("Tests ciblés : « git ${args.join(' ')} » a échoué. Choisir les tests à la main : -Ptests=Recette,Hub, ou -Ptests=tout.\n"
+			+ run.standardError.asText.get())
+	}
+	run.standardOutput.asText.get().readLines().findAll { it }
+}
+
+/** Les tests des fichiers modifiés : [tests, explication]. */
+def targeted = {
+	def base = git('merge-base', 'HEAD', (findProperty('depuis') ?: 'origin/main').toString())[0]
+	// Chemins relatifs à ce dossier ; ce qui est ailleurs dans le dépôt (launcher, documents) ne touche pas le jeu.
+	def changed = (git('diff', '--name-only', '--relative', base) + git('ls-files', '--others', '--exclude-standard')).unique().sort()
+	def rules = readRules(table)
+	def tests = new TreeSet<String>()
+	def why = []
+	changed.each { path ->
+		def rule = rules.find { path ==~ it.pattern }
+		// Un test modifié se joue lui-même.
+		def own = (path =~ /gametest\/(\w+)GameTest\.java$/)
+		def names = rule?.tests ?: (own.find() ? [own.group(1)] : [])
+		if (!rule && path.startsWith('src/')) {
+			throw new GradleException("Tests ciblés : aucune règle pour ${path}. L'ajouter à ${table.name}.")
+		}
+		tests.addAll(names)
+		why << "  ${path} : ${names ? names.join(', ') : 'aucun test en jeu'}"
+	}
+	[tests: tests as List, why: why]
+}
+
+def asked = (findProperty('tests') ?: '').toString().trim()
+ext.testsEnJeu = { ->
+	if (asked) {
+		return [tests: asked.equalsIgnoreCase('tout') ? '' : asked, run: true, why: "Tests en jeu : ${asked}"]
+	}
+	def t = targeted()
+	def names = t.tests.join(',')
+	[tests: names, run: !names.isEmpty(),
+		why: "Tests en jeu ciblés : ${names ?: 'aucun, rien à vérifier en jeu'}\n${t.why.join('\n')}\nToute la série : -Ptests=tout"]
+}

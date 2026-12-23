@@ -130,6 +130,8 @@ test {
 	inputs.dir("src/client/resources/assets/valcombe/textures")
 	inputs.dir("src/main/resources/assets/valcombe/textures")
 	inputs.file("src/main/resources/valcombe/atelier.html")
+	// TestsCiblesTest relit la table des tests en jeu ciblés à chaque fichier ajouté ou retiré
+	inputs.dir("src")
 	testLogging {
 		events "failed"
 		exceptionFormat "full"
@@ -144,6 +146,33 @@ fabricApi {
 		enableGameTests = false
 		enableClientGameTests = true
 		eula = true
+	}
+}
+
+// Un lancement des tests en jeu ne joue que ceux des fichiers modifiés (gradle/tests-cibles.gradle : -Ptests=, -Pdepuis=).
+//   -Pvitesse=1   la vitesse d'une vraie partie (par défaut, le jeu n'attend presque pas entre deux ticks)
+// Durées et échecs : build/tests-en-jeu/.
+apply from: 'gradle/tests-cibles.gradle'
+// Git n'est interrogé que si les tests en jeu sont demandés.
+def testsEnJeu = gradle.startParameter.taskNames.any { it.endsWith('runClientGameTest') || it.endsWith('testsCibles') } ? testsEnJeu() : null
+loom.runs.named('clientGameTest') {
+	property 'valcombe.tests', testsEnJeu?.tests ?: ''
+	property 'valcombe.tests.vitesse', (findProperty('vitesse') ?: '6').toString()
+	property 'valcombe.tests.rapports', file('build/tests-en-jeu').absolutePath
+}
+if (testsEnJeu != null) {
+	def choice = testsEnJeu.why.toString()
+	def needed = testsEnJeu.run as boolean
+	tasks.matching { it.name == 'runClientGameTest' }.configureEach { t ->
+		t.onlyIf('aucun fichier modifié ne concerne le jeu') {
+			t.logger.lifecycle(choice)
+			needed
+		}
+	}
+	tasks.register('testsCibles') {
+		doLast {
+			logger.lifecycle(choice)
+		}
 	}
 }
 

@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.screen.MapWorkshopOpenScreen;
 import fr.valcombe.client.screen.MapWorkshopScreen;
@@ -14,7 +16,6 @@ import fr.valcombe.rules.GameException;
 
 import java.util.List;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -69,17 +70,7 @@ public class AtelierCarteGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-atelier-carte-" + name));
-	}
-
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 5) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(5);
-		}
-		return world.getServer().computeOnServer(cond::test);
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-atelier-carte-" + name));
 	}
 
 	/** Clique le bouton de l'écran ouvert qui porte ce libellé ; faux s'il n'y est pas (ou s'il est grisé). */
@@ -189,6 +180,8 @@ public class AtelierCarteGameTest implements FabricClientGameTest {
 		check(waitFor(ctx, world, 200, s -> mw().ateliers().stream().anyMatch(e -> e.nom().equals(name))), "atelier créé pour le village");
 		String first = server.computeOnServer(s -> mw().ateliers().stream().filter(e -> e.nom().equals(name)).findFirst().orElseThrow().id());
 		check(waitFor(ctx, world, 3000, s -> inReadyAtelier(s, me, first)), "village bâti dans son atelier, joueur conduit dedans");
+		// Des blocs se mettent en place une fois les tronçons actifs : enregistrée trop tôt, la carte changerait encore.
+		Cadence.settle(40, ctx::waitTicks);
 		String mapId = server.computeOnServer(s -> ValcombeMod.worlds().find(first).carte());
 		mapIdOut[0] = mapId;
 		check(mapId != null && server.computeOnServer(s -> !ValcombeMod.maps().exists(mapId)),

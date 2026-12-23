@@ -63,7 +63,7 @@ public class SeatRingGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-cercle-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-cercle-" + name));
 	}
 
 	/** Met la fenêtre et l'échelle ; faux (et rien de changé à vérifier) si l'écran ne peut pas les offrir. */

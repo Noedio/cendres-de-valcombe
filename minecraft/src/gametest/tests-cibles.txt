@@ -1,0 +1,153 @@
+# Quels tests en jeu jouer quand un fichier change (gradle/tests-cibles.gradle ; « ./gradlew testsCibles » pour voir le choix).
+# « fichiers : tests ». « * » vaut n'importe quoi, dossiers compris. La première ligne qui convient l'emporte : du plus précis
+# au plus général. Sans test après les deux points : rien à vérifier en jeu (les tests JUnit suffisent).
+# Choix fait le 2026-12-23 en mesurant les lignes que chaque test parcourt : le ou les plus courts qui parcourent l'essentiel
+# du fichier et qui vérifient ce qu'il fait. TestsCiblesTest refuse un test qui n'existe pas et une ligne sans fichier.
+
+# Les tests eux-mêmes (un *GameTest.java sans test nommé ici se joue lui-même)
+src/gametest/*/ScreensGameTest.java : EcransPartie, EcransCartes, EcransConteur
+src/gametest/*/AdminHttp.java : AdminApi, Backups
+src/gametest/*/HdShowcaseScreen.java : Hd
+src/gametest/*/SuiteGameTest.java : Hd, Worlds
+src/gametest/*/*GameTest.java :
+src/gametest/tests-cibles.txt :
+src/gametest/* : Hd, Worlds
+src/test/* :
+build.gradle : Textures, WorldEdit
+gradle.properties : Textures, WorldEdit
+
+# Interface : boîte à outils haute résolution
+src/client/*/client/hd/HdGrid.java : AtelierHd
+src/client/*/client/hd/RingLayout.java : SeatRing
+src/client/*/client/hd/SeatRing.java : SeatRing
+src/client/*/client/hd/HdToken*.java : SeatRing
+src/client/*/client/hd/HdNote.java : PlayerScreensHd
+src/client/*/client/hd/HdGlyph*.java : PlayerScreensHd
+src/client/*/client/hd/Faces.java : StorytellerHd
+src/client/*/client/hd/BookButton.java : PlayerScreensHd
+src/client/*/client/hd/* : Hd, PlayerScreensHd
+src/client/*/client/ui/* : Textures, Hd
+
+# Interface : l'Atelier en jeu, les cartes, les mondes
+src/client/*/screen/atelier/WorldEditToolScreen.java : EcransCartes
+src/client/*/screen/atelier/ScenarioSheetPage.java : EcransCartes
+src/client/*/screen/atelier/MapSheetPage.java : EcransCartes
+src/client/*/screen/atelier/* : AtelierHd
+src/client/*/screen/MapWorkshop*.java : AtelierCarte
+src/client/*/screen/StructuresWorkshopScreen.java : StructuresWorkshop
+src/client/*/screen/StructureViewerScreen.java : EcransCartes
+src/client/*/screen/ObjectScreen.java : EcransCartes
+src/client/*/screen/WorldsScreen.java : Hub, BuildWorkshop
+src/client/*/screen/PartiesScreen.java : Parties
+src/client/*/screen/SettingsScreen.java : Hd
+
+# Interface : écrans du Conteur, puis des joueurs
+src/client/*/screen/Storyteller*.java : StorytellerHd
+src/client/*/screen/DistributionScreen.java : StorytellerHd
+src/client/*/screen/DurationsScreen.java : StorytellerHd
+src/client/*/screen/Grimoire.java : StorytellerHd
+src/client/*/screen/OrderScreen.java : StorytellerHd
+src/client/*/screen/Scenario*.java : StorytellerHd
+src/client/*/screen/ScriptScreen.java : StorytellerHd
+src/client/*/screen/SeatScreen.java : StorytellerHd
+src/client/*/screen/BaseScreen.java : StorytellerHd, PlayerScreensHd
+src/client/*/screen/RevealScreen.java : Recette
+src/client/*/screen/* : PlayerScreensHd
+
+# Interface : affichage en jeu
+src/client/*/client/Ambience.java : EcransPartie
+src/client/*/client/Banner.java : MultiParties, EcransPartie
+src/client/*/client/BuildSelection.java : AteliersFinitions
+src/client/*/client/ClientState.java : PlayerScreensHd, MultiParties
+src/client/*/client/Ghost.java : EcransCartes
+src/client/*/client/Hud.java : PlayerScreensHd, EcransPartie
+src/client/*/client/Maquette.java : EcransCartes
+src/client/*/client/NightTable.java : PlayerScreensHd
+src/client/*/client/Replies.java : Hd
+src/client/*/client/ScreenRouter.java : PlayerScreensHd, EcransPartie
+src/client/*/client/Vignettes.java : Parties
+src/client/*/mixin/*Toast*.java : AteliersFinitions
+src/client/*/mixin/GlyphRenderStateMixin.java : Hd
+src/client/java/* : EcransPartie
+
+# Images, polices, sons, modèles
+src/client/resources/*/font/* : Textures, Hd
+src/client/resources/*/textures/gui/* : Textures, PlayerScreensHd
+src/client/resources/*/textures/entity/* : EcransPartie
+src/client/resources/*/lang/* : PlayerScreensHd
+src/client/resources/*/sounds* : EcransPartie
+src/client/resources/*.mixins.json : EcransPartie
+src/client/resources/* : Textures, EcransPartie
+src/main/resources/assets/* : Textures, StorytellerHd
+src/main/resources/valcombe/* : EcransConteur
+src/main/resources/valcombe.worldedit.mixins.json : AteliersFinitions
+src/main/resources/* : Worlds, EcransPartie
+
+# Serveur : administration et sauvegardes
+src/main/*/valcombe/admin/* : AdminApi
+src/main/*/valcombe/backup/Restore*.java : Backups, Recette
+src/main/*/valcombe/backup/* : Backups
+src/main/*/mc/AdminApi.java : AdminApi, Backups
+src/main/*/mc/Backup*.java : Backups
+src/main/*/mc/Tablet.java : EcransConteur
+src/main/*/mc/Atelier.java : EcransConteur
+src/main/*/mc/AtelierLinks.java : EcransConteur
+
+# Serveur : mondes, hub, plusieurs parties
+src/main/*/mc/worlds/Build*.java : BuildWorkshop
+src/main/*/mc/worlds/* : Worlds, Hub
+src/main/*/mc/hub/Hub*.java : Hub, Parties
+src/main/*/mc/hub/* : Hub, Suspens
+src/main/*/mc/games/GameCard.java : Parties
+src/main/*/mc/games/VoiceZones.java : Suspens, Parties
+src/main/*/mc/games/GameTeams.java : Suspens
+src/main/*/mc/games/* : MultiParties, Suspens
+src/main/*/mc/GameSave.java : PartieWorld, Suspens
+src/main/*/mc/VoiceRouter.java : Suspens, Parties
+src/main/*/mc/ValcombeVoicePlugin.java : Suspens
+
+# Serveur : cartes, structures, construction
+src/main/*/mc/MapWorkshop*.java : AtelierCarte
+src/main/*/mc/MapVersions.java : AtelierCarte
+src/main/*/mc/MapTally.java : AtelierCarte
+src/main/*/mc/MapPlacer*.java : MapPlacer, EnvoiPartie
+src/main/*/mc/MapMarks.java : MapPlacer
+src/main/*/mc/PlacedMap.java : MapPlacer
+src/main/*/mc/BuildQueue.java : MapPlacer
+src/main/*/mc/BuildBudget.java : MapPlacer
+src/main/*/mc/MapSender.java : EnvoiPartie
+src/main/*/mc/MapSnapshot.java : PartieWorld, EcransPartie
+src/main/*/mc/MapStore.java : EnvoiPartie, EcransCartes
+src/main/*/mc/MapTrash.java : AtelierHd
+src/main/*/mc/MapEditor.java : EcransCartes
+src/main/*/mc/Clip.java : MapPlacer, EcransCartes
+src/main/*/mc/History.java : EcransCartes
+src/main/*/mc/SchematicImporter.java : EcransCartes
+src/main/*/mc/Vignettes.java : EcransCartes
+src/main/*/mc/CreationStore.java : AtelierHd
+src/main/*/mc/Structure*.java : StructuresWorkshop, BuildWorkshop
+src/main/*/mc/BuildCommands.java : BuildWorkshop
+src/main/*/mc/SelectionToStructure.java : BuildWorkshop
+src/main/*/mc/SharedUndo.java : BuildWorkshop
+src/main/*/mc/WorkshopInventories.java : BuildWorkshop
+src/main/*/mc/Workshop.java : EcransConteur
+src/main/*/mc/WorldEdit*.java : WorldEdit, BuildWorkshop, AteliersFinitions
+src/main/*/mc/ToolPriority.java : WorldEdit
+src/main/*/mc/Village.java : PartieWorld, EcransCartes
+src/main/*/mc/WorldSetup.java : Worlds
+src/main/*/mixin/*Guard*.java : BuildWorkshop
+src/main/*/mixin/UseItemOnMixin.java : BuildWorkshop
+src/main/*/mixin/CommandsMixin.java : BuildWorkshop
+src/main/*/mixin/WorldEditLocaleMixin.java : AteliersFinitions
+src/main/*/mixin/MinecraftServerLevelsAccessor.java : Worlds
+src/main/*/mixin/* : AdminApi
+
+# Serveur : la partie elle-même (les règles et la table de jeu ont surtout leurs tests JUnit)
+src/main/*/mc/Community.java : EcransConteur
+src/main/*/mc/Statuettes.java : EcransPartie
+src/main/*/mc/McHost.java : PartieWorld, MultiParties, EcransPartie
+src/main/*/session/Desk.java : EcransConteur
+src/main/*/session/HumanDecisions.java : EcransConteur
+src/main/*/session/Session*.java : EcransPartie, MultiParties
+src/main/*/rules/* : EcransPartie
+src/main/java/* : EcransPartie

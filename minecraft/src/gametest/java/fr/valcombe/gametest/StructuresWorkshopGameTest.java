@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.ClientState;
 import fr.valcombe.client.screen.StructuresWorkshopScreen;
 import fr.valcombe.client.screen.WorldsScreen;
@@ -17,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -52,17 +53,7 @@ public class StructuresWorkshopGameTest implements FabricClientGameTest {
 	}
 
 	private static void shot(ClientGameTestContext ctx, String name) {
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-atelier-structures-" + name));
-	}
-
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 5) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(5);
-		}
-		return world.getServer().computeOnServer(cond::test);
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-atelier-structures-" + name));
 	}
 
 	/** Clique le bouton de l'écran ouvert qui porte ce libellé ; faux s'il n'y est pas (ou s'il est grisé). */

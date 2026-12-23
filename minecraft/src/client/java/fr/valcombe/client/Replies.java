@@ -52,7 +52,7 @@ public final class Replies {
 		if (onScreen && all.length() > 0) {
 			text = all.toString();
 			error = err;
-			shownAt = System.currentTimeMillis();
+			shownAt = net.minecraft.util.Util.getMillis();
 			stay = Math.min(9000, 3000 + 40L * text.length());
 		}
 	}
@@ -67,7 +67,7 @@ public final class Replies {
 		if (shownAt < 0) {
 			return;
 		}
-		long t = System.currentTimeMillis() - shownAt;
+		long t = net.minecraft.util.Util.getMillis() - shownAt;
 		if (t > stay + 500) {
 			shownAt = -1;
 			return;

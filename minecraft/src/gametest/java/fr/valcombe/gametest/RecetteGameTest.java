@@ -162,7 +162,7 @@ public class RecetteGameTest implements FabricClientGameTest {
 	private void shot(ClientGameTestContext ctx, String step) {
 		ctx.waitTicks(10);
 		String name = String.format(Locale.ROOT, "recette-%02d-%s", ++shots, step);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot(name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, name));
 	}
 
 	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {

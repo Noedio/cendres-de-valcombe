@@ -117,24 +117,49 @@ final class TestKit {
 
 	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le serveur, regardée tous les {@code step} ticks. */
 	static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, int step, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += step) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(step);
-		}
-		return world.getServer().computeOnServer(cond::test);
+		return Cadence.await(ticks, step, ctx::waitTicks, () -> world.getServer().computeOnServer(cond::test));
 	}
 
 	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le client. */
 	static boolean waitClient(ClientGameTestContext ctx, int ticks, Predicate<Minecraft> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (ctx.computeOnClient(cond::test)) {
-				return true;
-			}
+		return Cadence.await(ticks, 2, ctx::waitTicks, () -> ctx.computeOnClient(cond::test));
+	}
+
+	// ------------------------------------------------------------------
+	// Captures
+	// ------------------------------------------------------------------
+
+	/**
+	 * Une capture d'écran, une fois le décor prêt : plus d'écran de chargement, tronçons proches reçus et dessinés. Au
+	 * plus trois secondes ; passé ce délai, la capture montre ce qu'il y a (elle ne fait pas échouer le test).
+	 */
+	static java.nio.file.Path capture(ClientGameTestContext ctx, String name) {
+		Cadence.drawEveryFrame(true);
+		try {
 			ctx.waitTicks(2);
+			waitClient(ctx, 60, TestKit::sceneReady);
+			return ctx.takeScreenshot(name);
+		} finally {
+			Cadence.drawEveryFrame(false);
 		}
-		return ctx.computeOnClient(cond::test);
+	}
+
+	private static boolean sceneReady(Minecraft mc) {
+		if (mc.level == null || mc.player == null) {
+			return true;
+		}
+		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen) {
+			return false;
+		}
+		var at = mc.player.chunkPosition();
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -3; dz <= 3; dz++) {
+				if (!mc.level.getChunkSource().hasChunk(at.x() + dx, at.z() + dz)) {
+					return false;
+				}
+			}
+		}
+		return mc.levelRenderer.hasRenderedAllSections();
 	}
 
 	// ------------------------------------------------------------------

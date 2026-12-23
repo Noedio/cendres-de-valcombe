@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitClient;
+import static fr.valcombe.gametest.TestKit.waitFor;
 import static fr.valcombe.gametest.AdminHttp.json;
 import static fr.valcombe.gametest.TestKit.clickHd;
 import static fr.valcombe.gametest.TestKit.hdButton;
@@ -22,12 +24,10 @@ import fr.valcombe.mc.worlds.WorldEntry;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -62,27 +62,7 @@ public class PartiesGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
-	}
-
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
-	}
-
-	private static boolean waitClient(ClientGameTestContext ctx, int ticks, Predicate<Minecraft> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (ctx.computeOnClient(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return ctx.computeOnClient(cond::test);
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 	}
 
 	private static ServerPlayer player(MinecraftServer s, String name) {
@@ -439,7 +419,7 @@ public class PartiesGameTest implements FabricClientGameTest {
 				ctx.waitTicks(3);
 				problem = ctx.computeOnClient(mc -> layoutProblem(mc, false));
 				check(problem == null, "mise en page, vue fabriquée (" + pick + ") : " + problem);
-				System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-parties-vignettes-" + pick));
+				System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-parties-vignettes-" + pick));
 			}
 			// Et à l'échelle 3, dans une fenêtre plus grande : les vignettes restent nettes.
 			scale(ctx, 3, 1600, 900);

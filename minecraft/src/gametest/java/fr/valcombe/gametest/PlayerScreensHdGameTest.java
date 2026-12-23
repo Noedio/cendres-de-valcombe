@@ -66,7 +66,7 @@ public class PlayerScreensHdGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-hd-joueurs-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-hd-joueurs-" + name));
 	}
 
 	// ------------------------------------------------------------------

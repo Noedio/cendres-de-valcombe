@@ -58,7 +58,7 @@ public class StorytellerHdGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-conteur-hd-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-conteur-hd-" + name));
 	}
 
 	private static void scale(ClientGameTestContext ctx, int guiScale, int windowW, int windowH) {

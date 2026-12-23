@@ -68,9 +68,7 @@ final class AdminHttp {
 	/** Envoie la requête et laisse passer les ticks jusqu'à sa réponse (au plus {@code maxTicks}). */
 	<T> HttpResponse<T> fetch(ClientGameTestContext ctx, HttpRequest req, HttpResponse.BodyHandler<T> handler) {
 		var future = http.sendAsync(req, handler);
-		for (int i = 0; i < maxTicks && !future.isDone(); i++) {
-			ctx.waitTick();
-		}
+		Cadence.await(maxTicks, 1, ctx::waitTicks, future::isDone);
 		return future.join();
 	}
 

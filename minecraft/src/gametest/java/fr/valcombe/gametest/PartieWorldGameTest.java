@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitFor;
+
 import fr.valcombe.client.ClientState;
 import fr.valcombe.mc.GameSave;
 import fr.valcombe.mc.ValcombeMod;
@@ -14,7 +16,6 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Predicate;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -49,18 +50,7 @@ public class PartieWorldGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
-	}
-
-	/** Attend (au plus {@code ticks}) qu'une condition soit vraie sur le serveur ; renvoie si elle l'est devenue. */
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return world.getServer().computeOnServer(cond::test);
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 	}
 
 	private static ServerPlayer player(MinecraftServer s, String name) {
@@ -148,14 +138,7 @@ public class PartieWorldGameTest implements FabricClientGameTest {
 			check(waitFor(ctx, world, 100, s -> fr.valcombe.mc.games.Games.main().session().lobby().contains(me) && dimensionOf(s, me).equals(gameDim)),
 				"inscrit depuis le hub, emmené dans le monde de la partie");
 			// Le changement de monde renvoie l'arbre des commandes : suggestions et droits du Conteur suivent tout de suite.
-			boolean treeSent = false;
-			for (int i = 0; i < 40 && !treeSent; i++) {
-				treeSent = ctx.computeOnClient(mc -> mc.getConnection().getCommands() != treeBefore);
-				if (!treeSent) {
-					ctx.waitTick();
-				}
-			}
-			check(treeSent, "arbre des commandes renvoyé au changement de monde (hub vers partie)");
+			check(TestKit.waitClient(ctx, 40, mc -> mc.getConnection().getCommands() != treeBefore), "arbre des commandes renvoyé au changement de monde (hub vers partie)");
 			check(server.computeOnServer(s -> {
 				BlockPos spawn = fr.valcombe.mc.games.Games.main().host().villageSpawn();
 				ServerPlayer p = player(s, me);

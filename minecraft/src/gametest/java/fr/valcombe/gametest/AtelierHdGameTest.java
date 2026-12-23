@@ -1,5 +1,7 @@
 package fr.valcombe.gametest;
 
+import static fr.valcombe.gametest.TestKit.waitClient;
+import static fr.valcombe.gametest.TestKit.waitFor;
 import static fr.valcombe.gametest.TestKit.buttons;
 import static fr.valcombe.gametest.TestKit.chooseRow;
 import static fr.valcombe.gametest.TestKit.greyed;
@@ -36,7 +38,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -86,27 +87,7 @@ public class AtelierHdGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-atelier-hd-" + name));
-	}
-
-	private static boolean waitFor(ClientGameTestContext ctx, TestSingleplayerContext world, int ticks, Predicate<MinecraftServer> cond) {
-		for (int i = 0; i < ticks; i += 5) {
-			if (world.getServer().computeOnServer(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(5);
-		}
-		return world.getServer().computeOnServer(cond::test);
-	}
-
-	private static boolean waitClient(ClientGameTestContext ctx, int ticks, Predicate<Minecraft> cond) {
-		for (int i = 0; i < ticks; i += 2) {
-			if (ctx.computeOnClient(cond::test)) {
-				return true;
-			}
-			ctx.waitTicks(2);
-		}
-		return ctx.computeOnClient(cond::test);
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-atelier-hd-" + name));
 	}
 
 	private static MapWorkshop mw() {
