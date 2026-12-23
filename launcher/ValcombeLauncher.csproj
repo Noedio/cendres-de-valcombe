@@ -24,7 +24,11 @@
 
   <ItemGroup>
     <Resource Include="Assets\*.png" />
+    <Resource Include="Assets\*.jpg" />
+    <Resource Include="Assets\portraits\*.png" />
     <Resource Include="Assets\valcombe.ico" />
+    <Resource Include="Fonts\*.ttf" />
+    <EmbeddedResource Include="Assets\roles.json" LogicalName="roles.json" />
   </ItemGroup>
 
   <ItemGroup>

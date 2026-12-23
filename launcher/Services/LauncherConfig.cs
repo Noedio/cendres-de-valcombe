@@ -48,6 +48,8 @@ public sealed class LauncherConfig
     [JsonIgnore] public bool IsNew { get; private init; }
     /// <summary>Pseudo du compte connecté, pour l'afficher sans rien demander à personne.</summary>
     public string AccountName { get; set; } = "";
+    /// <summary>Adresse de son apparence, pour montrer sa tête à côté de son pseudo.</summary>
+    public string AccountSkin { get; set; } = "";
     /// <summary>Qualité choisie : « petite », « equilibre » ou « haute » ; vide, des réglages faits à la main.</summary>
     public string Quality { get; set; } = "";
     /// <summary>Textures haute définition (pack 64x) pour tout le jeu.</summary>

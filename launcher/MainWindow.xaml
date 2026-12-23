@@ -4,17 +4,26 @@
         Title="Les Cendres de Valcombe" Width="1120" Height="700" MinWidth="1000" MinHeight="640"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False"
         Background="{StaticResource Shell}" WindowStartupLocation="CenterScreen"
-        Icon="Assets/valcombe.ico" TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">
+        Icon="Assets/valcombe.ico" TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True"
+        FontFamily="{StaticResource Body}" Typography.NumeralStyle="Lining" PreviewKeyDown="TrialKey">
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
   </WindowChrome.WindowChrome>
   <Grid>
-    <!-- Le décor : Valcombe la nuit, un voile selon la page, et des braises qui montent -->
-    <Image Source="Assets/hero.png" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Top"
+    <!-- Le décor : la place de Valcombe au coin du feu, cadrée sur les villageois ; un voile le fait reculer derrière les pages -->
+    <Image x:Name="Scene" Source="Assets/accueil.jpg" Stretch="UniformToFill" HorizontalAlignment="Right" VerticalAlignment="Center"
            RenderOptions.BitmapScalingMode="HighQuality"/>
-    <Border x:Name="Backdrop"/>
-    <Border x:Name="Dim" Background="#0F0A0E" Opacity="0"/>
     <Canvas x:Name="Embers" IsHitTestVisible="False" ClipToBounds="True"/>
+    <Border IsHitTestVisible="False">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+          <GradientStop Color="#D90D1524" Offset="0"/>
+          <GradientStop Color="#8C0D1524" Offset="0.34"/>
+          <GradientStop Color="#000D1524" Offset="0.6"/>
+        </LinearGradientBrush>
+      </Border.Background>
+    </Border>
+    <Border x:Name="Dim" Background="{StaticResource Shell}" Opacity="0" IsHitTestVisible="False"/>
 
     <Grid>
       <Grid.RowDefinitions>
@@ -23,20 +32,24 @@
       </Grid.RowDefinitions>
 
       <!-- Barre du haut : trois entrées, le compte et la fenêtre -->
-      <Border Background="#D90F0A0E" BorderBrush="#33E2BD63" BorderThickness="0,0,0,1">
+      <Border Background="#B30D1524">
         <DockPanel Background="Transparent" MouseLeftButtonDown="DragWindow">
-          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="22,0,30,0" VerticalAlignment="Center">
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="28,0,26,0" VerticalAlignment="Center">
             <Image Source="Assets/tete.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <TextBlock Text="Valcombe" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}"
-                       Margin="12,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Valcombe" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}"
+                       Margin="12,2,0,0" VerticalAlignment="Center"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
             <Button Style="{StaticResource Chrome}" Content="&#xE921;" Click="Minimize" ToolTip="Réduire"/>
             <Button Style="{StaticResource Chrome}" x:Name="MaximizeButton" Content="&#xE922;" Click="ToggleMaximize" ToolTip="Agrandir"/>
             <Button Style="{StaticResource Chrome}" Content="&#xE8BB;" Click="CloseWindow" ToolTip="Fermer"/>
           </StackPanel>
-          <Button DockPanel.Dock="Right" x:Name="AccountChip" Style="{StaticResource Ghost}" Click="OpenAccount" Padding="14,6" Margin="0,0,14,0" VerticalAlignment="Center">
-            <TextBlock x:Name="AccountShort" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
+          <Button DockPanel.Dock="Right" x:Name="AccountChip" Style="{StaticResource Ghost}" Click="OpenAccount" Padding="10,6,14,6" Margin="0,0,14,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <!-- La tête du joueur, telle qu'en jeu -->
+              <Image x:Name="AccountHead" Width="24" Height="24" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="NearestNeighbor" Visibility="Collapsed"/>
+              <TextBlock x:Name="AccountShort" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </StackPanel>
           </Button>
           <!-- Les pages d'une même entrée se partagent les onglets du dessous (MainWindow.xaml.cs, Sections) -->
           <StackPanel Orientation="Horizontal">
@@ -64,6 +77,7 @@
           <StackPanel x:Name="TabsHome" Orientation="Horizontal">
             <RadioButton Style="{StaticResource Tab}" Tag="Home" Content="Accueil" IsChecked="True" Checked="Navigate"/>
             <RadioButton Style="{StaticResource Tab}" Tag="Guide" Content="Comment jouer" Checked="Navigate"/>
+            <RadioButton Style="{StaticResource Tab}" Tag="Roles" Content="Les rôles" Checked="Navigate"/>
             <RadioButton Style="{StaticResource Tab}" Tag="Carnet" Content="Mon carnet" Checked="Navigate"/>
           </StackPanel>
           <StackPanel x:Name="TabsLead" Orientation="Horizontal" Visibility="Collapsed">
@@ -79,99 +93,64 @@
 
         <Grid Grid.Row="2" x:Name="Pages" Margin="40,2,40,14">
 
-          <!-- Accueil -->
+          <!-- Accueil : l'image parle ; en bas à gauche, la soirée qui vient et ce qu'on peut faire -->
           <Grid x:Name="PageHome">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto"/>
-              <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <!-- La prochaine soirée : quand, et ce que l'hôte en dit -->
-            <StackPanel Margin="0,16,0,26">
-              <TextBlock x:Name="EveningKicker" Text="Prochaine soirée" FontSize="{StaticResource TxLead}" Foreground="{StaticResource Gold}" Visibility="Collapsed"/>
-              <TextBlock x:Name="EveningTitle" Text="Un bourg maudit. Un Démon parmi vous." FontFamily="{StaticResource Title}" FontSize="{StaticResource TxDisplay}"
-                         Foreground="{StaticResource Ink}" Margin="0,4,0,0" LineHeight="42" TextWrapping="Wrap"/>
-              <TextBlock x:Name="EveningDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="23" Foreground="{StaticResource Parch}" Margin="0,8,0,0"
-                         MaxWidth="600" HorizontalAlignment="Left" Visibility="Collapsed"/>
+            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Width="560" Margin="0,0,0,18">
+              <TextBlock x:Name="EveningKicker" Text="Prochaine soirée" FontSize="{StaticResource TxLead}" FontWeight="Medium" Foreground="{StaticResource Gold}" Visibility="Collapsed"/>
+              <TextBlock x:Name="EveningTitle" Text="Un Démon parmi vous" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxDisplay}"
+                         Foreground="{StaticResource Ink}" LineHeight="50" TextWrapping="Wrap"/>
+              <TextBlock x:Name="EveningDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="24" Foreground="{StaticResource Parch}" Margin="0,8,0,0"
+                         Visibility="Collapsed"/>
+              <!-- Tant qu'il manque quelque chose pour jouer : quoi ; le gros bouton règle la première étape qui manque -->
+              <Border x:Name="StepsCard" Width="460" HorizontalAlignment="Left" Background="#E6162136" CornerRadius="3" Padding="20,18" Margin="0,18,0,0" Visibility="Collapsed">
+                <StackPanel>
+                  <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="42"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="Step1Ring" Width="28" Height="28" BorderBrush="{StaticResource Gold}" BorderThickness="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0">
+                      <TextBlock x:Name="Step1Mark" Text="1" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Votre compte Minecraft" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
+                      <TextBlock x:Name="Step1Text" Style="{StaticResource Hint}" Margin="0,1,0,0" Text="Celui avec lequel vous avez acheté le jeu. Une seule fois."/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="42"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="Step2Ring" Width="28" Height="28" BorderBrush="{StaticResource Gold}" BorderThickness="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0">
+                      <TextBlock x:Name="Step2Mark" Text="2" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Où l'on joue" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
+                      <TextBlock x:Name="Step2Text" Style="{StaticResource Hint}" Margin="0,1,0,0" Text="Votre hôte vous a envoyé un message d'invitation : copiez-le."/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid Margin="0,0,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="42"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="Step3Ring" Width="28" Height="28" BorderBrush="{StaticResource Gold}" BorderThickness="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0">
+                      <TextBlock x:Name="Step3Mark" Text="3" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Le jeu" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
+                      <TextBlock x:Name="Step3Text" Style="{StaticResource Hint}" Margin="0,1,0,0" Text="Il s'installe tout seul, sans toucher à votre Minecraft habituel."/>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <WrapPanel Margin="0,20,0,0">
+                <Button x:Name="TrialButton" Style="{StaticResource Ghost}" Content="Apprendre en jouant" Click="OpenTrial" Margin="0,0,10,0"
+                        ToolTip="Une partie d'essai de deux minutes, ici même, contre le launcher."/>
+                <Button x:Name="NewsButton" Style="{StaticResource Ghost}" Content="Quoi de neuf" Click="OpenNews"/>
+              </WrapPanel>
             </StackPanel>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-              <StackPanel MaxWidth="720" HorizontalAlignment="Left" MinWidth="620">
-              <!-- Tant qu'il manque quelque chose pour jouer : quoi, et le bouton qui le règle -->
-              <Border x:Name="StepsCard" Style="{StaticResource CardBox}" Margin="0" VerticalAlignment="Top" Visibility="Collapsed">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Avant votre première soirée" Margin="0,0,0,16"/>
-                  <Grid x:Name="Step1" Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="46"/>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border x:Name="Step1Ring" Width="30" Height="30" CornerRadius="15" BorderBrush="{StaticResource Gold}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top">
-                      <TextBlock x:Name="Step1Mark" Text="1" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                      <TextBlock Text="Votre compte Minecraft" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
-                      <TextBlock x:Name="Step1Text" Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Celui avec lequel vous avez acheté le jeu. Une seule fois."/>
-                    </StackPanel>
-                  </Grid>
-                  <Grid x:Name="Step2" Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="46"/>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border x:Name="Step2Ring" Width="30" Height="30" CornerRadius="15" BorderBrush="{StaticResource Gold}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top">
-                      <TextBlock x:Name="Step2Mark" Text="2" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                      <TextBlock Text="Où l'on joue" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
-                      <TextBlock x:Name="Step2Text" Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Votre hôte vous a envoyé un message d'invitation : copiez-le."/>
-                    </StackPanel>
-                  </Grid>
-                  <Grid x:Name="Step3" Margin="0,0,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="46"/>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border x:Name="Step3Ring" Width="30" Height="30" CornerRadius="15" BorderBrush="{StaticResource Gold}" BorderThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Top">
-                      <TextBlock x:Name="Step3Mark" Text="3" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                      <TextBlock Text="Le jeu" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
-                      <TextBlock x:Name="Step3Text" Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Il s'installe tout seul, sans toucher à votre Minecraft habituel."/>
-                    </StackPanel>
-                  </Grid>
-                </StackPanel>
-              </Border>
-              <Border x:Name="WhereCard" Style="{StaticResource CardBox}" Margin="0,0,0,10">
-                <StackPanel>
-                  <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Coller une invitation" Click="OpenInvite" VerticalAlignment="Top" Margin="16,0,0,0"/>
-                    <ComboBox x:Name="ServerPicker" DockPanel.Dock="Top" SelectionChanged="ServerPicked" Margin="0,0,0,10" Width="300" HorizontalAlignment="Left"/>
-                    <Ellipse x:Name="ServerDot" DockPanel.Dock="Left" Width="10" Height="10" Fill="#8A8080" Margin="0,8,12,0" VerticalAlignment="Top"/>
-                    <TextBlock x:Name="ServerText" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="24" Foreground="{StaticResource Ink}" Margin="0"/>
-                  </DockPanel>
-                </StackPanel>
-              </Border>
-              <Expander x:Name="NewsCard" Header="Quoi de neuf">
-                    <ItemsControl x:Name="NewsList">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border BorderBrush="#26FFFFFF" BorderThickness="0,0,0,1" Padding="0,8,10,10">
-                            <StackPanel>
-                              <TextBlock FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap">
-                                <Run Text="{Binding Title, Mode=OneWay}"/>
-                                <Run Text="{Binding Date, Mode=OneWay}" Foreground="{StaticResource Ash}" FontSize="{StaticResource TxSmall}" FontWeight="Normal"/>
-                              </TextBlock>
-                              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="{StaticResource TxSmall}" LineHeight="18" Foreground="{StaticResource Ash}" Margin="0,4,0,0"/>
-                            </StackPanel>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-              </Expander>
-              </StackPanel>
-            </ScrollViewer>
           </Grid>
 
           <!-- Héberger une partie -->
@@ -180,10 +159,10 @@
               <Border Style="{StaticResource CardBox}" Padding="26,22">
                 <StackPanel>
                   <DockPanel>
-                    <Ellipse x:Name="HostDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8A8080" Margin="0,10,14,0" VerticalAlignment="Top"/>
+                    <Ellipse x:Name="HostDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8E9AB3" Margin="0,10,14,0" VerticalAlignment="Top"/>
                     <StackPanel>
                       <TextBlock x:Name="HostStateText" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxHead}" Foreground="{StaticResource Ink}" Text="Recevez vos amis sur ce PC"/>
-                      <TextBlock x:Name="HostDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="20" Margin="0,4,0,0"/>
+                      <TextBlock x:Name="HostDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="22" Margin="0,4,0,0"/>
                     </StackPanel>
                   </DockPanel>
                   <StackPanel x:Name="HostEulaPanel" Margin="26,14,0,0">
@@ -313,7 +292,7 @@
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <DockPanel>
-                  <Ellipse x:Name="SrvDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8A8080" Margin="0,8,12,0" VerticalAlignment="Top"/>
+                  <Ellipse x:Name="SrvDot" DockPanel.Dock="Left" Width="12" Height="12" Fill="#8E9AB3" Margin="0,8,12,0" VerticalAlignment="Top"/>
                   <StackPanel>
                     <TextBlock x:Name="SrvTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Ink}" Text="Serveur arrêté"/>
                     <TextBlock x:Name="SrvDetail" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
@@ -640,7 +619,7 @@
                       <Button Style="{StaticResource Ghost}" Content="Annuler la restauration" Click="BkCancelRestore" Padding="14,6"/>
                     </WrapPanel>
                     <StackPanel>
-                      <TextBlock x:Name="BkPlannedTitle" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="BkPlannedTitle" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
                       <TextBlock x:Name="BkPlannedText" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
                     </StackPanel>
                   </DockPanel>
@@ -658,7 +637,7 @@
                       </StackPanel>
                     </Button>
                     <StackPanel>
-                      <TextBlock x:Name="BkRestoredTitle" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="BkRestoredTitle" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"/>
                       <TextBlock x:Name="BkRestoredText" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
                     </StackPanel>
                   </DockPanel>
@@ -694,7 +673,7 @@
                         <StackPanel>
                           <DockPanel>
                             <TextBlock x:Name="BkJobPercent" DockPanel.Dock="Right" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxLead}" Foreground="{StaticResource Gold}"/>
-                            <TextBlock x:Name="BkJobTitle" FontSize="{StaticResource TxSmall}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="BkJobTitle" FontSize="{StaticResource TxSmall}" FontWeight="Bold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
                           </DockPanel>
                           <ProgressBar x:Name="BkJobBar" Maximum="100" Margin="0,8,0,6"/>
                           <TextBlock x:Name="BkJobDetail" Style="{StaticResource Hint}" Margin="0"/>
@@ -823,7 +802,7 @@
                           <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <TextBlock Style="{StaticResource H2}" Text="Serveur loué (VPS)" Margin="0,0,10,0"/>
                             <Border Style="{StaticResource Badge}">
-                              <TextBlock Text="Conseillé" FontSize="{StaticResource TxSmall}" FontWeight="SemiBold" Foreground="{StaticResource Gold}"/>
+                              <TextBlock Text="Conseillé" FontSize="{StaticResource TxSmall}" FontWeight="Bold" Foreground="{StaticResource Gold}"/>
                             </Border>
                           </StackPanel>
                           <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
@@ -857,7 +836,7 @@
                       <TextBlock x:Name="VpsTitle" Style="{StaticResource H2}" Margin="0" Text="Enregistrer un serveur loué"/>
                     </DockPanel>
                     <UniformGrid x:Name="VpsSteps" Rows="1" Margin="0,12,0,4"/>
-                    <Border Height="1" Background="#33E2BD63" Margin="0,10,0,4"/>
+                    <Border Height="1" Background="#33F2B544" Margin="0,10,0,4"/>
 
                     <!-- 1. Adresse -->
                     <StackPanel x:Name="VpsStepAddress">
@@ -957,7 +936,7 @@
                           <DockPanel>
                             <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource Bad}"
                                        Margin="0,2,12,0" VerticalAlignment="Top"/>
-                            <TextBlock FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"
+                            <TextBlock FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}" TextWrapping="Wrap"
                                        Text="Connexion refusée : la clé de ce serveur a changé"/>
                           </DockPanel>
                           <TextBlock x:Name="VpsKeyChangedText" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="30,6,0,0" FontFamily="Consolas" FontSize="12"/>
@@ -1048,7 +1027,7 @@
                           <TextBlock Style="{StaticResource Hint}"
                                      Text="Le port de l'API n'est jamais ouvert au public : le launcher y passe par le tunnel SSH. Laissez-le vide pour garder celui du mod (25570)."/>
                         </StackPanel>
-                        <Border Background="#1AE2BD63" BorderBrush="#66E2BD63" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,12,0,0">
+                        <Border Background="#1AE2BD63" BorderBrush="#66F2B544" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,12,0,0">
                           <StackPanel>
                             <CheckBox x:Name="VpsEula" Margin="0" Click="VpsEulaClicked">
                               <TextBlock>J'ai lu et j'accepte le
@@ -1063,7 +1042,7 @@
                       <StackPanel x:Name="VpsProgressBox" Visibility="Collapsed">
                         <DockPanel>
                           <TextBlock x:Name="VpsProgressPercent" DockPanel.Dock="Right" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxLead}" Foreground="{StaticResource Gold}"/>
-                          <TextBlock x:Name="VpsProgressText" FontSize="{StaticResource TxBody}" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock x:Name="VpsProgressText" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
                         <ProgressBar x:Name="VpsProgress" Maximum="1" Margin="0,8,0,6"/>
                         <TextBlock x:Name="VpsProgressDetail" Style="{StaticResource Hint}"/>
@@ -1167,21 +1146,21 @@
               <UniformGrid Columns="3" Margin="-7,0,-7,0">
                 <Border Style="{StaticResource CardBox}" Margin="7,0,7,14">
                   <StackPanel>
-                    <TextBlock Text="&#xE77B;" FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Gold}"/>
+                    <Image Source="Assets/portraits/jongleur.png" Height="150" HorizontalAlignment="Left" Margin="-18,-6,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Style="{StaticResource H2}" Text="Rôles" Margin="0,10,0,6"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Partez d'un exemple ou d'un rôle intégré. Un rôle peut porter jusqu'à trois effets, n'agir qu'une fois par partie, ou agir de jour."/>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBox}" Margin="7,0,7,14">
                   <StackPanel>
-                    <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Gold}"/>
+                    <Image Source="Assets/portraits/greffier.png" Height="150" HorizontalAlignment="Left" Margin="-18,-6,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Style="{StaticResource H2}" Text="Scénarios" Margin="0,10,0,6"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Choisissez les rôles, la carte, les règles spéciales et l'ordre de la nuit. Simulez 200 parties pour vérifier l'équilibre."/>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardBox}" Margin="7,0,7,14">
                   <StackPanel>
-                    <TextBlock Text="&#xE707;" FontFamily="{StaticResource Icons}" FontSize="22" Foreground="{StaticResource Gold}"/>
+                    <Image Source="Assets/portraits/cartographe.png" Height="150" HorizontalAlignment="Left" Margin="-18,-6,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Style="{StaticResource H2}" Text="Cartes" Margin="0,10,0,6"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Générez un village, importez une construction, ou bâtissez à la main. Un plan vu de dessus contrôle trônes et maisons."/>
                   </StackPanel>
@@ -1201,28 +1180,108 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- Guide -->
+          <!-- Comment jouer : d'abord l'essai, puis l'essentiel -->
           <ScrollViewer x:Name="PageGuide" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
-              <TextBlock Style="{StaticResource H1}" Text="Comment jouer"/>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxSmall}" Foreground="{StaticResource Parch}"
-                             Text="Valcombe se joue de 5 à 16 joueurs, autour d'un Conteur (un joueur, ou le jeu lui-même). Chacun reçoit un rôle secret."/>
-                  <TextBlock Style="{StaticResource H2}" Text="Les camps" Margin="0,12,0,6"/>
-                  <TextBlock Style="{StaticResource Hint}"
-                             Text="Le bien (Citadins et Étrangers) gagne quand le Démon meurt. Le mal (le Démon et ses Sbires) gagne quand il ne reste que deux vivants. Le mal se connaît ; le bien doit deviner qui ment."/>
-                  <TextBlock Style="{StaticResource H2}" Text="Une journée à Valcombe" Margin="0,12,0,6"/>
-                  <TextBlock Style="{StaticResource Hint}"
-                             Text="La nuit, chacun dort chez soi ; quand vient ton tour, un écran s'ouvre pour utiliser ton pouvoir. Le jour, on discute, on se parle en privé, puis le Conseil se réunit : chacun accuse d'abord qui il veut, puis on vote pour chaque accusé. L'aiguille dorée fait le tour du cercle : lève la main avant qu'elle passe devant toi. Le joueur sur le billot à la fin du jour est exécuté."/>
-                  <TextBlock Style="{StaticResource H2}" Text="Les morts" Margin="0,12,0,6"/>
-                  <TextBlock Style="{StaticResource Hint}"
-                             Text="Un mort reste dans la partie : il parle, il écoute, et il garde un seul vote, signalé par le cierge sur sa coiffe."/>
-                </StackPanel>
+              <Border CornerRadius="3" Height="190" Margin="0,0,0,14">
+                <Border.Background>
+                  <ImageBrush ImageSource="Assets/accueil.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Center" Viewbox="0,0.36,1,0.5"/>
+                </Border.Background>
+                <Border CornerRadius="3" Padding="28,0">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                      <GradientStop Color="#F20D1524" Offset="0.25"/>
+                      <GradientStop Color="#000D1524" Offset="0.7"/>
+                    </LinearGradientBrush>
+                  </Border.Background>
+                  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Width="430">
+                    <TextBlock Style="{StaticResource H1}" Text="Apprendre en jouant" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="22" Foreground="{StaticResource Parch}" Text="Une nuit, un débat, un vote : une partie d'essai de deux minutes, seul, sans ouvrir Minecraft."/>
+                    <Button Style="{StaticResource Wax}" Content="Commencer l'essai" Click="OpenTrial" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                  </StackPanel>
+                </Border>
               </Border>
-              <Border Style="{StaticResource CardBox}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="14"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource CardBox}">
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Le but"/>
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Text="De 5 à 16 joueurs, un rôle secret chacun. Le bien gagne quand le Démon meurt. Le mal gagne quand il ne reste que deux vivants. Le mal se connaît ; le bien doit deviner qui ment."/>
+                    <TextBlock Style="{StaticResource H2}" Text="La nuit" Margin="0,14,0,8"/>
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Text="Chacun dort chez soi. Quand vient ton tour, un écran s'ouvre pour utiliser ton pouvoir."/>
+                    <TextBlock Style="{StaticResource H2}" Text="Le jour" Margin="0,14,0,8"/>
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Text="On discute, on se parle en privé, puis le Conseil se réunit : chacun accuse qui il veut, et l'on vote pour chaque accusé. L'aiguille dorée fait le tour du cercle : lève la main avant qu'elle passe devant toi. Le joueur sur le billot à la fin du jour est exécuté."/>
+                    <TextBlock Style="{StaticResource H2}" Text="Les morts" Margin="0,14,0,8"/>
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Text="Un mort reste dans la partie : il parle, il écoute, et il garde un seul vote, signalé par le cierge sur sa coiffe."/>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource CardBox}">
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="Les touches" Margin="0,0,0,12"/>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="J" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Menu du jeu : ton rôle, tes actions, ton carnet, les mondes ; au hub, les parties"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="H" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Lever ou baisser la main pendant un vote"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="G" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Faire un signe au-dessus de sa tête (oui, non, question…)"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="K" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Revoir sa carte de rôle"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="V" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Réglages du vocal (choisir son micro)"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="B" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Portée de ta voix : chuchoter, parler ou crier"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Label}" FontWeight="Bold" Margin="0,2,0,0" TextWrapping="Wrap" Text="Clic droit sur un trône"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Top" Text="S'asseoir (accroupi pour se lever)"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Label}" FontWeight="Bold" Margin="0,2,0,0" TextWrapping="Wrap" Text="Plume d'accusation"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Top" Text="Viser un joueur et clic droit pour l'accuser ; pendant un vote, lever la main"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Label}" FontWeight="Bold" Margin="0,2,0,0" TextWrapping="Wrap" Text="Menu › Annoncer"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Top" Text="Dire quel rôle tu es (ou bluffer) : il s'affiche sous ton nom"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Label}" FontWeight="Bold" Margin="0,2,0,0" TextWrapping="Wrap" Text="Menu › Parler en privé"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Top" Text="Inviter un joueur : vous ne vous entendez plus qu'à deux, jusqu'à la cloche"/>
+                      </Grid>
+                      <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Label}" FontWeight="Bold" Margin="0,2,0,0" TextWrapping="Wrap" Text="Menu › Demander la parole"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Top" Text="Le Conteur te donne la parole à ton tour ; une barre montre ton temps"/>
+                      </Grid>
+                  </StackPanel>
+                </Border>
+              </Grid>
+              <Expander Header="En arrivant : le hub" Tag="Rejoindre une partie, la regarder, changer de monde">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="En arrivant : le hub"/>
                   <TextBlock Style="{StaticResource Hint}"
                              Text="En te connectant, tu arrives au hub, la salle d'accueil du serveur. Plusieurs parties peuvent s'y jouer en même temps, chacune dans son village, avec son Conteur et son vocal : on n'entend jamais une autre table."/>
                   <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
@@ -1230,47 +1289,33 @@
                   <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                              Text="Si le Conteur met la partie en suspens, tout le monde revient au hub, sa place gardée. À la reprise, clique sur [Y aller] dans le chat pour retrouver ton trône."/>
                 </StackPanel>
-              </Border>
-              <Border Style="{StaticResource CardBox}">
-                <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Touches et gestes"/>
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="190"/>
-                      <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                      <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                      <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                      <RowDefinition/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="J"/>
-                    <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Menu du jeu : ton rôle, tes actions, ton carnet, les mondes ; au hub, les parties"/>
-                    <TextBlock Grid.Row="1" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="H"/>
-                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Lever ou baisser la main pendant un vote"/>
-                    <TextBlock Grid.Row="2" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="G"/>
-                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Faire un signe au-dessus de sa tête (oui, non, question…)"/>
-                    <TextBlock Grid.Row="3" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="K"/>
-                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Revoir sa carte de rôle"/>
-                    <TextBlock Grid.Row="4" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="V"/>
-                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Réglages du vocal (choisir son micro)"/>
-                    <TextBlock Grid.Row="5" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="Clic droit sur un trône"/>
-                    <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="S'asseoir (accroupi pour se lever)"/>
-                    <TextBlock Grid.Row="6" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="Plume d'accusation"/>
-                    <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Viser un joueur et clic droit pour l'accuser ; pendant un vote, lever la main"/>
-                    <TextBlock Grid.Row="7" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="Menu › Annoncer"/>
-                    <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Dire quel rôle tu es (ou bluffer) : il s'affiche sous ton nom"/>
-                    <TextBlock Grid.Row="8" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="Menu › Parler en privé"/>
-                    <TextBlock Grid.Row="8" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Inviter un joueur : vous ne vous entendez plus qu'à deux, jusqu'à la cloche"/>
-                    <TextBlock Grid.Row="9" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="Menu › Demander la parole"/>
-                    <TextBlock Grid.Row="9" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Le Conteur te donne la parole à ton tour ; une barre montre ton temps"/>
-                    <TextBlock Grid.Row="10" Style="{StaticResource Label}" Margin="0,4" Foreground="{StaticResource Gold}" Text="B"/>
-                    <TextBlock Grid.Row="10" Grid.Column="1" Style="{StaticResource Hint}" Margin="0,4" Text="Portée de ta voix : chuchoter, parler ou crier"/>
-                  </Grid>
-                </StackPanel>
-              </Border>
+              </Expander>
             </StackPanel>
           </ScrollViewer>
+
+          <!-- Les rôles : tous les personnages, et ce que fait celui qu'on choisit (MainWindow.Roles.cs) -->
+          <Grid x:Name="PageRoles" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="330"/>
+            </Grid.ColumnDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="RolesShelf" Margin="0,0,14,0"/>
+            </ScrollViewer>
+            <Border Grid.Column="1" Style="{StaticResource CardBox}" Margin="0" Padding="24,18">
+              <DockPanel>
+                <Image x:Name="RoleImage" DockPanel.Dock="Top" Height="230" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel>
+                    <TextBlock x:Name="RoleName" Style="{StaticResource H1}" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="RoleType" FontSize="{StaticResource TxBody}" FontWeight="Bold" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="RolePower" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="24" Foreground="{StaticResource Ink}"/>
+                    <TextBlock x:Name="RoleAdvice" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="22" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </DockPanel>
+            </Border>
+          </Grid>
 
           <!-- Mon carnet -->
           <ScrollViewer x:Name="PageCarnet" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
@@ -1279,10 +1324,11 @@
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
                   <TextBlock x:Name="CarnetHint" Style="{StaticResource Hint}"/>
-                  <TextBlock x:Name="CarnetTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}" Margin="0,8,0,0"/>
+                  <TextBlock x:Name="CarnetTitle" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxTitle}" Foreground="{StaticResource Gold}" Margin="0,4,0,0"/>
                   <UniformGrid x:Name="CarnetStats" Columns="3" Margin="0,14,0,0"/>
                   <TextBlock Style="{StaticResource H2}" Text="Rôles joués" Margin="0,6,0,6"/>
                   <TextBlock x:Name="CarnetRoles" Style="{StaticResource Hint}"/>
+                  <WrapPanel x:Name="CarnetPortraits" Margin="-8,4,0,0"/>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -1297,19 +1343,19 @@
                   <UniformGrid Columns="3" Margin="-6,4,-6,0">
                     <RadioButton Style="{StaticResource Choice}" GroupName="quality" x:Name="QualityPetite" Tag="petite" Checked="ApplyPreset">
                       <StackPanel>
-                        <TextBlock Text="Petite machine" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                        <TextBlock Text="Petite machine" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Le jeu reste fluide : décor proche, sans shaders ni textures HD."/>
                       </StackPanel>
                     </RadioButton>
                     <RadioButton Style="{StaticResource Choice}" GroupName="quality" x:Name="QualityEquilibre" Tag="equilibre" Checked="ApplyPreset">
                       <StackPanel>
-                        <TextBlock Text="Équilibré" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                        <TextBlock Text="Équilibré" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Textures HD, sans shaders. Convient à la plupart des PC."/>
                       </StackPanel>
                     </RadioButton>
                     <RadioButton Style="{StaticResource Choice}" GroupName="quality" x:Name="QualityHaute" Tag="haute" Checked="ApplyPreset">
                       <StackPanel>
-                        <TextBlock Text="Haute qualité" FontSize="{StaticResource TxLead}" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                        <TextBlock Text="Haute qualité" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="Ombres et lumières réalistes. Demande une carte graphique récente."/>
                       </StackPanel>
                     </RadioButton>
@@ -1430,29 +1476,41 @@
           </ScrollViewer>
         </Grid>
 
-        <!-- Bas : état, progression et bouton Jouer -->
-        <Border Grid.Row="3" Background="#E60F0A0E" BorderBrush="#33E2BD63" BorderThickness="0,1,0,0" Padding="40,14,40,16">
-          <Grid>
+        <!-- Bas : où l'on joue, ce qui se passe, et le gros bouton -->
+        <Border Grid.Row="3" Background="#F20D1524" Padding="40,14,40,16">
+          <Grid MinHeight="60">
             <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
-              <TextBlock x:Name="StatusText" Foreground="{StaticResource Parch}" FontSize="{StaticResource TxSmall}" Text="Prêt." TextWrapping="Wrap" MaxHeight="54"
+            <DockPanel x:Name="WhereCard" VerticalAlignment="Center" Margin="0,0,30,0">
+              <Ellipse x:Name="ServerDot" DockPanel.Dock="Left" Width="11" Height="11" Fill="{StaticResource Muted}" Margin="0,12,12,0" VerticalAlignment="Top"/>
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="ServerName" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+                  <ComboBox x:Name="ServerPicker" SelectionChanged="ServerPicked" Width="220"/>
+                  <Button x:Name="InviteButton" Style="{StaticResource Ghost}" Content="Coller une invitation" Click="OpenInvite" Margin="10,0,0,0" Padding="12,5"/>
+                </StackPanel>
+                <TextBlock x:Name="ServerText" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,3,0,0" MaxWidth="420" HorizontalAlignment="Left" MaxHeight="40"/>
+              </StackPanel>
+            </DockPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,30,0">
+              <TextBlock x:Name="StatusText" Foreground="{StaticResource ParchDark}" FontSize="{StaticResource TxSmall}" Text="" TextWrapping="Wrap" MaxHeight="58"
                          TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-              <ProgressBar x:Name="Progress" Margin="0,8,0,0" Maximum="1" Visibility="Hidden"/>
+              <ProgressBar x:Name="Progress" Margin="0,8,0,0" Maximum="1" Visibility="Collapsed"/>
             </StackPanel>
-            <Button x:Name="PlayButton" Grid.Column="1" Style="{StaticResource Play}" Content="REJOINDRE" MinWidth="240" Padding="40,13" Click="PlayNext"/>
+            <Button x:Name="PlayButton" Grid.Column="2" Style="{StaticResource Play}" Content="Rejoindre" MinWidth="230" Click="PlayNext" VerticalAlignment="Center"/>
           </Grid>
         </Border>
       </Grid>
 
       <!-- Par-dessus tout : la connexion, ou une invitation. Échap referme. -->
-      <Grid x:Name="Overlay" Grid.Row="1" Background="#D90A0709" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyDown="OverlayKey">
-        <Border x:Name="SignInCard" Style="{StaticResource CardBox}" Background="#F51A1217" Width="560" Padding="34,30,34,22" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+      <Grid x:Name="Overlay" Grid.Row="1" Background="#D90A111F" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyDown="OverlayKey">
+        <Border x:Name="SignInCard" Style="{StaticResource CardBox}" Background="#FF1B2740" Width="560" Padding="34,30,34,22" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
           <StackPanel>
             <TextBlock x:Name="SignInTitle" Style="{StaticResource H1}" TextWrapping="Wrap"/>
-            <TextBlock x:Name="SignInText" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="21" Foreground="{StaticResource Parch}"/>
+            <TextBlock x:Name="SignInText" Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="23" Foreground="{StaticResource Parch}"/>
             <TextBox x:Name="CodeBox" IsReadOnly="True" FontSize="34" FontFamily="Consolas" HorizontalAlignment="Center" Padding="22,10" Margin="0,14,0,0" Visibility="Collapsed"/>
             <WrapPanel Margin="0,20,0,0">
               <Button x:Name="SignInMain" Style="{StaticResource Wax}" Click="SignInMainClick" Margin="0,0,10,8"/>
@@ -1462,10 +1520,31 @@
             </WrapPanel>
           </StackPanel>
         </Border>
-        <Border x:Name="InviteCard" Style="{StaticResource CardBox}" Background="#F51A1217" Width="520" Padding="34,30" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+        <Border x:Name="NewsCard" Style="{StaticResource CardBox}" Background="#FF1B2740" Width="620" MaxHeight="520" Padding="34,28" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Quoi de neuf"/>
+            <Button DockPanel.Dock="Bottom" Style="{StaticResource Ghost}" Content="Fermer" Click="InviteCancel" HorizontalAlignment="Left" Margin="0,16,0,0" IsCancel="True"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <ItemsControl x:Name="NewsList">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,8,16,14">
+                      <TextBlock FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}" TextWrapping="Wrap">
+                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                        <Run Text="{Binding Date, Mode=OneWay}" Foreground="{StaticResource Ash}" FontSize="{StaticResource TxSmall}" FontWeight="Normal"/>
+                      </TextBlock>
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="{StaticResource TxBody}" LineHeight="22" Foreground="{StaticResource Parch}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+        <Border x:Name="InviteCard" Style="{StaticResource CardBox}" Background="#FF1B2740" Width="520" Padding="34,30" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
           <StackPanel>
             <TextBlock Style="{StaticResource H1}" Text="Rejoindre un ami"/>
-            <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="21" Foreground="{StaticResource Parch}"
+            <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="23" Foreground="{StaticResource Parch}"
                        Text="Collez ici le message d'invitation, ou l'adresse du serveur."/>
             <TextBox x:Name="InviteBox" Margin="0,10,0,0" Height="76" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="9,8" TextChanged="InviteChanged"/>
             <TextBlock x:Name="InviteFound" Style="{StaticResource Hint}" Margin="0,12,0,0"/>
@@ -1474,6 +1553,60 @@
               <Button Style="{StaticResource Ghost}" Content="Annuler" Click="InviteCancel"/>
             </WrapPanel>
           </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- La partie d'essai, par-dessus toute la fenêtre (MainWindow.Trial.cs) -->
+    <Grid x:Name="TrialLayer" Visibility="Collapsed" Background="{StaticResource Shell}">
+      <Image x:Name="TrialDay" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <Image x:Name="TrialNight" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="48"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Viewbox Grid.RowSpan="2" Stretch="Uniform" VerticalAlignment="Bottom">
+          <Canvas x:Name="TrialStage" Width="1120" Height="520"/>
+        </Viewbox>
+        <DockPanel Background="#B30D1524" MouseLeftButtonDown="DragWindow">
+          <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="Quitter l'essai" Click="CloseTrial" Padding="14,5" Margin="0,0,16,0" VerticalAlignment="Center"/>
+          <TextBlock x:Name="TrialChapter" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" Margin="28,0,0,0"/>
+        </DockPanel>
+        <!-- Le carnet : il se remplit tout seul, comme en jeu -->
+        <Border x:Name="TrialNotes" Grid.Row="1" Background="#F2EADFC3" CornerRadius="3" Padding="18,12,18,14" Width="372" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="28,16,0,0" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="Ton carnet" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxLead}" Foreground="#5C1F28" Margin="0,0,0,4"/>
+            <StackPanel x:Name="TrialNotesList"/>
+          </StackPanel>
+        </Border>
+        <Border x:Name="TrialRoleCard" Grid.Row="1" Background="#FFEADFC3" CornerRadius="3" Padding="24,18" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+          <StackPanel Orientation="Horizontal">
+            <Image x:Name="TrialRoleImage" Height="230" Margin="-14,0,10,0"/>
+            <StackPanel Width="270" VerticalAlignment="Center">
+              <TextBlock Text="L'Astrologue" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxHead}" Foreground="#2B2024"/>
+              <TextBlock Text="Citadin, camp du bien" FontSize="{StaticResource TxBody}" FontWeight="Bold" Foreground="#2C5D9E" Margin="0,2,0,10"/>
+              <TextBlock Text="Chaque nuit, désigne deux joueurs : tu apprends si l'un d'eux est le Démon." TextWrapping="Wrap" FontSize="{StaticResource TxLead}" LineHeight="24" Foreground="#2B2024"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Background="#F50D1524" Padding="28,18,28,20">
+          <Grid MinHeight="112">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,30,0">
+              <TextBlock x:Name="TrialSpeaker" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Gold}"/>
+              <TextBlock x:Name="TrialText" FontSize="{StaticResource TxTitle}" LineHeight="28" Foreground="{StaticResource Ink}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              <TextBlock x:Name="TrialTip" FontSize="{StaticResource TxBody}" LineHeight="21" Foreground="{StaticResource Ash}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <Button x:Name="TrialMain" Style="{StaticResource Play}" Click="TrialNext" MinWidth="230" Padding="26,11"/>
+              <Button x:Name="TrialOther" Style="{StaticResource Ghost}" Click="TrialSecond" Margin="0,10,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+          </Grid>
         </Border>
       </Grid>
     </Grid>

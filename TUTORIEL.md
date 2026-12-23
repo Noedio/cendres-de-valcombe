@@ -39,7 +39,7 @@ Sommaire :
 
 1. **Chaque joueur** installe le launcher et connecte son compte (partie 3).
 2. **L'hôte** ouvre le launcher, page **Héberger**, accepte le contrat de Minecraft et clique sur **Ouvrir ma soirée** (partie 4). Il ajoute le pseudo de chaque ami dans « Réglages de la soirée », puis **Copier l'invitation** et l'envoie dans son groupe.
-3. **Les joueurs** copient ce message et ouvrent leur launcher, qui leur propose le serveur ; puis **REJOINDRE**. L'hôte clique sur **Entrer dans ma soirée**.
+3. **Les joueurs** copient ce message et ouvrent leur launcher, qui leur propose le serveur ; puis **Rejoindre**. L'hôte clique sur **Entrer dans ma soirée**.
 4. **Tout le monde arrive au hub**, la salle d'accueil commune (partie 5). Le village de la **Partie principale** est déjà bâti : le serveur l'a posé à son premier démarrage.
 5. **S'inscrire** : marcher sur la dalle **dorée** du hub (elle inscrit à la Partie principale), ou cliquer sur la fiche de la partie au **tableau des parties**, puis **Rejoindre**. Chacun est conduit à la salle d'attente du village.
 6. **Le Conteur** (un opérateur, par exemple l'hôte) marche sur la dalle d'**obsidienne**, ou ouvre le menu (**J**) › **Panneau du Conteur** › **Devenir le Conteur**. Sans Conteur humain, le jeu mène seul.
@@ -54,9 +54,10 @@ Sommaire :
 2. Rangez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Les Cendres de Valcombe\` (collez ce chemin dans la barre d'adresse de l'Explorateur).
 3. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même** (le launcher n'est pas signé ; Windows ne le redemande plus).
 4. Le launcher se range tout seul dans le **menu Démarrer** et pose un raccourci sur le **Bureau**.
-5. **SE CONNECTER** : la page de Microsoft s'ouvre dans votre navigateur, choisissez votre compte, et vous revenez au launcher (une seule fois).
-6. **COLLER UNE INVITATION** : le message de votre hôte, ou l'adresse de son serveur. Pendant ce temps, le jeu s'installe tout seul.
-7. **REJOINDRE**. Le bouton doré dit toujours l'étape suivante.
+5. **Une partie d'essai** s'ouvre pendant que le jeu s'installe : deux minutes, seul, pour voir une nuit, un débat et un vote. Elle se passe d'un clic et se retrouve sous « Apprendre en jouant ».
+6. **Se connecter** : la page de Microsoft s'ouvre dans votre navigateur, choisissez votre compte, et vous revenez au launcher (une seule fois).
+7. **Coller une invitation** : le message de votre hôte, ou l'adresse de son serveur. Pendant ce temps, le jeu s'installe tout seul.
+8. **Rejoindre**. Le grand bouton rouge dit toujours l'étape suivante.
 
 Le launcher se met à jour tout seul et met le jeu à la dernière version dès son démarrage. Réglages › Le launcher affiche, tout en bas, son numéro et celui du jeu installé. Vos touches et réglages sont gardés, même après une réinstallation. Sous **Jouer**, la page **Comment jouer** donne les règles et les touches, et **Mon carnet** vos parties.
 

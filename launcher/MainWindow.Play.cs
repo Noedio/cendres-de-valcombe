@@ -9,7 +9,7 @@ using Valcombe.Launcher.Services;
 namespace Valcombe.Launcher;
 
 /// <summary>
-/// Jouer : ce qu'il manque encore au joueur (un compte, un serveur, le jeu), le bouton doré qui mène à l'étape
+/// Jouer : ce qu'il manque encore au joueur (un compte, un serveur, le jeu), le gros bouton qui mène à l'étape
 /// suivante, la connexion, les invitations et le lancement. Le jeu se prépare en arrière-plan dès l'ouverture : au
 /// moment de jouer, il ne reste qu'à le lancer.
 /// </summary>
@@ -42,7 +42,7 @@ public partial class MainWindow
     }
 
     // ------------------------------------------------------------------
-    // Le bouton doré et les étapes de l'accueil
+    // Le gros bouton et les étapes de l'accueil
     // ------------------------------------------------------------------
     private bool NeedsAccount => _captureDir != null ? _config.AccountName.Length == 0 : !MicrosoftAuth.HasSavedAccount;
 
@@ -67,12 +67,12 @@ public partial class MainWindow
         bool noServer = string.IsNullOrWhiteSpace(ServerAddress);
         PlayButton.Content = _phase switch
         {
-            Phase.Updating => "MISE À JOUR…",
-            Phase.SigningIn => "CONNEXION…",
-            Phase.Waiting => "PRÉPARATION…",
-            Phase.Launching => "OUVERTURE…",
-            Phase.InGame => "EN JEU",
-            _ => _captureDir != null ? "REJOINDRE" : NeedsAccount ? "SE CONNECTER" : noServer ? "COLLER UNE INVITATION" : "REJOINDRE",
+            Phase.Updating => "Mise à jour…",
+            Phase.SigningIn => "Connexion…",
+            Phase.Waiting => "Préparation…",
+            Phase.Launching => "Ouverture…",
+            Phase.InGame => "En jeu",
+            _ => _captureDir != null ? "Rejoindre" : NeedsAccount ? "Se connecter" : noServer ? "Coller une invitation" : "Rejoindre",
         };
         PlayButton.IsEnabled = _phase == Phase.Idle;
         PlayButton.ToolTip = _captureDir != null ? null
@@ -86,13 +86,13 @@ public partial class MainWindow
     {
         bool show = needsAccount || needsServer;
         StepsCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        NewsCard.Visibility = WhereCard.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        WhereCard.Visibility = needsServer ? Visibility.Collapsed : Visibility.Visible;
         MarkStep(Step1Ring, Step1Mark, "1", !needsAccount);
         MarkStep(Step2Ring, Step2Mark, "2", !needsServer);
         MarkStep(Step3Ring, Step3Mark, "3", !needsGame);
         Step1Text.Text = needsAccount ? "Celui avec lequel vous avez acheté le jeu. Une seule fois."
             : _config.AccountName.Length > 0 ? $"Connecté : {_config.AccountName}." : "Connecté.";
-        Step2Text.Text = needsServer ? "Collez l'invitation de votre hôte. C'est vous qui recevez ? Ouvrez « Héberger »."
+        Step2Text.Text = needsServer ? "Collez l'invitation de votre hôte. C'est vous qui recevez ? Ouvrez « Héberger »."
             : $"Chez {PlaceName}.";
         Step3Text.Text = !needsGame ? "Installé." : _prepareText.Length > 0 ? _prepareText
             : "Il s'installe tout seul, sans toucher à votre Minecraft habituel.";
@@ -126,9 +126,10 @@ public partial class MainWindow
     {
         bool connected = !NeedsAccount;
         string name = _config.AccountName;
-        // Sans compte, le bouton doré le demande déjà : pas de second bouton pour la même chose.
+        // Sans compte, le gros bouton le demande déjà : pas de second bouton pour la même chose.
         AccountChip.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
         AccountShort.Text = name.Length > 0 ? name : "Mon compte";
+        _ = ShowHeadAsync();
         AccountText.Text = !connected ? "Connectez votre compte Minecraft" : name.Length > 0 ? $"Bonjour, {name}" : "Votre compte est connecté";
         SignInButton.Content = connected ? "Changer de compte" : "Se connecter";
         SignInButton.Style = (Style)FindResource(connected ? "Ghost" : "Wax");
@@ -136,12 +137,46 @@ public partial class MainWindow
         RefreshPlayButton();
     }
 
+    private string _shownSkin = "";
+
+    /// <summary>La tête du joueur à côté de son pseudo, découpée dans son apparence. Sans réponse, le pseudo suffit.</summary>
+    private async Task ShowHeadAsync()
+    {
+        string skin = _config.AccountSkin;
+        AccountHead.Visibility = skin.Length > 0 && skin == _shownSkin ? Visibility.Visible : Visibility.Collapsed;
+        if (skin.Length == 0 || skin == _shownSkin)
+        {
+            return;
+        }
+        try
+        {
+            byte[] png = await Http.Client.GetByteArrayAsync(skin);
+            var whole = System.Windows.Media.Imaging.BitmapFrame.Create(new MemoryStream(png),
+                System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+            // Le visage, puis la seconde couche (cheveux, chapeau) par-dessus.
+            var face = new DrawingGroup();
+            RenderOptions.SetBitmapScalingMode(face, BitmapScalingMode.NearestNeighbor);
+            foreach (int x in new[] { 8, 40 })
+            {
+                face.Children.Add(new ImageDrawing(new System.Windows.Media.Imaging.CroppedBitmap(whole, new Int32Rect(x, 8, 8, 8)), new Rect(0, 0, 8, 8)));
+            }
+            AccountHead.Source = new DrawingImage(face);
+            AccountHead.Visibility = Visibility.Visible;
+            _shownSkin = skin;
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or IOException or NotSupportedException or ArgumentException)
+        {
+            // le pseudo suffit
+        }
+    }
+
     private void Remember(MinecraftAccount account)
     {
         RememberHost(account);
-        if (_config.AccountName != account.Name)
+        if (_config.AccountName != account.Name || _config.AccountSkin != account.Skin)
         {
             _config.AccountName = account.Name;
+            _config.AccountSkin = account.Skin;
             _config.Save();
         }
         RefreshAccount();
@@ -164,7 +199,7 @@ public partial class MainWindow
             return;
         }
         MicrosoftAuth.SignOut();
-        _config.AccountName = "";
+        _config.AccountName = _config.AccountSkin = "";
         _config.Save();
         RefreshAccount();
         SetStatus("Compte déconnecté de ce PC.", 0);
@@ -321,12 +356,15 @@ public partial class MainWindow
     private void ShowOverlay(Border card)
     {
         SignInCard.Visibility = ReferenceEquals(card, SignInCard) ? Visibility.Visible : Visibility.Collapsed;
+        NewsCard.Visibility = ReferenceEquals(card, NewsCard) ? Visibility.Visible : Visibility.Collapsed;
         InviteCard.Visibility = ReferenceEquals(card, InviteCard) ? Visibility.Visible : Visibility.Collapsed;
         Overlay.Visibility = Visibility.Visible;
         // Le clavier suit : sinon Entrée appuierait encore sur le bouton de la page du dessous.
         Dispatcher.InvokeAsync(() => card.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)),
             System.Windows.Threading.DispatcherPriority.Input);
     }
+
+    private void OpenNews(object sender, RoutedEventArgs e) => ShowOverlay(NewsCard);
 
     private void HideOverlay() => Overlay.Visibility = Visibility.Collapsed;
 
@@ -382,7 +420,7 @@ public partial class MainWindow
     /// <summary>Le joueur revient avec un message d'invitation copié : le launcher le lui propose de lui-même, une fois.</summary>
     private void OfferCopiedInvitation()
     {
-        if (_captureDir != null || !IsLoaded || Overlay.Visibility == Visibility.Visible || _phase != Phase.Idle)
+        if (_captureDir != null || !IsLoaded || TrialLayer.Visibility == Visibility.Visible || Overlay.Visibility == Visibility.Visible || _phase != Phase.Idle)
         {
             return;
         }
@@ -435,7 +473,7 @@ public partial class MainWindow
         RefreshServerPicker();
         UpdateServerText();
         ShowPage("Home");
-        SetStatus($"C'est noté : le bouton doré vous emmène chez {invitation.Name}.", 0);
+        SetStatus($"C'est noté : le gros bouton vous emmène chez {invitation.Name}.", 0);
     }
 
     /// <summary>Une invitation reçue par un lien : montrée, jamais acceptée sans le joueur.</summary>
@@ -677,7 +715,7 @@ public partial class MainWindow
     private async Task CaptureStartAsync(string dir)
     {
         ShowPage("Home");
-        PlayButton.Content = "SE CONNECTER";
+        PlayButton.Content = "Se connecter";
         ShowMotd("");
         _prepareText = "Téléchargement du jeu : 1 850 / 4 210 fichiers (12,4 Mo/s)";
         RefreshSteps(needsAccount: true, needsServer: true, needsGame: true);

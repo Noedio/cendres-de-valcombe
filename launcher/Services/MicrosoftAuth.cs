@@ -10,7 +10,8 @@ namespace Valcombe.Launcher.Services;
 
 /// <summary>Compte Minecraft prêt à lancer le jeu.</summary>
 /// <param name="Expires">Fin de validité du jeton (un jour environ).</param>
-public sealed record MinecraftAccount(string Name, string Uuid, string AccessToken, string Xuid, DateTime Expires = default);
+/// <param name="Skin">Adresse de son apparence chez Mojang ; vide si elle est inconnue.</param>
+public sealed record MinecraftAccount(string Name, string Uuid, string AccessToken, string Xuid, DateTime Expires = default, string Skin = "");
 
 /// <summary>
 /// Connexion Microsoft intégrée (nécessite un ID d'application Azure validé par Microsoft) :
@@ -281,7 +282,7 @@ public sealed class MicrosoftAuth
                 ? "Ce compte Microsoft ne possède pas Minecraft Java Edition (ou n'a pas encore choisi son pseudo sur minecraft.net)."
                 : $"Les services de Minecraft ne répondent pas correctement (code {(int)status}) : réessayez dans un moment.");
         }
-        var account = new MinecraftAccount(profile["name"]!.GetValue<string>(), profile["id"]!.GetValue<string>(), mcToken, "0", expires);
+        var account = new MinecraftAccount(profile["name"]!.GetValue<string>(), profile["id"]!.GetValue<string>(), mcToken, "0", expires, SkinOf(profile));
         try
         {
             await File.WriteAllBytesAsync(SessionFile, Dpapi.Protect(JsonSerializer.SerializeToUtf8Bytes(account)), ct);
@@ -291,6 +292,13 @@ public sealed class MicrosoftAuth
             // la session du jour n'est qu'une économie
         }
         return account;
+    }
+
+    /// <summary>L'apparence portée, chez Mojang seulement (l'adresse est annoncée en http).</summary>
+    private static string SkinOf(JsonNode profile)
+    {
+        string? url = (profile["skins"] as JsonArray)?.FirstOrDefault(s => (string?)s?["state"] == "ACTIVE")?["url"]?.GetValue<string>();
+        return Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host == "textures.minecraft.net" ? $"https://{u.Host}{u.AbsolutePath}" : "";
     }
 
     private static async Task<(System.Net.HttpStatusCode Status, JsonNode? Profile)> ProfileAsync(string mcToken, CancellationToken ct)

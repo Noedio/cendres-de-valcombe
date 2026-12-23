@@ -28,10 +28,10 @@ public partial class MainWindow : Window
 
     private static readonly (string Name, string Accent, string Hot)[] Accents =
     {
-        ("Lie-de-vin", "#7A2433", "#A3303F"),
-        ("Nuit", "#2A3A62", "#3D5A94"),
-        ("Forêt", "#2C5238", "#3F7A50"),
-        ("Bronze", "#7A5A2A", "#A67C3C"),
+        ("Lie-de-vin", "#B32F3A", "#D0414B"),
+        ("Nuit", "#2F62B5", "#3F78D6"),
+        ("Forêt", "#2E7A49", "#3B975B"),
+        ("Bronze", "#95651F", "#B57D2A"),
     };
 
     private static readonly string[] Backgrounds = { "Parchemin", "Nocturne" };
@@ -147,6 +147,10 @@ public partial class MainWindow : Window
                     SetStatus("Ce lien d'invitation est illisible : demandez-en un autre à votre hôte.", 0);
                 }
             }
+            else if (_config.IsNew)
+            {
+                WelcomeNewcomer();
+            }
             await RefreshReleaseAsync();
         };
     }
@@ -189,7 +193,7 @@ public partial class MainWindow : Window
     /// <summary>Les trois entrées du menu, leurs onglets et leurs pages, la première étant celle qui s'ouvre d'abord.</summary>
     private (RadioButton Entry, Panel? Tabs, string[] Pages)[] Sections => new (RadioButton, Panel?, string[])[]
     {
-        (NavHome, TabsHome, new[] { "Home", "Guide", "Carnet" }),
+        (NavHome, TabsHome, new[] { "Home", "Guide", "Roles", "Carnet" }),
         (NavLead, TabsLead, new[] { "Host", "Atelier", "Server" }),
         (NavSetup, TabsSetup, new[] { "Game", "Settings" }),
     };
@@ -242,7 +246,7 @@ public partial class MainWindow : Window
         SyncNavigation(page);
         var pages = new (string Name, FrameworkElement View)[]
         {
-            ("Home", PageHome), ("Host", PageHost), ("Server", PageServer), ("Atelier", PageAtelier), ("Guide", PageGuide), ("Carnet", PageCarnet),
+            ("Home", PageHome), ("Host", PageHost), ("Server", PageServer), ("Atelier", PageAtelier), ("Guide", PageGuide), ("Roles", PageRoles), ("Carnet", PageCarnet),
             ("Game", PageGame), ("Settings", PageSettings),
         };
         foreach (var (name, view) in pages)
@@ -256,11 +260,15 @@ public partial class MainWindow : Window
             view.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         }
         // L'illustration reste vive sur l'accueil ; ailleurs, un voile la fait reculer derrière le texte.
-        Dim.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(page == "Home" ? 0 : 0.5,
+        Dim.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(page == "Home" ? 0 : 0.8,
             TimeSpan.FromMilliseconds(250)));
         if (page == "Carnet")
         {
             LoadCarnet();
+        }
+        if (page == "Roles")
+        {
+            ShowRoles();
         }
         if (page == "Settings")
         {
@@ -301,7 +309,7 @@ public partial class MainWindow : Window
     {
         StatusText.Text = text;
         Progress.Value = progress;
-        Progress.Visibility = progress > 0 ? Visibility.Visible : Visibility.Hidden;
+        Progress.Visibility = progress > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ------------------------------------------------------------------
@@ -409,14 +417,14 @@ public partial class MainWindow : Window
     {
         foreach (var a in Accents)
         {
-            var rb = new RadioButton { Content = a.Name, GroupName = "accent", Tag = a.Name, IsChecked = a.Name == _config.Accent };
+            var rb = new RadioButton { Content = a.Name == "Lie-de-vin" ? "Rouge" : a.Name, GroupName = "accent", Tag = a.Name, IsChecked = a.Name == _config.Accent };
             rb.Checked += LookChanged;
             AccentPanel.Children.Add(rb);
         }
         foreach (string b in Backgrounds)
         {
-            // « Parchemin » est le nom enregistré depuis les premières versions : c'est aujourd'hui l'ambiance de braise.
-            var rb = new RadioButton { Content = b == "Parchemin" ? "Braise" : b, GroupName = "bg", Tag = b, IsChecked = b == _config.Background };
+            // « Parchemin » est le nom enregistré depuis les premières versions : c'est aujourd'hui la place au coin du feu.
+            var rb = new RadioButton { Content = b == "Parchemin" ? "Au coin du feu" : "Pleine nuit", GroupName = "bg", Tag = b, IsChecked = b == _config.Background };
             rb.Checked += LookChanged;
             BackgroundPanel.Children.Add(rb);
         }
@@ -469,13 +477,12 @@ public partial class MainWindow : Window
         }
         Application.Current.Resources["Accent"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(a.Accent));
         Application.Current.Resources["AccentHot"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(a.Hot));
-        // Un voile teinté sur l'illustration : aux couleurs de l'accent (braise), ou bleu nuit.
-        Color top = (Color)ColorConverter.ConvertFromString(a.Accent);
-        Backdrop.Background = _config.Background == "Nocturne"
-            ? new LinearGradientBrush(Color.FromArgb(150, 10, 16, 44), Color.FromArgb(235, 8, 8, 20), 90)
-            : new LinearGradientBrush(Color.FromArgb(70, (byte)(top.R / 2), (byte)(top.G / 2), (byte)(top.B / 2)),
-                Color.FromArgb(225, 15, 10, 14), 90);
+        // Deux heures de la même place : au coin du feu, ou quand tout le monde dort.
+        Scene.Source = Picture(_config.Background == "Nocturne" ? "nuit.jpg" : "accueil.jpg");
     }
+
+    /// <summary>Une image du dossier Assets.</summary>
+    private static BitmapImage Picture(string name) => new(new Uri("pack://application:,,,/Assets/" + name));
 
     private static readonly Random EmberRandom = new(7);
 
@@ -487,34 +494,26 @@ public partial class MainWindow : Window
         _emberTimer.Start();
     }
 
-    /// <summary>Des braises montent lentement devant l'illustration (désactivable dans Réglages, Le launcher).</summary>
+    /// <summary>Des étincelles montent du feu de la place (désactivable dans Réglages, Le launcher).</summary>
     private void BuildEmbers()
     {
         Embers.Children.Clear();
         // Ni réduite, ni pendant une partie : le jeu garde toute la carte graphique. Windows sans animations : pas de braises.
-        if (!_config.Embers || ActualWidth <= 0 || WindowState == WindowState.Minimized || _phase == Phase.InGame
+        if (!_config.Embers || _config.Background == "Nocturne" || ActualWidth <= 0 || WindowState == WindowState.Minimized || _phase == Phase.InGame
             || !SystemParameters.ClientAreaAnimation)
         {
             return;
         }
         double w = ActualWidth;
         double h = ActualHeight;
-        for (int i = 0; i < 22; i++)
+        for (int i = 0; i < 16; i++)
         {
-            double size = 4 + EmberRandom.NextDouble() * 5;
-            // Un dégradé qui s'éteint vers le bord : le même halo qu'un flou, sans recalcul à chaque image.
-            var glow = Color.FromRgb(255, (byte)(130 + EmberRandom.Next(70)), 60);
-            var fill = new RadialGradientBrush(glow, Color.FromArgb(0, glow.R, glow.G, glow.B));
-            fill.GradientStops.Insert(1, new GradientStop(glow, 0.25));
+            double size = 2 + EmberRandom.Next(3);
+            var fill = new SolidColorBrush(Color.FromRgb(255, (byte)(120 + EmberRandom.Next(80)), 40));
             fill.Freeze();
-            var dot = new System.Windows.Shapes.Ellipse
-            {
-                Width = size,
-                Height = size,
-                Fill = fill,
-                Opacity = 0,
-            };
-            Canvas.SetLeft(dot, EmberRandom.NextDouble() * Math.Max(1, w));
+            // Des carrés, comme les particules du jeu.
+            var dot = new System.Windows.Shapes.Rectangle { Width = size, Height = size, Fill = fill, Opacity = 0 };
+            Canvas.SetLeft(dot, w - h * 1.6 * (0.03 + EmberRandom.NextDouble() * 0.28)); // autour du feu, à droite de l'image
             var move = new TranslateTransform();
             dot.RenderTransform = move;
             Embers.Children.Add(dot);
@@ -525,7 +524,7 @@ public partial class MainWindow : Window
                 System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(a, 24);
                 target.BeginAnimation(property, a);
             }
-            Run(move, TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(h + 10, h * 0.15, TimeSpan.FromSeconds(seconds))
+            Run(move, TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(h * 0.74, h * 0.08, TimeSpan.FromSeconds(seconds))
             {
                 RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, BeginTime = start,
             });
@@ -680,6 +679,7 @@ public partial class MainWindow : Window
         // Rien à choisir tant qu'il n'y a qu'un serveur, ou aucun.
         ServerPicker.Visibility = ServerPicker.Items.Count > 1 || ServerPicker.Items.Count == 1 && ServerPicker.SelectedItem == null
             ? Visibility.Visible : Visibility.Collapsed;
+        ServerName.Visibility = ServerPicker.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
         _pickerLoading = false;
     }
 
@@ -748,7 +748,8 @@ public partial class MainWindow : Window
         {
             RefreshServerPicker();
         }
-        ServerText.Text = string.IsNullOrWhiteSpace(ServerAddress) ? "Aucun serveur : collez l'invitation d'un ami." : PlaceLine("");
+        ServerName.Text = PlaceName;
+        ServerText.Text = PlaceLine("");
         RefreshPlayButton();
         _ = RefreshServerStatusAsync();
     }
@@ -766,7 +767,7 @@ public partial class MainWindow : Window
         {
             return;
         }
-        ServerDot.Fill = new SolidColorBrush(st.Online ? Color.FromRgb(0x5F, 0xB8, 0x5A) : Color.FromRgb(0xB0, 0x40, 0x3A));
+        ServerDot.Fill = new SolidColorBrush(st.Online ? Color.FromRgb(0x6C, 0xCB, 0x7F) : Color.FromRgb(0xF0, 0x71, 0x6B));
         ShowMotd(st.Motd);
         ServerText.Text = !st.Online
             ? PlaceLine("fermé pour l'instant")
@@ -774,10 +775,9 @@ public partial class MainWindow : Window
                 + (st.Names.Count > 0 ? Environment.NewLine + string.Join(", ", st.Names) : "");
     }
 
-    /// <summary>« Chez Léa · ouvert » ; la liste montre déjà le nom quand il y a plusieurs serveurs.</summary>
-    private string PlaceLine(string state) => ServerPicker.Visibility != Visibility.Visible
-        ? PlaceName + (state.Length > 0 ? " · " + state : "")
-        : state.Length > 0 ? char.ToUpperInvariant(state[0]) + state[1..] : "Recherche du serveur…";
+    /// <summary>L'état du serveur choisi, sous son nom.</summary>
+    private static string PlaceLine(string state) =>
+        state.Length > 0 ? char.ToUpperInvariant(state[0]) + state[1..] : "Recherche du serveur…";
 
     /// <summary>Description du serveur : la première ligne annonce la prochaine soirée, la seconde le salon.</summary>
     private void ShowMotd(string motd)
@@ -792,7 +792,8 @@ public partial class MainWindow : Window
             when = char.ToUpperInvariant(when[0]) + when[1..];
         }
         EveningKicker.Visibility = evening ? Visibility.Visible : Visibility.Collapsed;
-        EveningTitle.Text = when.Length > 0 ? when : "Un bourg maudit. Un Démon parmi vous.";
+        EveningTitle.Text = when.Length > 0 ? when : "Un Démon parmi vous";
+        EveningTitle.FontSize = when.Length > 0 ? (double)FindResource("TxDisplay") : 36;
         EveningDetail.Text = rest;
         EveningDetail.Visibility = rest.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -812,6 +813,7 @@ public partial class MainWindow : Window
                 + "parties, victoires, camps et rôles joués.";
             CarnetTitle.Text = "";
             CarnetRoles.Text = "";
+            CarnetPortraits.Children.Clear();
             return;
         }
         try
@@ -847,8 +849,8 @@ public partial class MainWindow : Window
                     roles.Add((p.Name, p.Value.TryGetInt32(out int n) ? n : 0));
                 }
             }
-            CarnetRoles.Text = roles.Count == 0 ? "Aucun pour l'instant."
-                : string.Join(", ", roles.OrderByDescending(x => x.Item2).Select(x => $"{x.Item1} ×{x.Item2}"));
+            CarnetRoles.Text = roles.Count == 0 ? "Aucun pour l'instant." : "";
+            ShowPlayedRoles(roles.OrderByDescending(x => x.Item2));
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
         {
@@ -1601,7 +1603,7 @@ public partial class MainWindow : Window
         _config.Server = "vendredi.exemple.fr:25570";
         RefreshServerPicker();
         ServerText.Text = PlaceLine("ouvert, 7/20 joueurs") + Environment.NewLine + "Léa, Hugo, Inès, Malo";
-        ServerDot.Fill = new SolidColorBrush(Color.FromRgb(0x5F, 0xB8, 0x5A));
+        ServerDot.Fill = new SolidColorBrush(Color.FromRgb(0x6C, 0xCB, 0x7F));
         ShowMotd("Prochaine soirée : vendredi 21 h\n5 inscrits au salon · « Le Bal masqué »");
         string demo = Path.Combine(Path.GetTempPath(), "valcombe-apercu-carnet");
         Profile.DirOverride = Path.Combine(Path.GetTempPath(), "valcombe-apercu-profil");
@@ -1626,7 +1628,8 @@ public partial class MainWindow : Window
             new() { Id = "apercu-asso", Name = "Serveur de l'association", Host = "10.8.0.12", ApiPort = Services.Admin.AdminClient.DefaultPort },
         };
         await CaptureStartAsync(dir);
-        foreach (string page in new[] { "Home", "Host", "Server", "Atelier", "Guide", "Carnet", "Game", "Settings" })
+        await CaptureTrialAsync(dir);
+        foreach (string page in new[] { "Home", "Host", "Server", "Atelier", "Guide", "Roles", "Carnet", "Game", "Settings" })
         {
             ShowPage(page);
             await Task.Delay(450);
