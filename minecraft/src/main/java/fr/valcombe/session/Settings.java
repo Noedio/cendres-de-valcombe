@@ -10,10 +10,10 @@ public final class Settings {
 	public boolean nightMute = true;
 	/**
 	 * Conseil de la table : toutes les accusations d'abord, puis un vote pour chacune, dans l'ordre
-	 * des accusations, sans temps de défense. false : accusation, défense puis vote, une à la fois.
+	 * des accusations, l'accusé se défendant juste avant le sien. false : accusation, défense puis vote, une à la fois.
 	 */
 	public boolean nominationsFirst = true;
-	/** Durée du Conseil avant le passage aux votes, en secondes (0 : le Conteur passe aux votes lui-même). */
+	/** Durée du Conseil avant le passage aux votes, en secondes (0 : le Conteur passe aux votes lui-même ; sans lui, trois minutes au plus). */
 	public int councilSeconds = 0;
 	/** Exécution seulement à la majorité absolue des vivants (au lieu de la moitié). */
 	public boolean absoluteMajority;
@@ -28,7 +28,7 @@ public final class Settings {
 	 * Conseil, lance chaque vote, appelle chaque rôle la nuit et lance le vote après la défense.
 	 */
 	public boolean manual;
-	/** Discussion libre minutée au début de chaque jour, en minutes (0 : aucune). */
+	/** Discussion libre minutée au début de chaque jour, en minutes (0 : aucune ; sans Conteur humain, deux minutes au plus). */
 	public int discussionMinutes;
 	/** Sans Conteur humain : secondes entre la fin du Conseil et le coucher du soleil. */
 	public int duskSeconds = 10;
@@ -42,7 +42,7 @@ public final class Settings {
 	public int whisperRange = 4;
 	/** Portée d'un cri, en blocs (voix « crier ») ; la voix normale porte à la distance réglée dans Simple Voice Chat. */
 	public int shoutRange = 96;
-	/** Temps de parole de l'accusé avant le vote. */
+	/** Temps de parole de l'accusé avant le vote, en secondes (0 : aucun). */
 	public int defenseSeconds = 20;
 	/** Ticks entre deux sièges pour l'aiguille du vote (20 = 1 seconde). */
 	public int clockTicks = 30;

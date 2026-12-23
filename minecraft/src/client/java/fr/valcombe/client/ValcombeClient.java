@@ -31,6 +31,19 @@ public final class ValcombeClient implements ClientModInitializer {
 	 * Le nom de la touche que le joueur a réglée pour ce geste (« J » par défaut pour le menu), pour l'écrire dans les
 	 * textes au lieu d'une lettre en dur : menu, hand, sign, role, voice.
 	 */
+	/** La fonction de Valcombe réglée sur cette touche, pendant une partie où ce joueur a sa place ; sinon null. */
+	public static KeyMapping inGameKey(InputConstants.Key key) {
+		if (ClientState.phase().equals("LOBBY") || ClientState.num(ClientState.view(), "mySeat", -1) < 0) {
+			return null;
+		}
+		for (KeyMapping k : new KeyMapping[] {handKey, signKey, roleKey, voiceKey, menuKey}) {
+			if (k != null && k.matches(key)) {
+				return k;
+			}
+		}
+		return null;
+	}
+
 	public static String keyName(String which) {
 		KeyMapping k = switch (which) {
 			case "hand" -> handKey;

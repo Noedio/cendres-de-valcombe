@@ -1101,11 +1101,21 @@ public class ScreensGameTest implements FabricClientGameTest {
 				}
 				return null;
 			});
+			// Le jour commence par une discussion : le meneur ouvre le Conseil sans l'attendre.
+			inGame(world, "vc nominations ouvrir");
+			ctx.waitTicks(10);
 			send(ctx, "vc nominer " + target);
 			ctx.waitTicks(10);
 			send(ctx, "vc vote oui"); // Conseil de la table : refusé tant que les votes n'ont pas commencé
 			ctx.waitTicks(20);
 			shot(ctx, "5b-defense");
+			inGame(world, "vc voter");
+			// L'accusé se défend d'abord ; le meneur lance ensuite le vote sans attendre la fin de la défense.
+			check(waitClient(ctx, 200, mc -> {
+				JsonObject vote = ClientState.obj(ClientState.view(), "vote");
+				return vote != null && "DEFENSE".equals(ClientState.str(vote, "stage"));
+			}), "l'accusé se défend avant le vote");
+			shot(ctx, "5b-accuse-se-defend");
 			inGame(world, "vc voter");
 			// Le premier vote commence un court temps après la fin des accusations (2 × Settings.stepDelayTicks,
 			// 60 ticks du serveur). On attend l'invite de vote (un nombre fixe de ticks du client tombait tantôt juste

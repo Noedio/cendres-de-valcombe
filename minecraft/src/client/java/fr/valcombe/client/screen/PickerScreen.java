@@ -33,9 +33,11 @@ public class PickerScreen extends BookScreen {
 
 	/** L'emblème du geste, et ce qu'il fait. */
 	private String[] purpose() {
+		int defense = ClientState.num(ClientState.obj(view(), "settings"), "defenseSeconds", 0);
 		int need = ClientState.num(ClientState.obj(view(), "today"), "threshold", 0);
 		return switch (commandPrefix.strip()) {
-			case "vc nominer" -> new String[] {"e_epee", "Tu l'envoies devant le village. Il se défend, puis tout le monde vote"
+			case "vc nominer" -> new String[] {"e_epee", "Tu l'envoies devant le village. " + (defense > 0 ? "Il se défend, puis tout" : "Tout")
+				+ " le monde vote"
 				+ (need > 0 ? " : il faut " + need + " voix pour l'exécuter." : ".") + " Tu n'accuses qu'une fois par jour."};
 			case "vc chuchoter" -> new String[] {"e_serpent", "Lui seul lit ton message. Le village voit pourtant que vous chuchotez."};
 			case "vc parler" -> new String[] {"commere", "Vous partez discuter à l'écart du village, s'il accepte."};

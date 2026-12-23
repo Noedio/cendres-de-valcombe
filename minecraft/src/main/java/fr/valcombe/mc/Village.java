@@ -919,14 +919,12 @@ public final class Village {
 	public java.util.Map<String, Vec3> hallBoards() {
 		int[] h = hallCenter();
 		var m = new java.util.LinkedHashMap<String, Vec3>();
-		m.put("Dalle dorée : s'inscrire\nDalle rouge : se désinscrire\nObsidienne : devenir Conteur",
+		m.put("Dalle dorée : s'inscrire\nDalle rouge : se désinscrire\nObsidienne : devenir Conteur\nMenu du jeu : touche J, ou le grimoire en main",
 			new Vec3(center.getX() + h[0] + 0.5, center.getY() + 2.3, center.getZ() + h[1] + 0.5));
 		m.put("Le bien gagne quand le Démon meurt.\nLe mal gagne quand il ne reste que deux vivants.",
 			new Vec3(center.getX() + h[0] - 7.85, center.getY() + 2.5, center.getZ() + h[1] + 0.5));
 		m.put("La nuit, chacun dort chez soi.\nLe jour, on débat, on chuchote,\npuis on vote à l'horloge.",
 			new Vec3(center.getX() + h[0] + 8.85, center.getY() + 2.5, center.getZ() + h[1] + 0.5));
-		m.put("Menu du jeu : touche J\nou le grimoire en main (clic droit)",
-			new Vec3(center.getX() + h[0] + 0.5, center.getY() + 2.5, center.getZ() + h[1] - 5.85));
 		return m;
 	}
 
@@ -1422,7 +1420,8 @@ public final class Village {
 		if (modified(level, "monument", 0, 0, 0, null)) {
 			return;
 		}
-		BlockState pillar = p.pillar().defaultBlockState();
+		// Des poteaux fins au-dessus de la margelle : on voit ceux qui sont assis de l'autre côté du cercle.
+		BlockState pillar = p.post().defaultBlockState();
 		switch (theme) {
 			case "monastere" -> {
 				// Jardin de cloître : carré de mousse et de fougères, arcades de pierre, cloche sous la croisée.
@@ -1451,15 +1450,17 @@ public final class Village {
 				set(level, 0, 7, 0, Blocks.SOUL_LANTERN.defaultBlockState());
 			}
 			case "port" -> {
-				// Fanal : socle de pierre marine, fût rayé rouge et blanc, cloche sous la lanterne.
+				// Fanal : socle de pierre marine, mât rayé rouge et blanc entre quatre poteaux, cloche sous la lanterne.
 				for (int x = -2; x <= 2; x++) {
 					for (int z = -2; z <= 2; z++) {
 						set(level, x, 0, z, p.well().defaultBlockState());
 						boolean core = Math.abs(x) <= 1 && Math.abs(z) <= 1;
 						boolean corner = Math.abs(x) == 1 && Math.abs(z) == 1;
 						if (core) {
+							boolean mast = x == 0 && z == 0;
 							for (int y = 1; y <= 3; y++) {
-								set(level, x, y, z, (y % 2 == 1 ? Blocks.WOOL.red() : Blocks.WOOL.white()).defaultBlockState());
+								set(level, x, y, z, y == 1 || mast ? (y % 2 == 1 ? Blocks.WOOL.red() : Blocks.WOOL.white()).defaultBlockState()
+									: corner ? Blocks.OAK_FENCE.defaultBlockState() : Blocks.AIR.defaultBlockState());
 							}
 							set(level, x, 4, z, corner ? Blocks.OAK_FENCE.defaultBlockState() : Blocks.AIR.defaultBlockState());
 							set(level, x, 6, z, Blocks.DARK_OAK_SLAB.defaultBlockState());

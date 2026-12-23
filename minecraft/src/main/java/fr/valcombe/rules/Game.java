@@ -277,6 +277,15 @@ public final class Game {
 		return protectedSeat;
 	}
 
+	/** Le maître que ce joueur vivant s'est choisi (Écuyer, vrai ou qui croit l'être, ou rôle créé du même modèle), ou -1. */
+	public int masterOf(int seat) {
+		Seat p = player(seat);
+		if (!p.alive) {
+			return -1;
+		}
+		return p.believed() == Role.ECUYER ? master : customMaster().getOrDefault(seat, -1);
+	}
+
 	public int masterSeat() {
 		return master;
 	}
@@ -1305,7 +1314,7 @@ public final class Game {
 				i.kind = Info.Kind.YESNO;
 				i.yes = impaired(seat) != yes;
 				i.truthYes = yes;
-				i.text = i.yes ? "Oui" : "Non";
+				i.text = verdict(i.yes, targets);
 				if (i.yes != yes) {
 					i.truthText = yes ? "Oui" : "Non";
 				}
@@ -1340,7 +1349,7 @@ public final class Game {
 					}
 				}
 				Info i = numberInfo(seat, count, 2);
-				i.text = "Parmi ces deux joueurs, mauvais : " + i.value + ".";
+				i.text = "Parmi " + namesOf(targets, "et") + ", mauvais : " + i.value + ".";
 				return i;
 			}
 			case CARTOGRAPHE: {
@@ -1467,6 +1476,18 @@ public final class Game {
 			i.truthText = String.valueOf(truth);
 		}
 		return i;
+	}
+
+	/** Les noms de ces joueurs : « Anne, Bruno et Chloé ». */
+	private String namesOf(List<Integer> seats, String link) {
+		List<String> names = seats.stream().map(s -> player(s).name).toList();
+		int last = names.size() - 1;
+		return last < 1 ? String.join("", names) : String.join(", ", names.subList(0, last)) + " " + link + " " + names.get(last);
+	}
+
+	/** La réponse par oui ou non, avec les joueurs désignés : le carnet la garde, et l'on sait sur qui portait la question. */
+	private String verdict(boolean yes, List<Integer> targets) {
+		return targets.isEmpty() ? yes ? "Oui" : "Non" : (yes ? "Oui" : "Non") + ", pour " + namesOf(targets, "et") + ".";
 	}
 
 	private Info roleReveal(int seat, int target, String key) {
@@ -1610,7 +1631,7 @@ public final class Game {
 					}
 				}
 				Info i = numberInfo(seat, count, targets.size());
-				i.text = "Parmi ces joueurs, mauvais : " + i.value + ".";
+				i.text = "Parmi " + namesOf(targets, "et") + ", mauvais : " + i.value + ".";
 				return i;
 			}
 			case "detecteur": {
@@ -1625,7 +1646,7 @@ public final class Game {
 				i.kind = Info.Kind.YESNO;
 				i.yes = impaired(seat) != yes;
 				i.truthYes = yes;
-				i.text = i.yes ? "Oui" : "Non";
+				i.text = verdict(i.yes, targets);
 				if (i.yes != yes) {
 					i.truthText = yes ? "Oui" : "Non";
 				}

@@ -933,6 +933,7 @@ public final class ValcombeCommands {
 				.then(Commands.literal("oui").executes(c -> exec(c, x -> ses(x).vote(name(x), true))))
 				.then(Commands.literal("non").executes(c -> exec(c, x -> ses(x).vote(name(x), false))))
 				.then(Commands.literal("annuler").requires(leader).executes(c -> exec(c, x -> ses(x).cancelVote()))))
+			.then(Commands.literal("fini").executes(c -> exec(c, x -> ses(x).ready(name(x)))))
 			.then(Commands.literal("role").executes(c -> exec(c, x -> ses(x).role(name(x)))))
 			.then(Commands.literal("grimoire").executes(c -> exec(c, x -> ses(x).grimoire(name(x)))))
 			.then(Commands.literal("fiches").executes(c -> exec(c, x -> ses(x).sheets(name(x)))))

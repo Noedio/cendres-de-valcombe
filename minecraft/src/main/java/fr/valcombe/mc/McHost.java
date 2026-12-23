@@ -3571,6 +3571,28 @@ public final class McHost implements Host, WorldManager.Listener, WorldManager.G
 		moveTo(p, level, at, 180, 0);
 	}
 
+	/** Le Conteur debout entre deux trônes et le centre de la place, tourné vers le cercle : il voit toute la table. */
+	@Override
+	public void toSquare(String storyteller) {
+		ServerPlayer p = player(storyteller);
+		ServerLevel level = levelIfReady();
+		if (p == null || level == null || village == null || seats.isEmpty() || seats.containsKey(storyteller)) {
+			return;
+		}
+		int n = seats.size();
+		Vec3 a = village.seat(0, n);
+		Vec3 b = village.seat(n - 1, n);
+		Vec3 c = Vec3.atBottomCenterOf(village.center());
+		double x = c.x + ((a.x + b.x) / 2 - c.x) * 0.8;
+		double z = c.z + ((a.z + b.z) / 2 - c.z) * 0.8;
+		BlockPos at = village.groundAt(level, (int) Math.floor(x), (int) Math.floor(z));
+		Vec3 spot = new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		if (p.isPassenger()) {
+			p.stopRiding();
+		}
+		moveTo(p, level, spot, yawTo(spot, c), 0);
+	}
+
 	/** Le voyage d'un joueur vers le monde de la partie (Travel), qui renvoie le message à lui dire ; null sans voyages. */
 	private java.util.function.Function<ServerPlayer, String> bring;
 

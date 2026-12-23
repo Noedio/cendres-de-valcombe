@@ -158,6 +158,8 @@ public class MainScreen extends BookScreen {
 			case "Regarder" -> new String[] {"e_oeil", "Suis la partie depuis les gradins."};
 			case "Quitter les gradins", "Arrêter de regarder" -> new String[] {"e_oeil", "Reviens parmi les joueurs."};
 			case "Veillée" -> new String[] {"e_etoile", "Revis la dernière partie, moment par moment."};
+			case "J'ai fini" -> new String[] {"e_soleil", readyHint(view())};
+			case "Pas encore fini" -> new String[] {"e_soleil", readyHint(view())};
 			case "Lever la main" -> new String[] {"e_main", "Vote pour l'exécution."};
 			case "Baisser la main" -> new String[] {"e_main", "Retire ta voix."};
 			case "Accuser" -> new String[] {"e_epee", "Envoie quelqu'un devant le village."};
@@ -179,6 +181,12 @@ public class MainScreen extends BookScreen {
 			case "Préférences et touches" -> new String[] {"e_cle", "Taille du texte, couleurs, son, clavier."};
 			default -> new String[] {"e_etoile", null};
 		};
+	}
+
+	/** Ce que fait « J'ai fini » en ce moment, et combien l'ont déjà dit. */
+	private static String readyHint(JsonObject v) {
+		String count = ClientState.str(ClientState.obj(v, "ready"), "count");
+		return count == null || count.isEmpty() ? "Ta défense s'arrête là : place au vote." : "On passe à la suite quand tous l'ont dit : " + count + ".";
 	}
 
 	/** Au salon, les inscrits forment déjà le cercle ; au-delà de vingt, une liste se lit mieux. */
@@ -357,6 +365,11 @@ public class MainScreen extends BookScreen {
 			&& ClientState.bool(ClientState.obj(v, "today"), "canNominate");
 		if (canAccuse) {
 			out.add(new Action(accuse.label(), accuse.run(), true));
+		}
+		JsonObject ready = ClientState.obj(v, "ready");
+		if (ready != null) {
+			boolean done = ClientState.bool(ready, "done");
+			out.add(command(done ? "Pas encore fini" : "J'ai fini", "vc fini", ClientState.obj(v, "vote") != null));
 		}
 		if (ClientState.bool(v, "inCouncil")) {
 			out.add(floor);

@@ -113,15 +113,16 @@ Un serveur de Valcombe peut faire jouer **plusieurs parties en même temps**, ch
 ### Le jour
 
 1. **L'aube** : la cloche sonne et les portes des maisons s'ouvrent une à une. Celle d'un mort reste fermée ; le glas sonne et son nom vient ensuite.
-2. **La discussion** : le MJ fixe un temps de discussion. Parlez sur la place, chuchotez, prenez quelqu'un à part, annoncez un rôle (le vôtre ou un bluff : il s'affiche sous votre nom).
+2. **La discussion** : le MJ fixe un temps de discussion (sans MJ humain, deux minutes, si rien n'est réglé). Quand tout le monde a fini, menu J › **J'ai fini** : on passe à la suite sans attendre. Parlez sur la place, chuchotez, prenez quelqu'un à part, annoncez un rôle (le vôtre ou un bluff : il s'affiche sous votre nom).
 3. **Le Conseil** : la cloche rassemble le village sur la place. Tout le monde s'entend. Celui qui mène la partie peut aussi la sonner d'un clic droit.
 
 ### Le Conseil
 
-1. **Les accusations d'abord** : chacun accuse au plus une personne par jour, et chacun ne peut être accusé qu'une fois par jour. Pas de vote pendant cette phase.
+1. **Les accusations d'abord** : chacun accuse au plus une personne par jour, et chacun ne peut être accusé qu'une fois par jour. Pas de vote pendant cette phase. Plus personne à accuser ? Menu J › **J'ai fini**.
 2. **Puis les votes**, un accusé après l'autre, dans l'ordre des accusations.
 3. **Le vote à l'horloge** : une aiguille dorée fait le tour du cercle en partant du voisin de l'accusé. Quand elle passe devant vous, votre main compte si elle est levée (touche H, aucun menu ne s'ouvre). Personne n'est obligé de voter.
-   L'accusé se défend assis sur la **sellette**, au pied du gibet, et les mains levées se voient au-dessus des trônes.
+   Avant ce vote, l'accusé a vingt secondes pour se défendre, assis sur la **sellette**, au pied du gibet (menu J › « J'ai fini » s'il n'en a pas besoin). Les mains levées se voient au-dessus des trônes.
+   Un Écuyer ne vote qu'avec son maître : sans MJ humain, sa main ne compte pas si celle du maître est baissée.
 4. **Le résultat** : est exécuté celui qui a la **majorité absolue** (plus de la moitié des vivants) **et** le plus de voix. En cas d'égalité, personne n'est exécuté. Le tableau du jour (en haut à droite) montre les voix et qui a voté.
 5. **L'exécution** : le gibet sort de terre. Le rôle de l'exécuté **reste secret**.
 

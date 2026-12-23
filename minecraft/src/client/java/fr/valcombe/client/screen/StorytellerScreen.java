@@ -269,7 +269,14 @@ public class StorytellerScreen extends BookScreen {
 					col.add(new Entry(pause, () -> send(pauseCmd), true));
 				}
 				case 2 -> {
-					if (phase.equals("DAY")) {
+					if (phase.equals("DAY") && ClientState.bool(v, "dayOver")) {
+						// Crépuscule : la journée est close, il ne reste qu'à faire tomber la nuit.
+						col.add(new Entry("Faire tomber la nuit", () -> {
+							send("vc nuit");
+							tab = -1;
+						}, false));
+						bar.add(new Entry(pause, () -> send(pauseCmd), false));
+					} else if (phase.equals("DAY")) {
 						boolean open = ClientState.bool(v, "nominationsOpen");
 						JsonObject vote = ClientState.obj(v, "vote");
 						JsonObject today = ClientState.obj(v, "today");
