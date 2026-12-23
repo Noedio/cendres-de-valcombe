@@ -124,16 +124,16 @@ public partial class MainWindow
         for (int i = 0; i < _table.Length; i++)
         {
             var seat = _table[i];
-            double h = 344 * scale[i];
+            double h = 384 * scale[i];
             double w = 112;
             seat.Body = Portrait("joueur-" + seat.Id, h);
             // L'image déborde de sa case : le personnage n'en occupe que le milieu.
-            seat.Body.Margin = new Thickness(-100, -0.11 * h, -100, 0);
+            seat.Body.Margin = new Thickness(-100, -0.17 * h, -100, 0);
             seat.Body.RenderTransformOrigin = new Point(0.5, 1);
             seat.Body.RenderTransform = new ScaleTransform(1, 1);
             seat.Shadow = new Rectangle
             {
-                Width = 0.34 * h, Height = 0.07 * h, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 0.03 * h),
+                Width = 0.34 * h, Height = 0.07 * h, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 0.055 * h),
                 Fill = new RadialGradientBrush(Color.FromArgb(0xA0, 0, 0, 0), Color.FromArgb(0, 0, 0, 0)),
             };
             // Sous le nom, ce que le joueur annonce : la place est prise d'avance, rien ne bouge quand cela s'écrit.
@@ -154,7 +154,7 @@ public partial class MainWindow
             seat.View.MouseLeftButtonUp += (_, _) => Touch(seat);
             seat.View.MouseEnter += (_, _) => Highlight(seat, true);
             seat.View.MouseLeave += (_, _) => Highlight(seat, false);
-            double top = feet[i] - 0.89 * h - 46;
+            double top = feet[i] - 0.80 * h - 46;
             Canvas.SetLeft(seat.View, middle[i] - w / 2);
             Canvas.SetTop(seat.View, top);
             seat.Head = new Point(middle[i], top);
