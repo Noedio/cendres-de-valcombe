@@ -192,7 +192,7 @@ public class TexturesGameTest implements FabricClientGameTest {
 		}
 		ctx.setScreen(Planche::new);
 		ctx.waitTicks(20);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-textures-hd"));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-textures-hd"));
 		ctx.setScreen(() -> null);
 		ctx.waitTicks(5);
 	}

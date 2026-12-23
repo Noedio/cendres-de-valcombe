@@ -44,7 +44,7 @@ Il faut Java 25.
 | `python tools/make_modpack.py` | Fabrique `dist/Valcombe-<version>.mrpack` et `dist/serveur-valcombe/` |
 | `python ../tools/publier.py X.Y.Z` | Publie une version en une commande (voir `launcher/README.md`) |
 
-Un test en jeu qui échoue n'arrête pas les suivants. La durée de chacun et la liste des échecs sont dans `build/tests-en-jeu/`. Pour attendre quelque chose dans un test, passer par `TestKit.waitFor`, `TestKit.waitClient` ou `Cadence.await`, jamais par une boucle de `waitTicks` : ces attentes laissent aussi passer le vrai temps qu'il faut au disque et au réseau quand l'horloge du jeu est accélérée.
+Un test en jeu qui échoue n'arrête pas les suivants. La durée de chacun et la liste des échecs sont dans `build/tests-en-jeu/`. Pour attendre quelque chose dans un test, passer par `TestKit.waitFor`, `TestKit.waitClient` ou `Cadence.await`, jamais par une boucle de `waitTicks` : ces attentes laissent aussi passer le vrai temps qu'il faut au disque et au réseau quand l'horloge du jeu est accélérée. Pour une capture, `TestKit.capture` attend que le décor soit chargé.
 
 ## Commandes `/vc`
 

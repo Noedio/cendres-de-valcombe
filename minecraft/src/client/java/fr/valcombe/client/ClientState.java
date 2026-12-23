@@ -16,7 +16,7 @@ public final class ClientState {
 	/** L'Atelier en jeu (opérateurs), reçu à part de la vue et remis dans chaque vue sous « atelier ». */
 	private static JsonObject atelier;
 	/** Arrivée de la dernière vue (ms) : les minuteurs se décomptent à partir d'elle. */
-	private static long viewAt = System.currentTimeMillis();
+	private static long viewAt = net.minecraft.util.Util.getMillis();
 
 	private ClientState() {
 	}
@@ -34,7 +34,7 @@ public final class ClientState {
 
 	public static void apply(String json) {
 		view = JsonParser.parseString(json).getAsJsonObject();
-		viewAt = System.currentTimeMillis();
+		viewAt = net.minecraft.util.Util.getMillis();
 		if (atelier != null && !view.has("atelier")) {
 			view.add("atelier", atelier);
 		}
@@ -172,7 +172,7 @@ public final class ClientState {
 		if (bool(o, "held") || bool(o, "frozen")) {
 			return left;
 		}
-		return Math.max(0, left - (int) ((System.currentTimeMillis() - viewAt) / 1000));
+		return Math.max(0, left - (int) ((net.minecraft.util.Util.getMillis() - viewAt) / 1000));
 	}
 
 	/**

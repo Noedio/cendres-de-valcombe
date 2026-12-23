@@ -25,14 +25,14 @@ public final class Banner {
 	public static void show(String t, String sub) {
 		title = t == null ? "" : t;
 		subtitle = sub == null ? "" : sub;
-		shownAt = System.currentTimeMillis();
+		shownAt = net.minecraft.util.Util.getMillis();
 		// Le temps de lire : un peu plus long quand la précision l'est.
 		stay = Math.min(7000, 2800 + 45L * subtitle.length());
 	}
 
 	/** Le titre et la précision affichés en ce moment, vide si aucune annonce n'est à l'écran (tests en jeu). */
 	public static String current() {
-		boolean on = shownAt >= 0 && System.currentTimeMillis() - shownAt < FADE_IN + stay + FADE_OUT;
+		boolean on = shownAt >= 0 && net.minecraft.util.Util.getMillis() - shownAt < FADE_IN + stay + FADE_OUT;
 		return on ? title + " " + subtitle : "";
 	}
 
@@ -45,7 +45,7 @@ public final class Banner {
 		if (shownAt < 0) {
 			return;
 		}
-		long t = System.currentTimeMillis() - shownAt;
+		long t = net.minecraft.util.Util.getMillis() - shownAt;
 		long total = FADE_IN + stay + FADE_OUT;
 		if (t >= total) {
 			shownAt = -1;

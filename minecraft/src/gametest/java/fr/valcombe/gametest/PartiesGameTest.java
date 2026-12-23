@@ -62,7 +62,7 @@ public class PartiesGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 	}
 
 	private static ServerPlayer player(MinecraftServer s, String name) {
@@ -419,7 +419,7 @@ public class PartiesGameTest implements FabricClientGameTest {
 				ctx.waitTicks(3);
 				problem = ctx.computeOnClient(mc -> layoutProblem(mc, false));
 				check(problem == null, "mise en page, vue fabriquée (" + pick + ") : " + problem);
-				System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-parties-vignettes-" + pick));
+				System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-parties-vignettes-" + pick));
 			}
 			// Et à l'échelle 3, dans une fenêtre plus grande : les vignettes restent nettes.
 			scale(ctx, 3, 1600, 900);

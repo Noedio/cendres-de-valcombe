@@ -53,7 +53,7 @@ public class StructuresWorkshopGameTest implements FabricClientGameTest {
 	}
 
 	private static void shot(ClientGameTestContext ctx, String name) {
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-atelier-structures-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-atelier-structures-" + name));
 	}
 
 	/** Clique le bouton de l'écran ouvert qui porte ce libellé ; faux s'il n'y est pas (ou s'il est grisé). */

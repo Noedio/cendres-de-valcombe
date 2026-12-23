@@ -36,7 +36,7 @@ public class ScreensGameTest implements FabricClientGameTest {
 	private void shot(ClientGameTestContext ctx, String name) {
 		if (captured.add(name)) {
 			ctx.waitTicks(10);
-			System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
+			System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 		}
 	}
 

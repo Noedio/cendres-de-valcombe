@@ -18,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Util;
 
 /**
  * Affichage en jeu : voile de nuit, bandeau de phase, vote en cours ; sons d'ambiance.
@@ -40,13 +41,13 @@ public final class Hud {
 
 	private static String lastPhase = "LOBBY";
 	private static String lastVote = "";
-	private static long voteStart;
+	private static long voteStart = Long.MIN_VALUE / 2;
 	private static float veil;
-	private static long wakeAt;
+	private static long wakeAt = Long.MIN_VALUE / 2;
 	/** Carte de rôle qui tombe et se retourne au début de la partie. */
 	private static JsonObject card;
 	private static String cardKey = "";
-	private static long cardAt;
+	private static long cardAt = Long.MIN_VALUE / 2;
 	private static boolean cardFlipped;
 
 	private Hud() {
@@ -108,7 +109,7 @@ public final class Hud {
 			Ambience.onPhase(phase);
 		}
 		if (promptAppeared && phase.equals("NIGHT")) {
-			wakeAt = System.currentTimeMillis();
+			wakeAt = Util.getMillis();
 			Ambience.play("reveil", 0.9f, 1f);
 		} else if (promptAppeared) {
 			mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f));
@@ -121,14 +122,14 @@ public final class Hud {
 			// Nouveau rôle (début de partie ou rôle changé par le Conteur)
 			cardKey = roleKey;
 			card = role;
-			cardAt = System.currentTimeMillis();
+			cardAt = Util.getMillis();
 			cardFlipped = false;
 		}
 		JsonObject vote = ClientState.obj(view, "vote");
 		String key = vote == null ? "" : ClientState.str(vote, "nominee");
 		if (!key.equals(lastVote)) {
 			lastVote = key;
-			voteStart = System.currentTimeMillis();
+			voteStart = Util.getMillis();
 		}
 	}
 
@@ -139,7 +140,7 @@ public final class Hud {
 			return;
 		}
 		card = role;
-		cardAt = System.currentTimeMillis() - 1500;
+		cardAt = Util.getMillis() - 1500;
 		cardFlipped = true;
 	}
 
@@ -155,7 +156,7 @@ public final class Hud {
 
 	/** La carte tombe face cachée, se retourne, reste lisible quelques secondes puis s'efface. */
 	private static void drawCard(Hd hd, int w, int h) {
-		long t = System.currentTimeMillis() - cardAt;
+		long t = Util.getMillis() - cardAt;
 		if (card == null || t > 7000) {
 			return;
 		}
@@ -639,7 +640,7 @@ public final class Hud {
 		}
 
 		// Réveil : le voile s'éclaircit et « Tu te réveilles » s'affiche en grand.
-		long since = System.currentTimeMillis() - wakeAt;
+		long since = Util.getMillis() - wakeAt;
 		float wake = since < 2600 ? since / 2600f : -1f;
 		if (wake >= 0) {
 			int alpha = (int) ((1 - wake) * 220);
@@ -650,7 +651,7 @@ public final class Hud {
 		}
 		try (Hd hd = Hd.begin(g)) {
 			// Pendant que la carte de rôle se découvre, elle est seule à l'écran (sauf si un vote est en cours).
-			boolean cardShown = card != null && System.currentTimeMillis() - cardAt < 6200;
+			boolean cardShown = card != null && Util.getMillis() - cardAt < 6200;
 			if (!cardShown || ClientState.obj(ClientState.view(), "vote") != null) {
 				drawHudText(hd, mc, phase, w, h);
 			}

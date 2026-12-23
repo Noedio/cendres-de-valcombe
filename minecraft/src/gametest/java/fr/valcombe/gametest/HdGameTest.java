@@ -31,7 +31,7 @@ public class HdGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 	}
 
 	/** Change l'échelle d'interface (et la taille de la fenêtre si demandé), puis laisse l'écran se replacer. */

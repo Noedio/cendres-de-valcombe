@@ -126,6 +126,43 @@ final class TestKit {
 	}
 
 	// ------------------------------------------------------------------
+	// Captures
+	// ------------------------------------------------------------------
+
+	/**
+	 * Une capture d'écran, une fois le décor prêt : plus d'écran de chargement, tronçons proches reçus et dessinés. Au
+	 * plus trois secondes ; passé ce délai, la capture montre ce qu'il y a (elle ne fait pas échouer le test).
+	 */
+	static java.nio.file.Path capture(ClientGameTestContext ctx, String name) {
+		Cadence.drawEveryFrame(true);
+		try {
+			ctx.waitTicks(2);
+			waitClient(ctx, 60, TestKit::sceneReady);
+			return ctx.takeScreenshot(name);
+		} finally {
+			Cadence.drawEveryFrame(false);
+		}
+	}
+
+	private static boolean sceneReady(Minecraft mc) {
+		if (mc.level == null || mc.player == null) {
+			return true;
+		}
+		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen) {
+			return false;
+		}
+		var at = mc.player.chunkPosition();
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -3; dz <= 3; dz++) {
+				if (!mc.level.getChunkSource().hasChunk(at.x() + dx, at.z() + dz)) {
+					return false;
+				}
+			}
+		}
+		return mc.levelRenderer.hasRenderedAllSections();
+	}
+
+	// ------------------------------------------------------------------
 	// Joueurs
 	// ------------------------------------------------------------------
 

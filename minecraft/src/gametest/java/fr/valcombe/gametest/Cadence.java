@@ -22,6 +22,7 @@ public final class Cadence {
 	/** À vitesse accélérée, une image dessinée tous les tant de ticks. */
 	private static final int TICKS_PER_FRAME = 4;
 	private static int sinceFrame;
+	private static volatile boolean drawAll;
 
 	private Cadence() {
 	}
@@ -36,6 +37,11 @@ public final class Cadence {
 		Util.setTimeSource(() -> game + (System.nanoTime() - real) * SPEED);
 	}
 
+	/** Pendant qu'on prépare une capture, chaque image est dessinée : les tronçons ne se bâtissent qu'au dessin. */
+	static void drawEveryFrame(boolean on) {
+		drawAll = on;
+	}
+
 	/** Le client vient de faire un tick. */
 	public static void ticked() {
 		sinceFrame++;
@@ -46,7 +52,7 @@ public final class Cadence {
 	 * c'est le dessin qui retient les ticks. Les captures dessinent leur propre image, elles n'en dépendent pas.
 	 */
 	public static boolean skipFrame() {
-		if (SPEED == 1 || sinceFrame >= TICKS_PER_FRAME) {
+		if (SPEED == 1 || drawAll || sinceFrame >= TICKS_PER_FRAME) {
 			sinceFrame = 0;
 			return false;
 		}

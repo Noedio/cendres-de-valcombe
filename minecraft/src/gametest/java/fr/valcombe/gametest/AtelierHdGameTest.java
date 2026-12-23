@@ -87,7 +87,7 @@ public class AtelierHdGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-atelier-hd-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-atelier-hd-" + name));
 	}
 
 	private static MapWorkshop mw() {

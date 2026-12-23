@@ -251,7 +251,7 @@ public class MapPlacerGameTest implements FabricClientGameTest {
 			});
 			ctx.waitTicks(40);
 			WorldView.clearChat(ctx);
-			System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-carte-posee"));
+			System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-carte-posee"));
 
 			// B retouché (un bloc ajouté, le bloc lointain retiré), puis capturé par la commande.
 			BlockPos added = new BlockPos(1, WorldManager.SURFACE_Y + 2, 1);

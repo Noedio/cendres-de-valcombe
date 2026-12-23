@@ -101,7 +101,7 @@ public class WorldsGameTest implements FabricClientGameTest {
 			});
 			ctx.waitTicks(20);
 			WorldView.clearChat(ctx);
-			System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-monde-plat"));
+			System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-monde-plat"));
 
 			// Un bloc posé au-dessus du sol, enregistré sur le disque.
 			BlockPos marked = new BlockPos(2, WorldManager.SURFACE_Y + 1, 3);

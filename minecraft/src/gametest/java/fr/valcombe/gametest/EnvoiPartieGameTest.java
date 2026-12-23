@@ -50,7 +50,7 @@ public class EnvoiPartieGameTest implements FabricClientGameTest {
 
 	private static void shot(ClientGameTestContext ctx, String name) {
 		ctx.waitTicks(10);
-		System.out.println("[valcombe-test] capture : " + ctx.takeScreenshot("valcombe-" + name));
+		System.out.println("[valcombe-test] capture : " + TestKit.capture(ctx, "valcombe-" + name));
 	}
 
 	/** Attend la fin de l'envoi en cours vers le monde de la partie (remise à neuf, pose par petits lots, adoption). */
