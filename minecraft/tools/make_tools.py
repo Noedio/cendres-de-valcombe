@@ -1,7 +1,7 @@
 """Dessine les objets d'outils de l'éditeur de carte et leurs modèles d'objet.
 
 Lancer depuis le dossier minecraft :  python tools/make_tools.py
-Écrit textures/item/outils/<nom>.png (128 px : 16 unités × 8, moteur tools/dessin.py),
+Écrit textures/item/outils/<nom>.png (dessiné en 128 px par tools/dessin.py, réduit à 32 gros pixels),
 models/item/outil_<nom>.json et items/outil_<nom>.json.
 """
 import json
@@ -198,7 +198,7 @@ def dessiner(name):
 
 def main():
     for name in TOOLS:
-        dessiner(name).enregistrer(TEX / f"outils/{name}.png")
+        dessiner(name).en_pixels(32).enregistrer(TEX / f"outils/{name}.png")
         model = {"parent": "minecraft:item/handheld", "textures": {"layer0": f"valcombe:item/outils/{name}"}}
         (ROOT / "models/item").mkdir(parents=True, exist_ok=True)
         (ROOT / f"models/item/outil_{name}.json").write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")

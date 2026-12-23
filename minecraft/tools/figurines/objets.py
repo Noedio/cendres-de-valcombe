@@ -1,201 +1,366 @@
-"""Les objets de jeu sculptés (place, nuit, hub), avec les outils des statuettes : python3 objets.py <dossier> [objet…].
+"""Les objets de la partie en cubes, dans le même style que les statuettes : trône, gibet, horloge, objets de la nuit, table du hub.
 
-Mêmes unités que les statuettes : 16 pour un bloc, sol en y = 0, face vers -z. L'échelle dans le monde est donnée par la scène.
-Chaque objet a un modèle de près et un modèle « _petit », choisis par le jeu selon la distance (voir integrer.py)."""
-import sys, os, json, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    python3 -B objets.py <maillages> [objet…]        (quelques secondes pour tous ; numpy et pillow)
+
+Écrit dans le mod items/, models/item/objet_<nom>.json et textures/item/figurine/objet_<nom>.png, et dans <maillages> une copie
+à photographier. 16 unités pour un bloc, sol en y = 0, face vers -z ; l'échelle dans le monde est donnée par la scène (Stage.java,
+NightTable.java, HubTable.java, Village.java). Chaque objet choisit la taille de son cube pour que ses pixels, une fois agrandi,
+restent proches de ceux des blocs.
+"""
+import json
+import sys
+from pathlib import Path
+
 import numpy as np
-from PIL import Image
-import corps
-from corps import Fig, peindre, fbm, lin
-Y = (0, 1, 0)
 
-def planches(v, c, r, mat='bois', sens='x', n=5, jeu=.12, graine=1):
-    """Un plancher de planches un peu inégales : centre, demi-tailles, sens des planches."""
-    R = np.random.RandomState(graine); i = 2 if sens == 'x' else 0; l = r[i]/n
-    for k in range(n):
-        p, q = list(c), list(r); p[i] = c[i]-r[i]+l*(2*k+1); q[i] = l-jeu/2; p[1] += R.uniform(-.08, .08); q[2-i] -= R.uniform(0, .25)
-        v.box(p, q, mat, .14, tour=(R.uniform(-.6, .6), 0, R.uniform(-.4, .4)))
-def clous(v, pts, r=.22, m='noirci'):
-    for p in pts: v.ell(p, (r,)*3, m)
+import cubes as cu
+import pixels as px
 
-def horloge(v):
-    """Cadran couché, vu d'en haut et d'en dessous : pierre, émail nuit, chiffres d'or."""
-    v.mat('nuit', 'email', '1d2a4d'); c = 8.
-    v.revol((0, c-1.1, 0), Y, [(0, 11.2), (.5, 12), (1.7, 12), (2.2, 11.2)], 'pierre', rond=.2)
-    for s in (1, -1):
-        y = c+s*1.05
-        v.revol((0, min(y, y+s*.25), 0), Y, [(0, 10.1), (.25, 10.1)], 'nuit'); v.anneau((0, y+s*.12, 0), Y, 10.2, .34, 'or'); v.anneau((0, y+s*.2, 0), Y, 6.2, .16, 'or')
+
+class Objet(px.Cubes):
+    """Des cubes posés en coordonnées de cubes ; « b » va de lo compris à hi non compris."""
+    def b(s, x0, x1, y0, y1, z0, z1, c, n=0): return s.boite(x0, x1, y0, y1, z0, z1, c, n)
+
+    def planches(s, x0, x1, y0, y1, z0, z1, c='bois', sens='x', large=4, n=0):
+        """Des planches côte à côte : un joint sombre entre elles, des abouts décalés."""
+        for x in range(x0, x1):
+            for y in range(y0, y1):
+                for z in range(z0, z1):
+                    t, l = {'x': (z - z0, x), 'z': (x - x0, z), 'y': (x - x0, y)}[sens]
+                    k = t // large
+                    s[x, y, z] = (c, n + (-1.6 if t % large == large - 1 or (l + 7 * k) % 16 == 0 else (.5, 0, -.4)[k % 3]))
+        return s
+
+    def poutre(s, x0, x1, y0, y1, z0, z1, axe, c='cuir_f', n=.6):
+        """Une poutre : fil du bois en longueur, arêtes un peu plus claires."""
+        for x in range(x0, x1):
+            for y in range(y0, y1):
+                for z in range(z0, z1):
+                    a, b = {'x': (y - y0, z - z0), 'y': (x - x0, z - z0), 'z': (x - x0, y - y0)}[axe]
+                    s[x, y, z] = (c, n + (.9 if (a + 2 * b) % 3 == 0 else -.3))
+        return s
+
+    def disque(s, y0, y1, r, c, n=0, cx=0., cz=0., dedans=0.):
+        k = int(r + 2)
+        for x in range(int(cx) - k, int(cx) + k):
+            for z in range(int(cz) - k, int(cz) + k):
+                if dedans <= np.hypot(x + .5 - cx, z + .5 - cz) < r:
+                    for y in range(y0, y1): s[x, y, z] = (c, n)
+        return s
+
+    def dessin(s, lignes, P, z0, z1, x=None, y=None):
+        """Un dessin vu de face, en épaisseur, centré ; la dernière ligne est posée en y."""
+        l = max(map(len, lignes)); x0 = l // 2 - 1 if x is None else x; y0 = 0 if y is None else y
+        for z in range(z0, z1): s.face(lignes, P, x0, y0 + len(lignes) - 1, z)
+        return s
+
+
+# ---------------------------------------------------------------------------
+# La place
+# ---------------------------------------------------------------------------
+def horloge(o):
+    """Cadran couché, le même dessus et dessous."""
+    o.disque(9, 12, 16, 'gris', -1.6)
+    for x in range(-16, 16):
+        for z in range(-16, 16):
+            r = np.hypot(x + .5, z + .5); a = np.degrees(np.arctan2(x + .5, z + .5)) % 30
+            for y in (8, 12):
+                if r < 16: o[x, y, z] = ('gris', -.6)
+                if r < 14.6: o[x, y, z] = ('or_', 0)
+                if r < 13.4: o[x, y, z] = ('bleu_f', .4)
+                if 5.6 <= r < 6.6 or r < 2.2: o[x, y, z] = ('or_', -.6)
+    for y in (8, 12):
         for i in range(12):
-            a = i*np.pi/6; u, w = np.sin(a), np.cos(a); long = 1.35 if i % 3 == 0 else .9
-            v.box((8.2*u, y+s*.28, 8.2*w), (.34 if i % 3 == 0 else .22, .2, long), 'or', .1, tour=(0, np.degrees(a), 0))
-        for i in range(8): a = i*np.pi/4+.39; v.tube([(1.6*np.sin(a), y+s*.25, 1.6*np.cos(a)), (5.4*np.sin(a), y+s*.25, 5.4*np.cos(a))], [.42, .05], 'or')
-        v.revol((0, min(y, y+s*.9), 0), Y, [(0, 1.5), (.9, 1.5)], 'or', rond=.3)
-def aiguille(v):
-    """Aiguille forgée, étirée environ cinq fois en longueur dans le jeu : la pointe est donc sculptée ramassée. Vers -z."""
-    y = 8.; v.mat('sang', 'email', '8e1a20')
-    v.box((0, y, -5.4), (.55, .5, 5.6), 'or', .18); v.box((0, y+.42, -5.2), (.24, .2, 5.0), 'sang', .06); v.box((0, y-.42, -5.2), (.24, .2, 5.0), 'sang', .06)
-    v.pose((-2.2, y-.6, -12.4), (2.2, y+.6, -10.2), lambda p: np.maximum(np.maximum(np.abs(p[..., 0])-1.05*np.clip((p[..., 2]+12.3)/1.0, 0, 1.9), np.abs(p[..., 1]-y)-.5)*.7, p[..., 2]+10.4), 'or')
-    v.revol((0, y-.8, 0), Y, [(0, 2.0), (1.6, 2.0)], 'or', sz=.35, rond=.25); v.revol((0, y-1., 0), Y, [(0, 1.0), (2., 1.0)], 'sang', sz=.35, rond=.3)
-    for z in (-3.2, -6.4, -9.6): v.box((0, y, z), (.95, .7, .1), 'or', .06)
-def gibet(v):
-    """Estrade de planches, potence à deux montants, corde, et la sellette de l'accusé. Largeur 24, hauteur 32."""
-    planches(v, (0, 3.3, -.6), (12, .55, 6.4), 'bois', 'z', 9, graine=3)
-    for x in (-10.8, 0, 10.8): v.box((x, 1.5, -.6), (.8, 1.5, 6.0), 'boisnoir', .15)
-    v.box((0, 2.2, -6.6), (11.9, .8, .35), 'boisnoir', .1); v.box((0, 1.0, -7.8), (3.6, .9, 1.3), 'bois', .15)
-    for x in (-9.6, 9.6):
-        v.box((x, 17, 3.6), (1.15, 15, 1.15), 'boisnoir', .22, bruite=.25); v.box((x, 4.5, 3.6), (1.7, .8, 1.7), 'boisnoir', .2)
-        s = -np.sign(x); v.tube([(x, 24.5, 3.6), (x+s*5.6, 30.2, 3.6)], .75, 'boisnoir')
-        for y in (6.5, 27.8): v.anneau((x, y, 3.6), Y, 1.45, .22, 'noirci')
-        clous(v, [(x, y, 2.3) for y in (10, 18, 29.8)])
-    v.box((0, 31, 3.6), (12.1, 1.2, 1.25), 'boisnoir', .25, bruite=.25); clous(v, [(x, 31, 2.3) for x in (-10.6, -8.6, 8.6, 10.6)])
-    for y in (30, 31, 32): v.anneau((0, y, 3.6), (1, 0, 0), 1.65, .3, 'corde')
-    v.corde([(0, 30, 2.1), (0, 26, 2.1), (0, 23.6, 2.1)], .34)
-    for k in range(5): v.anneau((0, 23.4-k*.55, 2.1), Y, .5, .3, 'corde')
-    t = np.linspace(0, 2*np.pi, 13); v.corde([(1.75*np.sin(a), 18.9+2.2*np.cos(a), 2.1) for a in t], .34)
-    # la sellette
-    v.box((0, 7.0, -1.6), (2.7, .45, 2.3), 'bois', .2); 
-    for x in (-1.9, 1.9):
-        for z in (-3.1, -.1): v.tube([(x*1.15, 3.7, z*1.05-.05), (x, 6.8, z)], .38, 'boisnoir')
-def beffroi(v):
-    """Le portique de la cloche du Conseil ; la cloche elle-même est un objet à part, pour qu'elle se balance."""
-    v.revol((0, 0, 0), Y, [(0, 8.6), (1.2, 8.4), (1.3, 7.6), (2.2, 7.4)], 'pierre', rond=.2)
-    for x in (-5.6, 5.6):
-        v.box((x, 14, 0), (.95, 12.4, .95), 'boisnoir', .2, bruite=.2); v.tube([(x*1.15, 2, 3.6), (x, 9, .4)], .55, 'boisnoir'); v.tube([(x*1.15, 2, -3.6), (x, 9, -.4)], .55, 'boisnoir')
-        v.tube([(x, 20, 0), (x*.45, 25.2, 0)], .5, 'boisnoir'); v.anneau((x, 24.6, 0), Y, 1.2, .2, 'noirci')
-    v.box((0, 26, 0), (7.4, .95, 1.0), 'boisnoir', .2); v.mat('ardoise', 'pierre', '4a4f5e')
-    for s in (1, -1):
-        for k in range(4): v.box((0, 27.7+k*1.35, s*(4.4-k*1.35)), (8.2-k*.15, .28, 1.15), 'ardoise', .1, tour=(s*40, 0, 0))
-    v.box((0, 32.2, 0), (8.0, .4, .5), 'ardoise', .15)
-    v.anneau((0, 25, 0), (1, 0, 0), .7, .2, 'noirci')
-def cloche(v):
+            t = i * np.pi / 6; u, w = np.sin(t), np.cos(t); fort = i % 3 == 0
+            if fort:
+                for r in np.arange(8.6, 12.8, .4):
+                    for d in (-.6, .6): o[int(np.floor(r * u + d * w)), y, int(np.floor(r * w - d * u))] = ('etoile', 0)
+            else:
+                x, z = int(round(11 * u)), int(round(11 * w)); o.b(x - 1, x + 1, y, y + 1, z - 1, z + 1, 'or_')
+    return .75
+
+
+def aiguille(o):
+    """La longueur est étirée par la scène : les cubes sont donc tassés dans ce sens."""
+    o.b(-1, 1, 11, 13, -36, 0, 'or_', -.3); o.b(-1, 1, 13, 14, -34, -4, 'rouge')
+    for k in range(6): o.b(-1 - (k + 1) // 2, 1 + (k + 1) // 2, 11, 13, -40 + k, -39 + k, 'or_', .6)
+    o.b(-3, 3, 11, 13, -34, -31, 'or_', -.6)
+    o.b(-3, 3, 11, 13, -4, 4, 'or_'); o.b(-2, 2, 13, 15, -3, 3, 'rouge_f', .8); o.b(-2, 2, 9, 11, -3, 3, 'rouge_f', .8)
+    return (.62, .62, .31)
+
+
+def gibet(o):
+    """Estrade de planches, potence, corde, et la sellette de l'accusé."""
+    o.planches(-24, 24, 6, 8, -14, 12, 'bois', 'z', 6)
+    for x in (-23, -2, 19): o.poutre(x, x + 4, 0, 6, -12, 11, 'z')
+    o.planches(-24, 24, 2, 6, -14, -13, 'bois', 'x', 4, -1.2)
+    o.planches(-7, 7, 0, 4, -18, -14, 'bois', 'x', 4)
+    for x in (-21, 17):
+        o.poutre(x, x + 4, 8, 60, 5, 9, 'y'); o.b(x - 1, x + 5, 8, 11, 4, 10, 'cuir_f', -.4)
+        for y in (14, 54): o.b(x - 1, x + 5, y, y + 2, 4, 10, 'acier_f', -1.5)
+        s = 1 if x < 0 else -1
+        for k in range(12): o.poutre(x + s * (k + 3), x + s * (k + 3) + 4, 46 + k, 49 + k, 6, 8, 'x')
+    o.poutre(-26, 26, 60, 64, 4, 10, 'x')
+    for x in (-23, 21): o.b(x, x + 2, 61, 63, 3, 4, 'acier_f', -1)
+    o.b(-2, 2, 59, 65, 3, 11, 'corde', -.6)
+    for y in range(46, 60): o.b(-1, 1, y, y + 1, 4, 6, 'corde', .5 if y % 3 else -1)
+    for y in (43, 44, 45, 46, 47): o.b(-2, 2, y, y + 1, 3, 7, 'corde', .4 if y % 2 else -1)
+    L = ["..cccc..", ".cc..cc.", "cc....cc", "cc....cc", "cc....cc", "cc....cc", ".cc..cc.", "..cccc.."]
+    o.dessin(L, {'c': ('corde', 0)}, 4, 6, y=35)
+    o.planches(-6, 6, 13, 15, -8, 2, 'osier', 'x', 5)
+    for x in (-5, 3):
+        for z in (-7, -1): o.poutre(x, x + 2, 8, 13, z, z + 2, 'y')
+    return .5
+
+
+def beffroi(o):
+    """Le portique de la cloche du Conseil ; la cloche est à part, pour qu'elle se balance."""
+    for x in range(-8, 8):
+        for z in range(-6, 6):
+            o[x, 0, z] = ('gris', -1.6 if (x + 4 * (z % 2)) % 4 == 0 else -.8)
+            if -7 <= x < 7 and -5 <= z < 5: o[x, 1, z] = ('gris', -1.2 if (x + 2 * (z % 2)) % 4 == 0 else -.2)
+    for x in (-7, 5):
+        o.poutre(x, x + 2, 2, 25, -1, 1, 'y')
+        for k in range(4): o.poutre(x, x + 2, 2, 8 - 2 * k, -2 - k, -1 - k, 'y'); o.poutre(x, x + 2, 2, 8 - 2 * k, 1 + k, 2 + k, 'y')
+        s = 1 if x < 0 else -1
+        for k in range(3): o.poutre(x + s * (k + 1), x + s * (k + 1) + 2, 21 + k, 23 + k, -1, 1, 'x')
+    o.poutre(-8, 8, 25, 27, -1, 1, 'x'); o.b(-1, 1, 24, 25, -1, 1, 'acier_f', -1.5)
+    for k in range(5):
+        for x in range(-9, 9):
+            for z in (*range(-6 + k, -4 + k), *range(4 - k, 6 - k)):
+                o[x, 27 + k, z] = ('bleu_f', -.9 if (x + 2 * (k % 2)) % 4 == 0 else .2)
+    o.b(-9, 9, 31, 33, -1, 1, 'bleu_f', .8)
+    for x in (-8, 7):
+        for k in range(4): o.b(x, x + 1, 27 + k, 28 + k, -4 + k, 4 - k, 'bois', -.5)
+    return 1
+
+
+def cloche(o):
     """La cloche seule, accrochée par le haut (y = 16) : c'est là qu'elle tourne."""
-    v.mat('bronze', 'or_', 'b9863a'); y = 16
-    v.anneau((0, y, 0), (0, 0, 1), .9, .3, 'noirci'); v.revol((0, y-9.6, 0), Y, [(0, 5.2), (.7, 4.9), (2.4, 3.7), (5.6, 3.0), (7.4, 2.4), (8.5, .7)], 'bronze', rond=.2)
-    v.revol((0, y-9.8, 0), Y, [(0, 4.5), (1.4, 3.7), (4.5, 2.4), (6, 1.4)], 'noir', creux=True)
-    for h, r in ((9.0, 5.0), (7.1, 3.75), (3.0, 2.75)): v.anneau((0, y-h, 0), Y, r, .24, 'bronze')
-    for i in range(10): a = i*np.pi/5; v.ell((3.45*np.sin(a), y-5.6, 3.45*np.cos(a)), (.35, .6, .35), 'bronze', .1)
-    v.tube([(0, y-2.5, 0), (0, y-10.2, 0)], [.25, .3], 'noirci'); v.ell((0, y-10.4, 0), (.95,)*3, 'noirci'); v.corde([(0, y-11, 0), (.2, y-13.5, 0), (0, y-15.6, 0)], .24); v.ell((0, y-15.6, 0), (.5, .7, .5), 'corde')
-def _main(v, bois, manche, bord):
-    """Une main de bois dressée, paume vers -z, sur un poignet."""
-    v.mat('chair', 'bois', bois, .8); v.mat('manche', 'velours', manche); v.crotte = False
-    v.revol((0, .4, 0), Y, [(0, 3.5), (1, 3.2), (6.2, 2.5)], 'manche', sz=.8, mod=lambda a, h: .18*np.sin(a*8), rond=.2)
-    v.anneau((0, 6.3, 0), Y, 2.55, .42, bord, sz=.8); v.anneau((0, .9, 0), Y, 3.5, .35, bord, sz=.8)
-    v.tube([(0, 6, 0), (0, 9.4, 0)], [1.5, 1.75], 'chair'); v.ell((0, 12.2, 0), (3.1, 3.5, 1.25), 'chair', .8); v.ell((0, 12.2, -1.5), (1.9, 2.1, .6), 'chair', .5, creux=True)
-    for x, h, w, inc in ((-2.35, 5.6, .72, -.55), (-.85, 7.2, .8, -.12), (.8, 7.6, .8, .12), (2.35, 6.3, .74, .5)):
-        v.tube([(x, 14, 0), (x+inc*.6, 14+h*.52, -.12), (x+inc*1.6, 14+h, -.05)], [w*1.1, w, w*.8], 'chair', .35)
-        for k in (.36, .68): v.anneau((x+inc*1.4*k, 14+h*k, -.08), (inc*.12, 1, 0), w*.98, .07, 'chair', .1)
-    v.tube([(2.4, 10.6, -.2), (4.6, 13, -.5), (5.4, 15.8, -.5)], [1.15, .92, .72], 'chair', .6)
-def main_levee(v): _main(v, 'c08d5c', '3a5f97', 'fer')
-def main_comptee(v): _main(v, 'e2b25a', '9c2327', 'or')
-def trone(v):
-    """Le trône du cercle, aux mesures de l'ancien : assise à 10,6, dossier vers +z, hauteur 32."""
-    v.mat('coussin', 'velours', '8f1d24'); v.crotte = False
-    for x in (-5.6, 5.6):
-        for z in (-5.6, 5.6): v.revol((x, 0, z), Y, [(0, 1.5), (.7, 1.7), (1.3, 1.0), (4, 1.25), (6.6, .95), (7.2, 1.4)], 'boisnoir', rond=.15)
-        v.box((x, 13.2, -4.9), (.7, 2.6, .7), 'boisnoir', .2); v.tube([(x*1.05, 16, -6.3), (x*1.05, 16.3, -2), (x*1.05, 16, 5)], [1.0, .9, .85], 'bois'); v.ell((x*1.05, 16, -6.4), (1.2, 1.2, .95), 'bois', .3); v.anneau((x*1.05, 16, -7.1), (0, 0, 1), .62, .18, 'or')
-        v.revol((x*1.02, 9, 6.1), Y, [(0, 1.2), (18.5, 1.05)], 'boisnoir', rond=.15); v.revol((x*1.02, 27.2, 6.1), Y, [(0, 1.45), (.6, 1.2), (1.1, .7)], 'or'); v.ell((x*1.02, 29.3, 6.1), (1.15, 1.3, 1.15), 'or', .2)
-    v.box((0, 8, 0), (7, 1.05, 6.9), 'bois', .25); v.box((0, 8, -6.95), (6.4, .35, .25), 'or', .1)
-    v.box((0, 9.9, -.6), (5.9, .95, 5.6), 'coussin', .75)
-    for x in (-5.4, 5.4):
-        for z in (-5.6, 4.4): v.ell((x, 9.7, z), (.55, .5, .55), 'or')
-    v.box((0, 18, 6.3), (5.2, 9.4, .55), 'bois', .15); v.box((0, 18.2, 5.6), (3.9, 7.4, .6), 'coussin', .5)
-    for x in (-2, 0, 2):
-        for y in (13.5, 17, 20.5, 24): v.ell((x, y, 5.0), (.27, .27, .2), 'or')
-    # fronton : arc, blason
-    v.tube([(-5.7, 27, 6.1), (-3.4, 29.3, 6.1), (0, 30.6, 6.1), (3.4, 29.3, 6.1), (5.7, 27, 6.1)], [.8, .95, 1.1, .95, .8], 'boisnoir', .2); v.box((0, 28.2, 6.3), (3.6, 1.6, .5), 'bois', .15)
-    v.pose((-2, 27, 4.4), (2, 32, 6), lambda p: np.maximum(np.maximum(np.abs(p[..., 0])-1.75*np.clip((p[..., 1]-27)/1.9, .05, 1), p[..., 1]-31.6), np.abs(p[..., 2]-5.2)-.5)*.75, 'or'); v.ell((0, 29.9, 4.75), (.85, 1.0, .35), 'coussin')
-def trone_voile(v):
+    o.b(-1, 1, 14, 16, -1, 1, 'acier_f', -1)
+    for y, r, n in ((13, 2, .6), *((k, 3, .3) for k in (10, 11, 12)), *((k, 4, 0) for k in (6, 7, 8, 9)), (5, 5, .8), (4, 5, -.6)):
+        o.b(-r, r, y, y + 1, -r, r, 'or_', n)
+        for x in (-r, r - 1):
+            for z in (-r, r - 1): o.pop((x, y, z), None)
+    o.b(-5, 5, 8, 9, -5, 5, None); o.disque(8, 9, 4.6, 'or_', -.9)
+    o.b(-3, 3, 4, 8, -3, 3, None); o.b(-1, 1, 2, 8, -1, 1, 'acier_f', -1)
+    o.b(-1, 0, 0, 2, 0, 1, 'corde')
+    return 1
+
+
+def _main(o, peau, manche, galon):
+    L = ["...pp.pp.pp...", "...pp.pp.pp...", "...pp.pp.pp.pp", "...pp.pp.pp.pp", "...pp.pp.pp.pp", "...ppppppppppp", "pp.ppppppppppp", "pp.ppqqqqqqqpp",
+         "ppppppqqqqqqpp", ".pppppqqqqqppp", "..ppppppppppp.", "...pppppppppp.", "....pppppppp.."]
+    o.dessin(L, {'p': (peau, .3), 'q': (peau, -.9)}, -1, 2, x=6, y=8)
+    o.b(-5, 4, 0, 6, -3, 4, manche); o.b(-6, 5, 6, 8, -4, 5, galon); o.b(-5, 4, 0, 1, -3, 4, manche, -1.2)
+    return 1
+
+
+def main_levee(o): return _main(o, 'peau', 'azur_f', 'acier')
+def main_comptee(o): return _main(o, 'or_', 'rouge', 'etoile')
+
+
+def trone(o):
+    """Assise à 11, dossier vers +z, hauteur 32."""
+    for x in (-7, 5):
+        for z in (-7, 5): o.poutre(x, x + 2, 0, 7, z, z + 2, 'y'); o.b(x, x + 2, 0, 1, z, z + 2, 'or_', -.4)
+    o.poutre(-5, 5, 2, 3, -7, -6, 'x'); o.poutre(-5, 5, 2, 3, 6, 7, 'x')
+    o.planches(-7, 7, 7, 9, -7, 7, 'bois', 'x', 4); o.b(-7, 7, 8, 9, -8, -7, 'or_', -.3)
+    o.b(-6, 6, 9, 11, -6, 5, 'rouge')
+    for x in (-6, 5): o.b(x, x + 1, 9, 10, -6, 5, 'rouge_f', .6)
+    for x in (-8, 6):
+        o.poutre(x, x + 2, 7, 28, 5, 7, 'y'); o.b(x, x + 2, 28, 30, 5, 7, 'or_')
+        o.poutre(x, x + 2, 9, 15, -6, -4, 'y'); o.poutre(x, x + 2, 15, 17, -7, 5, 'z', 'bois', .4); o.b(x, x + 2, 15, 17, -8, -7, 'or_')
+    o.planches(-6, 6, 9, 28, 5, 7, 'bois', 'y', 4)
+    o.b(-5, 5, 11, 27, 4, 5, 'or_', -.4); o.b(-4, 4, 12, 26, 4, 5, 'rouge')
+    for x in (-3, 0, 2):
+        for y in (14, 18, 22): o[x, y, 4] = ('or_', .6)
+    o.b(-5, 5, 28, 30, 5, 7, 'cuir_f', .8); o.b(-3, 3, 30, 31, 5, 7, 'cuir_f', .8); o.b(-1, 1, 31, 32, 5, 7, 'or_')
+    o.dessin([".oo.", "orro", "orro", ".oo."], {'o': ('or_', .3), 'r': ('rouge', .5)}, 4, 5, y=27)
+    return 1
+
+
+def trone_voile(o):
     """Le voile de deuil jeté sur le dossier d'un mort : mêmes repères que le trône."""
-    v.mat('deuil', 'tissu', '1c1a22'); v.crotte = False
-    def nappe(p):
-        x, y, z = p[..., 0], p[..., 1], p[..., 2]; chute = np.clip((31.5-y)/9, 0, 1); a = np.arctan2(x, 6-z)
-        pli = chute*(.75*np.sin(a*9+.7*np.sin(y*.35))+.35*np.sin(a*17+y*.2)); bas = 15.2+1.6*np.sin(x*.9+1)+.9*np.sin(x*2.3)
-        haut = 32.2-.035*x*x+.35*np.sin(x*1.3); q = np.stack([np.abs(x)-6.0, y-haut+1.2, np.abs(z-6.0)-1.4], -1)
-        d = np.linalg.norm(np.maximum(q, 0), axis=-1)+np.minimum(q.max(-1), 0)-1.1-pli*.55; return np.maximum(np.abs(d)-.26, bas-y)*.7
-    v.pose((-9, 12, 2), (9, 34, 10), nappe, 'deuil')
-    v.tube([(-6.6, 25, 4.0), (0, 23.6, 3.6), (6.6, 25, 4.0)], .3, 'noir'); v.rose((0, 24, 3.4), 1.5, 'deuil', (0, .2, -1))
+    for x in range(-9, 9):
+        haut = 33 if abs(x + .5) < 4 else 32 if abs(x + .5) < 7 else 31
+        n = (-.6, .5, 1.3, .2)[x % 4]
+        for y in range(15 + (0, 2, 1, 3, 1)[x % 5], haut):
+            o[x, y, 3] = ('nuit', n - 1.4)
+            o[x, y, 7] = ('nuit', n - 1.4)
+            if abs(x + .5) > 8: o.b(x, x + 1, y, y + 1, 3, 8, 'nuit', n - 1.4)
+        o.b(x, x + 1, haut - 1, haut, 3, 8, 'nuit', n - .6)
+    o.b(-9, 9, 24, 25, 2, 3, 'noir'); o.dessin([".rr.", "rRrr", "rrRr", ".rr."], {'r': ('rouge_f', 0), 'R': ('rouge', 0)}, 1, 3, y=23)
+    return 1
 
-# --- objets de nuit, posés sur la table de chevet
-def chevet(v):
-    v.crotte = False; v.box((0, 12.6, 0), (9.6, .6, 6.2), 'bois', .25); v.box((0, 10.4, 0), (8.6, 1.6, 5.3), 'boisnoir', .15); v.box((0, 10.4, -5.4), (4.4, 1.1, .3), 'bois', .12); v.ell((0, 10.4, -5.9), (.5,)*3, 'or')
-    for x in (-7.8, 7.8):
-        for z in (-4.4, 4.4): v.revol((x, 0, z), Y, [(0, .7), (1, 1.05), (2, .75), (7, 1.05), (9.2, .95)], 'boisnoir', rond=.1)
-        v.tube([(x, 3, -4.4), (x, 3, 4.4)], .5, 'boisnoir')
-    v.revol((-6.8, 13.2, 1.8), Y, [(0, 2.1), (.35, 2.2), (.5, 1.0), (1.2, .85)], 'or', rond=.08); v.bougie((-6.8, 14.2, 1.8), 4.6, .8)
-def fiole(v):
-    v.mat('verre', 'verre', '3f8f5a'); v.mat('potion', 'verre', '6fcf5f'); v.mat('liege', 'bois', 'a8794a')
-    v.revol((0, .3, 0), Y, [(0, 3.4), (.6, 4.5), (3, 5.3), (6, 4.6), (8.4, 1.9), (9.4, 1.4), (13, 1.35), (13.6, 1.9), (14.2, 1.8)], 'verre', rond=.2); v.revol((0, 1.2, 0), Y, [(0, 4.72), (2.2, 5.42), (4.2, 5.12)], 'potion', rond=.2)
-    v.revol((0, 13.8, 0), Y, [(0, 1.3), (2.4, 1.55)], 'liege', rond=.2); v.anneau((0, 10, 0), Y, 1.5, .28, 'corde'); v.box((0, 5, -5.2), (2.1, 1.5, .22), 'papier', .1); v.ell((0, 5.2, -5.5), (.7, .7, .15), 'noir')
-def lanterne(v): v.lanterne((0, 14.9, 0), 3.9)
-def longue_vue(v):
-    v.box((0, .5, 0), (6, .5, 3), 'boisnoir', .2)
-    for x in (-3.5, 3.5): v.box((x, 2.4, 0), (.5, 2, 1.7), 'boisnoir', .2)
-    a = np.array([-9.5, 4.6, 0]); d = np.array([1., .12, 0]); d /= np.linalg.norm(d)
-    v.revol(a, d, [(0, 1.5), (.8, 1.7), (5.5, 1.5)], 'or', rond=.15); v.revol(a+d*5, d, [(0, 1.95), (6, 1.85)], 'cuir', rond=.15); v.revol(a+d*10.6, d, [(0, 2.4), (7.4, 2.35), (8.4, 2.8), (9, 2.7)], 'cuir', rond=.15)
-    for t, r in ((5.2, 2.05), (10.8, 2.5), (17.6, 2.5), (19.2, 2.75)): v.anneau(a+d*t, d, r, .3, 'or')
-    v.mat('lentille', 'verre', '8fb6d6'); v.revol(a+d*19.2, d, [(0, 2.3), (.5, 2.2)], 'lentille')
-def dague(v):
-    v.mat('lame', 'metal', 'b9c0ca'); v.mat('tissu', 'velours', '5a1420'); v.box((0, .5, 0), (11.4, .5, 4.4), 'tissu', .4, bruite=.5); y = 1.7
-    v.pose((-11.5, 1, -1.6), (4, 2.6, 1.6), lambda p: (np.abs(p[..., 1]-y)*1.6+np.abs(p[..., 2])-1.35*np.clip((p[..., 0]+11.3)/3.2, 0, 1)*np.where(p[..., 0] > 3.6, 0, 1))*.5, 'lame')
-    v.box((3.6, y, 0), (.55, .65, 3.3), 'or', .25); v.ell((3.6, y, 3.4), (.7,)*3, 'or'); v.ell((3.6, y, -3.4), (.7,)*3, 'or'); v.tube([(4, y, 0), (9, y, 0)], [.75, .8], 'cuirnoir', anneaux=(7, .07)); v.ell((9.7, y, 0), (1.05,)*3, 'or'); v.mat('rubis', 'verre', 'b0121f'); v.ell((9.9, y+.75, 0), (.55,)*3, 'rubis')
-def encensoir(v):
-    v.revol((0, 0, 0), Y, [(0, 2.6), (.6, 2.4), (1.2, 1.0), (2, 1.0), (3, 3.2), (5.4, 4.2), (6.2, 4.2)], 'or', rond=.12); v.revol((0, 6.2, 0), Y, [(0, 4.1), (1.8, 3.4), (3.6, 2.0), (5, .8), (6, .35)], 'or', rond=.12); v.anneau((0, 6.2, 0), Y, 4.25, .3, 'or')
-    for i in range(6):
-        a = i*np.pi/3; v.ell((3.4*np.sin(a), 8.1, 3.4*np.cos(a)), (.75, 1.0, .75), 'noir', creux=True)
-    v.mat('braise', 'lueur', 'ff7a30'); v.revol((0, 6.8, 0), Y, [(0, 2.8), (1.6, 2.4)], 'braise'); v.lum((0, 8, 0), (1, .45, .15), 3.4)
-    for i in range(3): a = i*2*np.pi/3+.5; v.chaine([(3.9*np.sin(a), 6.3, 3.9*np.cos(a)), (2.6*np.sin(a), 13, 2.6*np.cos(a)), (.4*np.sin(a), 17, .4*np.cos(a))], .42)
-    v.anneau((0, 17.8, 0), (0, 0, 1), .9, .22, 'or')
-def lettre(v):
+
+# ---------------------------------------------------------------------------
+# La nuit : objets posés sur la table de chevet
+# ---------------------------------------------------------------------------
+def chevet(o):
+    """Le dessus est à 13 : NightTable.java y pose l'objet du pouvoir."""
+    o.planches(-10, 10, 12, 13, -6, 6, 'bois', 'x', 4); o.b(-9, 9, 9, 12, -5, 5, 'cuir_f', .8)
+    o.b(-5, 5, 9, 12, -6, -5, 'bois', -.4); o.b(-1, 1, 10, 11, -7, -6, 'or_')
+    for x in (-9, 7):
+        for z in (-5, 3): o.poutre(x, x + 2, 0, 9, z, z + 2, 'y')
+        o.poutre(x, x + 2, 3, 4, -3, 3, 'z')
+    o.b(-9, -5, 13, 14, 0, 4, 'or_', -.4); o.b(-8, -6, 14, 18, 1, 3, 'blanc'); o.b(-8, -7, 17, 18, 1, 2, 'creme'); o[-8, 18, 2] = ('noir', 0)
+    o.b(-8, -7, 19, 21, 2, 3, 'braise_c'); o[-8, 18, 2] = ('braise', 0)
+    return 1
+
+
+def fiole(o):
+    for y, r in ((0, 4), (1, 5), (2, 5), (3, 5), (4, 5), (5, 5), (6, 4), (7, 3), (8, 2), (9, 2), (10, 2), (11, 3)):
+        plein = y < 5; c = 'serpent' if plein else 'verre'
+        o.disque(y, y + 1, r + .3, c, (.9 if y == 4 else -.3) if plein else -.9)
+    o.disque(8, 9, 2.9, 'corde'); o.b(-1, 1, 12, 14, -1, 1, 'osier')
+    o.b(-2, 2, 2, 5, -6, -5, 'papier', .5); o[-1, 3, -6] = ('rouge', 0); o[0, 3, -6] = ('rouge', 0)
+    o[3, 4, -4] = ('blanc', 1); o[3, 3, -4] = ('blanc', 1)
+    return 1
+
+
+def lanterne(o):
+    """La lanterne du jeu, en plus grand."""
+    o.b(-4, 4, 0, 1, -4, 4, 'acier_f', -1.4); o.b(-3, 3, 1, 8, -3, 3, 'braise_c'); o.b(-2, 2, 2, 6, -4, 4, 'etoile'); o.b(-4, 4, 2, 6, -2, 2, 'etoile')
+    for x in (-4, 3):
+        for z in (-4, 3): o.b(x, x + 1, 1, 8, z, z + 1, 'acier_f', -1.4)
+    o.b(-4, 4, 8, 9, -4, 4, 'acier_f', -1); o.b(-3, 3, 9, 10, -3, 3, 'acier_f', -.6); o.b(-1, 1, 10, 11, -1, 1, 'acier_f', -1.4)
+    o.dessin([".aa.", "a..a", "a..a"], {'a': ('acier_f', -.8)}, 0, 1, y=11)
+    return 1
+
+
+def longue_vue(o):
+    o.planches(-6, 6, 0, 1, -3, 3, 'cuir_f', 'x', 3, .8)
+    for x in (-4, 3): o.b(x, x + 1, 1, 4, -2, 2, 'cuir_f', .4)
+    for x0, x1, r, c in ((-10, -9, 2, 'or_'), (-9, -3, 1, 'or_'), (-3, -2, 2, 'or_'), (-2, 3, 2, 'bois'), (3, 4, 3, 'or_'), (4, 10, 2, 'bois'), (10, 12, 3, 'or_')):
+        o.b(x0, x1, 5 - r, 5 + r, -r, r, c)
+        if r == 3:
+            for y in (2, 7):
+                for z in (-3, 2): o.b(x0, x1, y, y + 1, z, z + 1, None)
+    o.b(11, 12, 3, 7, -2, 2, 'verre'); o.b(-10, -9, 4, 6, -1, 1, 'noir')
+    return 1
+
+
+def dague(o):
+    o.b(-11, 11, 0, 1, -4, 4, 'rouge_f'); o.b(-11, 11, 0, 1, -4, -3, 'or_', -.8); o.b(-11, 11, 0, 1, 3, 4, 'or_', -.8)
+    for x in range(-10, 3):
+        r = 1 if x < -8 else 2
+        for z in range(-r, r): o[x, 1, z] = ('acier', 1.2 if z < 0 else -.6)
+    o.b(-11, -10, 1, 2, -1, 0, 'acier', 1.2)
+    o.b(3, 4, 1, 3, -4, 4, 'or_'); o.b(4, 8, 1, 3, -1, 1, 'cuir_f', .6); o.b(5, 6, 1, 3, -1, 1, 'or_', -.8); o.b(8, 10, 1, 3, -1, 1, 'or_'); o[8, 3, -1] = ('rouge', 1)
+    return 1
+
+
+def encensoir(o):
+    for y, r, n in ((0, 3, -.8), (1, 1, -.6), (2, 3, 0), (3, 4, 0), (4, 4, .3), (5, 5, .8), (8, 4, 0), (9, 3, .3), (10, 2, .6), (11, 1, .8)): o.disque(y, y + 1, r + .2, 'or_', n)
+    o.disque(6, 8, 3.2, 'braise'); o.disque(6, 7, 2.3, 'braise_c')
+    for x, z in ((-4, -1), (3, -1), (-1, -4), (-1, 3)): o.b(x, x + (1 if abs(x) > 1 else 2), 6, 8, z, z + (2 if abs(x) > 1 else 1), 'or_', -.3)
+    for s in (-1, 1):
+        for k, x in enumerate((5, 5, 4, 4, 3, 3, 2, 2, 1, 1)): o[s * x - (s > 0), 6 + k, 0] = ('acier_f', 0 if k % 2 else 1)
+    o.dessin([".oo.", "o..o", ".oo."], {'o': ('or_', 0)}, 0, 1, y=16)
+    for x, y in ((1, 13), (-2, 14)): o[x, y, -2] = ('blanc', -.5)
+    return 1
+
+
+def lettre(o):
     """Pour les rôles qui reçoivent une information : un pli cacheté et une plume."""
-    v.box((-1, .5, 0), (6.4, .35, 4.4), 'papier', .12, tour=(0, 12, 0)); v.tube([(-7, .9, -3.2), (-1, .95, .7), (4.4, .9, -5.4)], .1, 'cuir'); v.mat('sceau', 'cire', 'a3202a'); v.revol((-1, .8, .3), Y, [(0, 1.7), (.45, 1.5)], 'sceau', mod=lambda a, h: .15*np.sin(a*7), rond=.15); v.anneau((-1, 1.25, .3), Y, .95, .13, 'sceau')
-    v.mat('encre', 'verre', '20202c'); v.revol((7.6, 0, 1.5), Y, [(0, 2), (2.2, 2.1), (2.9, 1.1), (3.6, 1.2)], 'encre', rond=.2); v.mat('duvet', 'plume', 'e9e4d8'); v.plume((7.6, 3.2, 1.5), (10.6, 13.5, 3.5), 'duvet', 2.6, (1.2, 0, .8))
+    o.b(-8, 5, 0, 1, -5, 4, 'papier')
+    for k in range(6): o[4 - k, 0, -5 + k] = ('papier', -1.8); o[-8 + k, 0, -5 + k] = ('papier', -1.8)
+    o.b(-3, 0, 1, 2, -1, 2, 'rouge'); o[-2, 1, 0] = ('rouge', 1.4)
+    o.b(6, 10, 0, 3, 0, 4, 'encre', .5); o.b(7, 9, 3, 4, 1, 3, 'encre', 1.5)
+    for k in range(10):
+        x = 7 + k // 3
+        o[x, 4 + k, 2] = ('acier', -.5)
+        if k > 2: o.b(x - 1, x + 2, 4 + k, 5 + k, 2, 3, 'blanc', .4 if k % 3 else -.8)
+    o[10, 14, 2] = ('blanc', .5)
+    return 1
 
-# --- l'aube
-def porte_barree(v):
+
+# ---------------------------------------------------------------------------
+# L'aube et le hub
+# ---------------------------------------------------------------------------
+def porte_barree(o):
     """Deux planches clouées en croix et une couronne de deuil, à poser sur une porte."""
-    for a, y in ((38, 15.5), (-38, 15.5)): v.box((0, y, .4 if a > 0 else -.5), (10.8, 1.35, .5), 'bois', .15, tour=(0, 0, a), bruite=.35)
-    clous(v, [(x*8, 15.5+y*6.3, -.9) for x in (-1, 1) for y in (-1, 1)], .4); v.mat('if', 'feuille', '2f4a2a'); v.mat('ruban', 'soie', '1c1a22'); R = np.random.RandomState(4)
-    v.anneau((0, 15.5, -1.8), (0, 0, 1), 4.3, 1.0, 'if')
-    for i in range(46): a = i*.41; r = 4.3+R.uniform(-.9, .9); b = a+R.uniform(.3, .8); v.tube([(r*np.sin(a), 15.5+r*np.cos(a), -2.2), ((r+.9)*np.sin(b*.5+a*.5), 15.5+(r+.9)*np.cos(b*.5+a*.5), -3.1-R.rand()*.5)], [.5, .08], 'if')
-    for x in (-1, 1): v.ell((x*1.35, 11.4, -3.2), (1.3, .75, .5), 'ruban', .1, tour=(0, 0, x*18)); v.tube([(0, 11.2, -3.2), (x*.8, 9, -3.2), (x*1.4, 6.6, -3)], [.45, .5, .55], 'ruban')
-    v.ell((0, 11.3, -3.4), (.6,)*3, 'ruban')
-def cercueil(v):
-    """Cercueil fermé posé sur deux tréteaux, une rose sur le couvercle. Longueur 24 (vers z)."""
-    def forme(lo, hi, m, e=0.):
-        def f(p):
-            z = p[..., 2]; w = np.interp(z, [-12, -5.5, 12], [3.0, 5.2, 2.7])-e; return np.maximum(np.maximum(np.abs(p[..., 0])-w, np.abs(p[..., 1]-(lo+hi)/2)-(hi-lo)/2), np.abs(z)-12+e)*.85
-        v.pose((-6, lo, -12.3), (6, hi, 12.3), f, m)
-    for z in (-7, 7): v.box((0, 3.4, z), (4.6, .5, .8), 'boisnoir', .15); [v.tube([(x*1.3, 0, z), (x, 3.2, z)], .5, 'boisnoir') for x in (-3.4, 3.4)]
-    forme(4, 8.6, 'boisnoir', .35); forme(8.6, 9.5, 'bois'); forme(9.5, 10.1, 'boisnoir', .8)
-    v.box((0, 10.3, -2.6), (.45, .22, 4.6), 'or', .1); v.box((0, 10.3, -4.4), (2.1, .22, .45), 'or', .1)
-    for z in (-6, 0, 6): 
-        for x in (-1, 1): v.anneau((x*np.interp(z, [-12, -5.5, 12], [3.0, 5.2, 2.7]), 6.2, z), (1, 0, 0), .8, .18, 'or')
-    v.mat('petale', 'velours', '9e1b28'); v.tube([(1.2, 10.5, 7), (.4, 10.6, 3.5)], .14, 'herbe'); v.rose((.3, 10.9, 3), 1.2, 'petale', (-.1, .7, -1))
+    for s, z in ((1, 0), (-1, -1)):
+        for x in range(-9, 9):
+            m = 15 + int(np.floor((x + .5) * s * .8))
+            for y in range(m - 1, m + 3): o[x, y, z] = ('bois', -1.4 if y in (m - 1,) else .4 if y == m + 2 else 0)
+        for x in (-8, 7): o[x, 16 + int(np.floor((x + .5) * s * .8)), z - 1] = ('acier', 0)
+    h = np.random.default_rng(4)
+    for x in range(-6, 6):
+        for y in range(10, 22):
+            r = np.hypot(x + .5, y - 15.5)
+            if 3 <= r < 5.8: o[x, y, -2] = ('vert_f', h.choice((-1.2, -.4, .5)))
+            if 3.6 <= r < 5.2: o[x, y, -3] = ('vert_f', h.choice((-.6, .4, 1.2)))
+    for x, y in ((-5, 17), (3, 19), (4, 13), (-3, 20)): o[x, y, -4] = ('rouge', .4)
+    o.dessin(["nn....nn", "nnnrrnnn", "nnnrrnnn", "nn.nn.nn", "..n..n..", ".n....n."], {'n': ('nuit', -.6), 'r': ('rouge_f', 0)}, -5, -3, y=8)
+    return 1
 
-# --- le hub
-def table_hub(v):
-    """La table de la partie : le village en miniature, une maison par place. Plateau de 24 de large, à 12 de haut."""
-    v.revol((0, 0, 0), Y, [(0, 6.4), (.9, 6), (1.6, 3), (4, 1.9), (8.6, 2.3), (10.2, 6)], 'boisnoir', rond=.15); v.revol((0, 10, 0), Y, [(0, 11.6), (.4, 12), (1.5, 12), (1.9, 11.7)], 'bois', rond=.15); v.anneau((0, 11, 0), Y, 12, .3, 'or'); v.mat('gazon', 'terre', '5c6f3c'); v.mousse = False
-    v.pose((-11, 11, -11), (11, 14, 11), lambda p: np.maximum(np.hypot(p[..., 0], p[..., 2])-10.9, p[..., 1]-(12.2+.5*fbm(p*[.4, 0, .4], 5)))*.8, 'gazon'); v.revol((0, 12, 0), Y, [(0, 3.9), (.65, 3.9)], 'pierre', rond=.1)
-    v.mat('mur', 'pierre', 'cbbd9f'); v.mat('toit', 'pierre', '6b3f35'); v.mat('fenetre', 'lueur', 'ffcf6a')
+
+def cercueil(o):
+    """Cercueil fermé sur deux tréteaux, une rose sur le couvercle. Longueur 24 (vers z)."""
+    for z in (-8, 6):
+        o.poutre(-5, 5, 3, 4, z, z + 2, 'x')
+        for x in (-5, 4): o.poutre(x, x + 1, 0, 3, z, z + 2, 'y')
+    for z in range(-12, 12):
+        r = 3 if z < -10 else 4 if z < -8 else 5 if z < 1 else 4 if z < 8 else 3
+        for x in range(-r, r):
+            for y in range(4, 9): o[x, y, z] = ('cuir_f', .4 if y % 3 else -.8)
+            o[x, 9, z] = ('bois', -1.2 if x % 3 == 0 else .4)
+            if -r < x < r - 1 and -12 < z < 11: o[x, 10, z] = ('bois', -1 if x % 3 == 0 else .8)
+        if z in (-6, 5):
+            for x in (-r - 1, r): o.b(x, x + 1, 6, 7, z - 1, z + 2, 'or_')
+    o.b(-1, 1, 11, 12, -9, 3, 'or_'); o.b(-3, 3, 11, 12, -7, -5, 'or_')
+    o.b(0, 1, 11, 12, 5, 10, 'vert_f', .8); o[1, 11, 7] = ('vert_f', .8); o.b(-1, 2, 11, 13, 3, 6, 'rouge'); o[0, 13, 4] = ('rouge', 1.2)
+    return 1
+
+
+def table_hub(o):
+    """La table de la partie : le village en miniature, une maison par place (HubTable.java compte sur leur cercle)."""
+    o.disque(0, 2, 13, 'cuir_f', .3); o.disque(2, 4, 8, 'cuir_f', .8); o.disque(4, 18, 5, 'bois', -.6); o.disque(18, 20, 11, 'cuir_f', .5)
+    o.disque(20, 24, 24, 'bois'); o.disque(21, 23, 24.3, 'or_', -.2, dedans=23)
+    h = np.random.default_rng(5)
+    for x in range(-22, 22):
+        for z in range(-22, 22):
+            r = np.hypot(x + .5, z + .5)
+            if r < 21.8: o[x, 24, z] = ('vert_b', h.choice((-1, -.4, .3)))
+            if 11.4 <= r < 13 or r < 7.6: o[x, 24, z] = ('gris', h.choice((-1.6, -1, -.5)))
     for i in range(12):
-        a = i*np.pi/6; c = np.array([8.1*np.sin(a), 12.4, 8.1*np.cos(a)]); O = v.L(c, (0, np.degrees(a), 0), 1.); h = 1.5+.35*(i*7 % 3)
-        O.box((0, h/2, 0), (1.05, h/2+.2, 1.05), 'mur', .06); [O.box((s*.62, h+.72, 0), (.95, .13, 1.4), 'toit', .05, tour=(0, 0, -s*47)) for s in (1, -1)]; O.box((0, h+.35, 0), (.5, .5, 1.0), 'mur', .05)
-        O.box((0, h*.52, -1.08), (.3, .35, .08), 'fenetre', .03)
-    v.revol((0, 12.6, 0), Y, [(0, 1.1), (2.6, .95), (2.9, 1.3), (4.9, .1)], 'toit'); v.revol((0, 12.6, 0), Y, [(0, 1.12), (2.7, .97)], 'mur')
-    R = np.random.RandomState(2); v.mat('sapin', 'feuille', '33502f')
-    for i in range(14): a = R.rand()*6.28; r = R.choice([5.4, 10.1]); v.revol((r*np.sin(a), 12.4, r*np.cos(a)), Y, [(0, .7), (1.9, .05)], 'sapin')
-# nom : (sculpture, triangles et texture de près, de loin)
-P, L = 3000, 900
-OBJETS = {f.__name__: (f, t) for f, t in ((horloge, (4500, 1000)), (aiguille, (1200, 400)), (gibet, (5000, 1400)), (beffroi, (3500, 900)), (cloche, (3000, 800)), (main_levee, (2200, 500)), (main_comptee, (2200, 500)), (trone, (5000, 900)), (trone_voile, (1800, 400)),
-          (chevet, (3000, 600)), (fiole, (2200, 500)), (lanterne, (2600, 500)), (longue_vue, (2400, 500)), (dague, (2000, 400)), (encensoir, (3600, 600)), (lettre, (2400, 500)), (porte_barree, (3600, 900)), (cercueil, (3000, 800)), (table_hub, (7000, 1800)))}
-def fait(nom, sortie, pas):
-    t = time.time(); f, (pres, loin) = OBJETS[nom]; v = Fig(pas); v.cou = None; f(v)
-    for n, tri, cote in ((nom, pres, 768), (nom+'_petit', loin, 256)):
-        P_, I, UV, im = v.finit(tri, cote, peindre); Image.fromarray(im).save(f'{sortie}/{n}.png')
-        json.dump({'p': P_.round(2).ravel().tolist(), 'u': UV.round(4).ravel().tolist(), 'i': I.ravel().tolist()}, open(f'{sortie}/{n}.json', 'w'), separators=(',', ':'))
-        if n == nom: lo, hi = P_.min(0).round(1), P_.max(0).round(1)
-    print(nom, lo, hi, round(time.time()-t), 's', flush=True)
+        a = i * np.pi / 6; x, z = (int(round(16.2 * f(a))) for f in (np.sin, np.cos)); t = 3 + i * 7 % 3; toit = ('rouge', 'rouge_f', 'cuir')[i % 3]
+        long = abs(np.sin(a)) > .7                      # le faîte suit le cercle
+        o.b(x - 2, x + 2, 25, 25 + t, z - 2, z + 2, 'creme')
+        for y in range(25, 25 + t):
+            for p in (-2, 1):
+                for q in (-2, 1): o[x + p, y, z + q] = ('cuir_f', .8)
+        for k in range(3):
+            if long: o.b(x - 3 + k, x + 3 - k, 25 + t + k, 26 + t + k, z - 3, z + 3, toit, .3 * k)
+            else: o.b(x - 3, x + 3, 25 + t + k, 26 + t + k, z - 3 + k, z + 3 - k, toit, .3 * k)
+        d = (-int(np.sign(np.sin(a))), 0) if long else (0, -int(np.sign(np.cos(a))))
+        f = (x + (2 if d[0] > 0 else -3), z - 1) if long else (x - 1, z + (2 if d[1] > 0 else -3))
+        for q in range(2): o[f[0] + (0 if long else q), 26, f[1] + (q if long else 0)] = ('braise_c', 0)
+    o.b(-2, 2, 25, 33, -2, 2, 'gris', -.4); o.b(-3, 3, 33, 34, -3, 3, 'gris', -1.2)
+    for k in range(3): o.b(-3 + k, 3 - k, 34 + k * 2, 36 + k * 2, -3 + k, 3 - k, 'bleu_f', .4 * k)
+    for x, z in ((0, -3), (0, 2), (-3, 0), (2, 0)): o[x, 31, z] = ('blanc', 1)
+    for i in range(12):
+        a = (i + .5) * np.pi / 6; x, z = (int(round(19.4 * f(a))) for f in (np.sin, np.cos))
+        o.b(x, x + 1, 25, 26, z, z + 1, 'cuir'); o.b(x - 1, x + 2, 26, 28, z - 1, z + 2, 'vert_f'); o.b(x, x + 1, 28, 29, z, z + 1, 'vert_f', 1)
+    return .5
+
+
+OBJETS = {f.__name__: f for f in (horloge, aiguille, gibet, beffroi, cloche, main_levee, main_comptee, trone, trone_voile, chevet, fiole,
+                                  lanterne, longue_vue, dague, encensoir, lettre, porte_barree, cercueil, table_hub)}
+
+
+def fait(nom, sortie):
+    o = Objet(); taille = np.array(OBJETS[nom](o), float)
+    st = cu.Statuette('objet_' + nom); cu.cubes(st, 'objet', o, lambda q: q * taille)
+    P, U, T, png = cu.fichier(st); cu.copie(sortie, 'objet_' + nom, P, U, T, png)
+    # le trône garde le nom de l'ancien modèle : les villages déjà bâtis le montrent aussi
+    cu.range_modele(f'objet_{nom}', 'trone' if nom == 'trone' else f'objet_{nom}', P, U, T, png)
+    q = np.array(P).reshape(-1, 3) / 100
+    print(nom, len(T) // 3, 'triangles', q.min(0).round(1).tolist(), q.max(0).round(1).tolist())
+
+
 if __name__ == '__main__':
-    for n in sys.argv[2:] or OBJETS: fait(n, sys.argv[1], float(os.environ.get('PAS', .1)))
+    sortie = Path(sys.argv[1]); sortie.mkdir(parents=True, exist_ok=True)
+    for n in sys.argv[2:] or OBJETS: fait(n, sortie)

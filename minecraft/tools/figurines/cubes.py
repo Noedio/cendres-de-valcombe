@@ -179,14 +179,19 @@ def copie(sortie, nom, P, U, T, png):
     (sortie / f'{nom}.json').write_text(json.dumps({'p': P, 'u': U, 'i': T, 't': 'data:image/png;base64,' + base64.b64encode(png).decode()}, separators=(',', ':')))
 
 
+def range_modele(texture, objet, P, U, T, png, modele=None):
+    """Dans le mod : la texture, le modèle et l'objet qui le montre."""
+    modele = modele or texture; nom = f'valcombe:item/figurine/{texture}'
+    (MOD / f'textures/item/figurine/{texture}.png').write_bytes(png)
+    (MOD / f'models/item/{modele}.json').write_text(json.dumps({'fabric:type': 'valcombe:maillage', 'textures': {'t': nom, 'particle': nom}, 'points': P, 'uv': U, 'triangles': T}, separators=(',', ':')))
+    (MOD / f'items/{objet}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'valcombe:item/{modele}'}}, indent=1))
+
+
 def ecrit(st, sortie):
     role = st.role; P, U, T, png = fichier(st); copie(sortie, role, P, U, T, png)
     if role == 'goule':       # la tête seule, pour les toutes petites icônes
         copie(sortie, 'goule_tete', *fichier(assemble(role, 'mal', tete=True)))
-    nom = f'valcombe:item/figurine/{role}'
-    (MOD / f'textures/item/figurine/{role}.png').write_bytes(png)
-    (MOD / f'models/item/figurine_{role}.json').write_text(json.dumps({'fabric:type': 'valcombe:maillage', 'textures': {'t': nom, 'particle': nom}, 'points': P, 'uv': U, 'triangles': T}, separators=(',', ':')))
-    (MOD / f'items/figurine_{role}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'valcombe:item/figurine_{role}'}}, indent=1))
+    range_modele(role, f'figurine_{role}', P, U, T, png, f'figurine_{role}')
     q = np.array(P).reshape(-1, 3) / 100
     return len(T) // 3, q.min(0).round(1).tolist(), q.max(0).round(1).tolist()
 

@@ -109,11 +109,14 @@ class TexturesTest {
 	}
 
 	@Test
-	void texturesDObjetsEn128SansFiltrageForce() throws IOException {
+	void texturesDObjetsEnGrosPixelsSansFiltrageForce() throws IOException {
 		int n = 0;
 		for (String dir : List.of("item/scene", "item/objets", "item/outils")) {
 			for (Path p : list(ASSETS.resolve("textures/" + dir), "*.png")) {
-				assertSize(p, 128, 128);
+				// Les visages des jetons sont réduits depuis une photo ; le reste est en vrais pixels, 32 par objet ou 16 par bloc.
+				int cote = p.getFileName().toString().matches("role_(?!e_).*") ? 128 : header(p)[0];
+				assertTrue(cote == 128 || cote == 32 || cote == 16, "taille inattendue : " + p);
+				assertSize(p, cote, cote);
 				// Les textures d'objets vont dans l'atlas des objets : pas de .mcmeta de texture seule
 				assertFalse(Files.exists(p.resolveSibling(p.getFileName() + ".mcmeta")), "mcmeta inattendu : " + p);
 				n++;

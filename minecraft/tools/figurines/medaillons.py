@@ -198,6 +198,15 @@ def un_role(photos, role, fond_bien, fond_mal, mauvais):
     (mal if mauvais else bien).save(CLIENT / f"item/scene/role_{role}.png", optimize=True)
     Image.open(photos / f"statuettes/{role}.png").resize((420, 720), Image.LANCZOS).save(
         PAGE / f"statuettes/{role}.webp", quality=84, method=6)
+    portrait(Image.open(photos / f"statuettes/{role}.png")).save(CLIENT / f"gui/livre/{role}.png", optimize=True)
+
+
+def portrait(photo):
+    """Le portrait du livre (4 de large pour 5 de haut) : la statuette entière, à la même échelle pour tous les rôles."""
+    l, h = photo.size
+    cadre = Image.new("RGBA", (h * 4 // 5, h))
+    cadre.paste(photo, ((h * 4 // 5 - l) // 2, 0))
+    return leger(cadre.resize((384, 480), Image.LANCZOS))
 
 
 def camps():

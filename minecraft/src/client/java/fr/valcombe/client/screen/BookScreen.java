@@ -271,7 +271,7 @@ public abstract class BookScreen extends HdScreen {
 		return () -> minecraft.gui.setScreen(screen.get());
 	}
 
-	/** Le portrait gravé d'un rôle (4 de large pour 5 de haut) ; un rôle créé, sans portrait, montre son jeton. */
+	/** Le portrait d'un rôle, sa statuette (4 de large pour 5 de haut) ; un rôle créé, sans portrait, montre son jeton. */
 	protected static void portrait(Hd hd, Role role, int x, int y, int w, int h) {
 		if (role == null) {
 			return;

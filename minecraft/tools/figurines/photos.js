@@ -1,6 +1,6 @@
 // Photographie les statuettes sur fond transparent, selon les cadres de cadres.json (bustes des jetons, statuettes entières, logos) :
 //   node photos.js <dossier des maillages json> <dossier de sortie>
-// Le dossier des maillages contient aussi three-lib.js (voir portraits.js). Demande Playwright. Quelques secondes.
+// Le dossier des maillages contient aussi three-lib.js (three.js). Demande Playwright. Quelques secondes.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const http = require('http');

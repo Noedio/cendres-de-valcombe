@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * La scène 3D de la place : trônes, jetons en relief, étiquettes, horloge de vote géante,
- * mains levées, gibet et sellette de l'accusé, cloche et lutrin du Conteur. Les objets sont sculptés
+ * mains levées, gibet et sellette de l'accusé, cloche et lutrin du Conteur. Les objets sont en cubes
  * (tools/figurines/objets.py, modèles « objet_… »). Tout est fait d'entités d'affichage marquées
  * « vc_scene » : le serveur les déplace, le client les anime (interpolation).
  *
@@ -428,7 +428,7 @@ final class Stage {
 		}
 	}
 
-	/** Les mains levées, sculptées, au trône de chaque votant : bleues tant que l'aiguille n'est pas passée, dorées une fois comptées. */
+	/** Les mains levées, au trône de chaque votant : bleues tant que l'aiguille n'est pas passée, dorées une fois comptées. */
 	private void setHands(Map<String, String> wanted) {
 		for (String n : new ArrayList<>(hands.keySet())) {
 			if (!wanted.containsKey(n)) {

@@ -31,8 +31,8 @@ ROLE_ICONS = ROOT / "src/main/resources/assets/valcombe/textures/gui/roles"
 TAILLE = 128  # côté des textures, en pixels
 
 
-def save(img, path):
-    img.enregistrer(path)
+def save(img, path, cases=32):
+    img.en_pixels(cases).enregistrer(path)
 
 
 def lit(c, f):
@@ -174,46 +174,6 @@ def token_model(front, back):
     return {"parent": "valcombe:item/jeton_disque", "textures": {"front": front, "back": back, "particle": back}}
 
 
-def throne_model():
-    """Trône sculpté ; le dossier est du côté +Z (sud). Pieds tournés, coussin de velours,
-    accoudoirs à volutes, haut dossier encadré d'or, montants à pommeaux et fronton."""
-    wood, dark, trim, vel = "#wood", "#dark", "#trim", "#cushion"
-    el = [
-        # Pieds tournés et sabots dorés
-        box([1.5, 0, 1.5], [3.5, 7, 3.5], dark), box([12.5, 0, 1.5], [14.5, 7, 3.5], dark),
-        box([1.5, 0, 12.5], [3.5, 7, 14.5], dark), box([12.5, 0, 12.5], [14.5, 7, 14.5], dark),
-        box([1, 0, 1], [4, 1, 4], trim), box([12, 0, 1], [15, 1, 4], trim),
-        box([1, 0, 12], [4, 1, 15], trim), box([12, 0, 12], [15, 1, 15], trim),
-        # Traverses basses
-        box([3.5, 2, 2], [12.5, 3, 3], wood), box([3.5, 2, 13], [12.5, 3, 14], wood),
-        # Assise et coussin de velours (qui déborde un peu)
-        box([1, 7, 1], [15, 9, 15], wood),
-        box([0.8, 8.6, 0.8], [15.2, 9, 1.4], trim),
-        box([2, 9, 1.5], [14, 10.6, 13], vel),
-        # Montants du dossier et pommeaux
-        box([1, 9, 12.5], [3, 29, 15], dark), box([13, 9, 12.5], [15, 29, 15], dark),
-        box([0.5, 29, 12], [3.5, 31, 15.5], trim), box([12.5, 29, 12], [15.5, 31, 15.5], trim),
-        # Dossier : panneau, cadre doré, velours capitonné
-        box([3, 10, 13.5], [13, 28, 14.5], wood),
-        box([3.5, 11, 13], [12.5, 27, 13.5], trim),
-        box([4, 11.5, 12.6], [12, 26.5, 13], vel),
-        # Fronton en gradins et losange doré
-        box([4, 28, 13], [12, 29.5, 15], wood), box([5.5, 29.5, 13], [10.5, 31, 15], wood),
-        box([7, 31, 13.2], [9, 32, 14.8], trim),
-        box([7.2, 27.3, 12.4], [8.8, 28.9, 12.7], trim),
-        # Accoudoirs et volutes
-        box([1, 13, 3], [3, 14.5, 12.5], dark), box([13, 13, 3], [15, 14.5, 12.5], dark),
-        box([0.6, 9, 1.2], [3.4, 15.5, 3.6], wood), box([12.6, 9, 1.2], [15.4, 15.5, 3.6], wood),
-        box([0.4, 15.5, 1], [3.6, 16.3, 3.8], trim), box([12.4, 15.5, 1], [15.6, 16.3, 3.8], trim),
-    ]
-    return {
-        "textures": {"wood": "minecraft:block/dark_oak_planks", "dark": "minecraft:block/stripped_dark_oak_log",
-                     "trim": "minecraft:block/gold_block", "cushion": "minecraft:block/red_wool",
-                     "particle": "minecraft:block/dark_oak_planks"},
-        "elements": el,
-    }
-
-
 def lectern_model():
     """Lutrin portant un grand livre ouvert ; le lecteur se tient côté +Z."""
     return {
@@ -293,19 +253,21 @@ def flame():
 
 
 def skull_face():
-    """Face du crâne : os marbré, orbites creuses à lueur d'âme, cavité nasale, dents."""
-    img = matiere((226, 219, 196), 0.07, 0.05, 3)
-    img.relief, img.biseau, img.degrade = 0.9, 0.6, 0.0
-    sombre = (40, 30, 34)
-    for cx in (4.5, 11.5):
-        img.poly([(cx - 2, 6), (cx + 2, 6), (cx + 1.8, 7.6), (cx + 0.6, 9), (cx - 0.6, 9), (cx - 1.8, 7.6)], sombre, creux=True)
-        img.halo(cx, 7.4, 2.1, (110, 220, 230), 0.9)
-        img.disc(cx, 7.4, 0.55, (190, 250, 255), relief=0)
-    img.poly([(8, 9), (9, 10.9), (8, 10.5), (7, 10.9)], (90, 76, 70), creux=True)
-    img.rect(3.8, 11.8, 12.2, 13.2, sombre, creux=True)
-    for x in range(4, 12):  # dents
-        img.rect(x + 0.12, 11.9, x + 0.88, 13.1, (214, 206, 184), relief=0.5)
-    img.chemin([(10.4, 1.2), (9.6, 3), (10.6, 4.3)], lit((226, 219, 196), 0.65), 0.2, relief=0)
+    """Face du crâne, dessinée au pixel : orbites creuses à lueur d'âme, cavité nasale, dents."""
+    img = D.Toile(16, 16, TAILLE / 16)
+    img.coller(matiere((226, 219, 196), 0.07, 0.05, 3), 0, 0)
+    sombre, ame, coeur, fente = (40, 30, 34), (92, 196, 206), (200, 250, 255), (150, 136, 118)
+    for x in (2, 10):
+        img.rect(x, 5, x + 4, 9, sombre, relief=0)
+        img.rect(x + 1, 6, x + 3, 8, ame, relief=0)
+    img.rect(4, 6, 5, 7, coeur, relief=0)
+    img.rect(12, 6, 13, 7, coeur, relief=0)
+    img.rect(7, 9, 9, 11, sombre, relief=0)
+    img.rect(3, 12, 13, 14, sombre, relief=0)
+    for x in range(3, 13, 2):  # dents
+        img.rect(x, 12, x + 1, 14, (236, 230, 210), relief=0)
+    for x, y in ((10, 0), (10, 1), (9, 2), (10, 3)):  # fêlure
+        img.rect(x, y, x + 1, y + 1, fente, relief=0)
     return img
 
 
@@ -337,12 +299,12 @@ def skull_model(candle):
 
 
 def write_hats():
-    save(matiere((34, 30, 38), 0.1, 0.06, 1, 0.3, (0.7, 0.12)), TEX / "feutre.png")
-    save(ribbon(), TEX / "ruban.png")
-    save(matiere((236, 228, 206), 0.04, 0.02, 4, 0.25), TEX / "cire.png")
-    save(flame(), TEX / "flamme.png")
-    save(matiere((214, 206, 184), 0.07, 0.06, 6), TEX / "os.png")
-    save(skull_face(), TEX / "crane.png")
+    save(matiere((34, 30, 38), 0.1, 0.06, 1, 0.3, (0.7, 0.12)), TEX / "feutre.png", 16)
+    save(ribbon(), TEX / "ruban.png", 16)
+    save(matiere((236, 228, 206), 0.04, 0.02, 4, 0.25), TEX / "cire.png", 16)
+    save(flame(), TEX / "flamme.png", 16)
+    save(matiere((214, 206, 184), 0.07, 0.06, 6), TEX / "os.png", 16)
+    save(skull_face(), TEX / "crane.png", 16)
     write_item("chapeau_mort", hat_model(False))
     write_item("chapeau_mort_vote", hat_model(True))
     write_item("crane_mort", skull_model(False))
@@ -512,7 +474,7 @@ def write_objects():
     save(square(), obj / "equerre.png")
     save(leather(), obj / "cuir.png")
     save(pages(), obj / "pages.png")
-    save(clasp(), obj / "fermoir.png")
+    save(clasp(), obj / "fermoir.png", 16)
     write_item("plume", flat_item("valcombe:item/objets/plume", handheld=True))
     write_item("baton", flat_item("valcombe:item/objets/baton", handheld=True))
     write_item("equerre", flat_item("valcombe:item/objets/equerre", handheld=True))
@@ -539,7 +501,6 @@ def main():
         write_item(f"jeton_{nom}", token_model(f"valcombe:item/scene/role_{nom}", back))
         # Icône plate, pour les menus en coffre (le jeton 3D se lit mal de face dans un inventaire)
         write_item(f"icone_{nom}", flat_item(f"valcombe:item/scene/role_{nom}"))
-    write_item("trone", throne_model())
     write_item("lutrin", lectern_model())
     write_hats()
     write_objects()

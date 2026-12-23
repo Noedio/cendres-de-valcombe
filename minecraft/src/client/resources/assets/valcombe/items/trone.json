@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "valcombe:item/trone"
+  "model": "valcombe:item/objet_trone"
  }
 }

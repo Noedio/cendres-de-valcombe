@@ -119,8 +119,8 @@ def smooth(a, b, v):
 
 
 def save(img, name, lisse=True):
-    """Écrit une texture d'interface haute résolution (avec son .mcmeta de filtrage lisse)."""
-    img.enregistrer(OUT / name, lisse=lisse)
+    """Écrit une icône d'interface en gros pixels (deux par unité), agrandie, avec son .mcmeta de filtrage lisse."""
+    img.en_pixels(2 * img.lw, img.w // (2 * img.lw)).enregistrer(OUT / name, lisse=lisse)
 
 
 # ---------------------------------------------------------------------------
@@ -325,7 +325,7 @@ def dessiner_icone(nom, taille=ICONE):
 
 
 def icon(name):
-    dessiner_icone(name).enregistrer(ROLES / (name + ".png"), lisse=True)
+    dessiner_icone(name).en_pixels(32, ICONE // 32).enregistrer(ROLES / (name + ".png"), lisse=True)
 
 
 # Emblèmes des boutons, des lieux et des fiches de partie (32 unités, mêmes couleurs)
