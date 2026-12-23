@@ -800,6 +800,7 @@
     </Style>
 
     <Style TargetType="ToolTip">
+      <Setter Property="FontFamily" Value="{StaticResource Body}"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="FontSize" Value="{StaticResource TxSmall}"/>
       <Setter Property="Template">

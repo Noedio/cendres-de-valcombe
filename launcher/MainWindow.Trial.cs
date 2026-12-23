@@ -418,7 +418,7 @@ public partial class MainWindow
         Tell("Les astres répondent " + (yes ? "oui" : "non"),
             yes ? $"{names} : l'un des deux passe pour le Démon." : $"{names} : aucun des deux n'est le Démon.",
             yes ? "Attention : un innocent, toujours le même, passe aussi pour le Démon à tes yeux. Un oui est un indice, pas une preuve."
-                : "C'est une bonne nouvelle : tu peux leur parler plus librement.", "Je me rendors");
+                : "Bonne nouvelle, mais un Sbire peut encore se cacher parmi eux.", "Je me rendors");
     }
 
     private async Task WakeUpAsync()

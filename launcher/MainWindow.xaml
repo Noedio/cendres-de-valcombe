@@ -97,7 +97,7 @@
           <Grid x:Name="PageHome">
             <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Width="560" Margin="0,0,0,18">
               <TextBlock x:Name="EveningKicker" Text="Prochaine soirée" FontSize="{StaticResource TxLead}" FontWeight="Medium" Foreground="{StaticResource Gold}" Visibility="Collapsed"/>
-              <TextBlock x:Name="EveningTitle" Text="Un Démon parmi vous" FontFamily="{StaticResource Title}" FontSize="{StaticResource TxDisplay}"
+              <TextBlock x:Name="EveningTitle" Text="Un Démon parmi vous" FontFamily="{StaticResource Title}" FontSize="36"
                          Foreground="{StaticResource Ink}" LineHeight="50" TextWrapping="Wrap"/>
               <TextBlock x:Name="EveningDetail" Style="{StaticResource Hint}" FontSize="{StaticResource TxLead}" LineHeight="24" Foreground="{StaticResource Parch}" Margin="0,8,0,0"
                          Visibility="Collapsed"/>
