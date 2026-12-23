@@ -288,7 +288,7 @@ public final class MapPlacer {
 	}
 
 	/** La suite de blocs qui remet à plat la boîte [a, b] (bornes comprises), rangée par rangée en partant du bas. */
-	private static BuildQueue.Part flatPart(BlockPos a, BlockPos b) {
+	static BuildQueue.Part flatPart(BlockPos a, BlockPos b) {
 		int x0 = a.getX();
 		int y0 = a.getY();
 		int z0 = a.getZ();
@@ -321,7 +321,7 @@ public final class MapPlacer {
 	}
 
 	/** Retire les décors en entités (trônes sculptés, panneaux...) de l'ancienne carte et de l'emprise de la nouvelle. */
-	private static void removeDecor(ServerLevel level, PlacedMap old, PlacedMap map) {
+	static void removeDecor(ServerLevel level, PlacedMap old, PlacedMap map) {
 		List<Entity> gone = new ArrayList<>();
 		for (Entity en : level.getAllEntities()) {
 			BlockPos p = en.blockPosition();
@@ -494,7 +494,7 @@ public final class MapPlacer {
 			throw new GameException("Nom de carte : 50 caractères au plus.");
 		}
 		PlacedMap map = new PlacedMap(id, name, level.dimension(), marks, layout.genere(), layout.theme(), layout.places(),
-			layout.taille(), layout.maisons(), layout.salle(), rayon, hauteur);
+			layout.taille(), layout.maisons(), layout.salle(), rayon, hauteur, layout.batiments());
 		checkInside(level, map);
 		MapStore.checkDef(map.toDef()); // une carte qu'on ne pourrait pas recharger n'est pas préparée
 		int side = 2 * rayon + 1;

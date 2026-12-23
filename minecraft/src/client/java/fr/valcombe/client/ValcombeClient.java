@@ -25,6 +25,7 @@ public final class ValcombeClient implements ClientModInitializer {
 	private static KeyMapping signKey;
 	private static KeyMapping roleKey;
 	private static KeyMapping voiceKey;
+	private static KeyMapping undoKey;
 
 	/**
 	 * Le nom de la touche que le joueur a réglée pour ce geste (« J » par défaut pour le menu), pour l'écrire dans les
@@ -83,6 +84,9 @@ public final class ValcombeClient implements ClientModInitializer {
 		NightTable.register();
 		ClientTickEvents.END_CLIENT_TICK.register(client -> ScreenRouter.tick());
 		Ghost.register();
+		MapHand.register();
+		fr.valcombe.client.screen.EtabliScreen.register();
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(MapHand::forget));
 		BuildSelection.register();
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("valcombe", "main"));
 		menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.menu", InputConstants.KEY_J, category));
@@ -90,6 +94,7 @@ public final class ValcombeClient implements ClientModInitializer {
 		signKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.sign", InputConstants.KEY_G, category));
 		roleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.role", InputConstants.KEY_K, category));
 		voiceKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.voice", InputConstants.KEY_B, category));
+		undoKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.valcombe.undo", InputConstants.KEY_BACKSPACE, category));
 		// Clic droit sur un joueur, de jour : ce qu'on peut faire avec lui. La plume et le bâton gardent leur propre geste.
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (!level.isClientSide() || hand != InteractionHand.MAIN_HAND || Minecraft.getInstance().gui.screen() != null
@@ -122,6 +127,11 @@ public final class ValcombeClient implements ClientModInitializer {
 			}
 			while (roleKey.consumeClick()) {
 				Hud.showCard(); // revoir sa carte de rôle
+			}
+			while (undoKey.consumeClick()) {
+				if (client.gui.screen() == null && client.player != null) {
+					MapHand.undo(client.player.input.keyPresses.shift());
+				}
 			}
 			while (menuKey.consumeClick()) {
 				if (client.gui.screen() == null) {

@@ -138,7 +138,8 @@ public final class Vignettes {
 	/** Le client demande cette vignette (sur le fil du serveur). */
 	static void request(ServerPlayer p, String key) {
 		Vignettes v = current;
-		if (v == null || p == null || key == null || key.length() > 120 || !Atelier.isOperator(p)) {
+		if (v == null || p == null || key == null || key.length() > 120
+			|| !Atelier.isOperator(p) && !(key.startsWith("structure:") && MapWorkshop.invited(p))) {
 			return;
 		}
 		v.handle(p, key);

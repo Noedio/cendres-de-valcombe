@@ -71,6 +71,8 @@ public final class MapStore {
 		public List<double[]> orientations;
 		/** Salle de convocation (où le Conteur reçoit un joueur à l'écart), ou null. */
 		public int[] convocation;
+		/** Bâtiments que la main de l'atelier sait reprendre, relatifs au centre (absent : carte d'avant ce suivi). */
+		public List<Village.Batiment> batiments;
 	}
 
 	private final Path dir;
@@ -316,6 +318,7 @@ public final class MapStore {
 		d.sieges = v.relSeats();
 		d.logis = v.relHouses();
 		d.orientations = v.relSeatYaws();
+		d.batiments = v.relBatiments();
 		d.convocation = v.relConvocation();
 		checkDef(d); // avant de calculer l'aperçu : une carte qu'on ne pourrait pas recharger n'est pas enregistrée
 		return writeMap(d, clip, McHost.topView(level, c, r));

@@ -406,6 +406,39 @@ final class Clip {
 		return new Clip(width, height, length, pal, out, outData);
 	}
 
+	/**
+	 * Ce volume sans son terrain (de même taille) : les cases que rien ne distingue de lui restent vides. L'air n'est gardé
+	 * que sous un bloc gardé : c'est l'intérieur d'un bâtiment, qui doit rester creux là où on le reposera.
+	 */
+	Clip minus(Clip terrain) {
+		int[] out = new int[cells.length];
+		Arrays.fill(out, EMPTY);
+		Map<Integer, CompoundTag> outData = new HashMap<>();
+		for (int z = 0; z < length; z++) {
+			for (int x = 0; x < width; x++) {
+				boolean roof = false;
+				for (int y = height - 1; y >= 0; y--) {
+					int i = index(x, y, z);
+					if (cells[i] == EMPTY) {
+						continue;
+					}
+					BlockState s = palette.get(cells[i]);
+					BlockState ground = terrain.cells[i] == EMPTY ? null : terrain.palette.get(terrain.cells[i]);
+					if (s.isAir() ? !roof : s == ground) {
+						continue;
+					}
+					out[i] = cells[i];
+					roof |= !s.isAir();
+					CompoundTag d = data.get(i);
+					if (d != null) {
+						outData.put(i, d);
+					}
+				}
+			}
+		}
+		return new Clip(width, height, length, palette, out, outData);
+	}
+
 	// ------------------------------------------------------------------
 	// Orienter et poser
 	// ------------------------------------------------------------------

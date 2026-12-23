@@ -64,6 +64,13 @@ final class TestKit {
 		ctx.waitTicks(10);
 	}
 
+	/** À l'arrivée dans un atelier carte, la vue du ciel s'ouvre d'elle-même : la refermer, les pieds sur terre. */
+	static void land(ClientGameTestContext ctx) {
+		waitClient(ctx, 100, mc -> fr.valcombe.client.screen.SkyScreen.isOpen());
+		ctx.setScreen(() -> null);
+		ctx.waitTicks(4);
+	}
+
 	/** Une commande tapée dans le chat (sans la première barre : « /set stone » pour //set stone), puis dix ticks. */
 	static void type(ClientGameTestContext ctx, String command) {
 		ctx.runOnClient(mc -> mc.player.connection.sendCommand(command));

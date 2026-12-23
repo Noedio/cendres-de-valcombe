@@ -575,11 +575,11 @@ public class RecetteGameTest implements FabricClientGameTest {
 		shot(ctx, "ateliers-ouverts");
 		String atelier = st.atelier;
 		check(waitFor(ctx, world, 4000, s -> mw().idle(atelier) && in(s, me, atelier)), "village bâti dans son atelier, joueur conduit dedans");
-		ctx.setScreen(() -> null);
+		TestKit.land(ctx);
 		st.seats = server.computeOnServer(s -> mw().marks(atelier).seatCount());
 		check(st.seats == 10, "dix trônes posés : " + st.seats);
 		check(waitFor(ctx, world, 100, s -> hasItem(s, me, ValcombeUi::isWand)
-			&& hasItem(s, me, i -> ValcombeUi.mapTool(i) == ValcombeUi.MapTool.SEAT)), "baguette de construction et outils de repères donnés à l'entrée");
+			&& hasItem(s, me, i -> ValcombeUi.mapTool(i) == ValcombeUi.MapTool.HAND)), "baguette de construction et main donnés à l'entrée");
 		check(waitClient(ctx, 100, mc -> mc.player.connection.getCommands().getRoot().getChild("/set") != null),
 			"WorldEdit permis dans l'atelier (//set dans l'arbre des commandes)");
 		BlockPos center = server.computeOnServer(s -> mw().marks(atelier).center());
@@ -611,7 +611,7 @@ public class RecetteGameTest implements FabricClientGameTest {
 		shot(ctx, "worldedit-set");
 
 		// Outils de repères : un onzième trône, compté par l'atelier.
-		check(hold(ctx, world, me, i -> ValcombeUi.mapTool(i) == ValcombeUi.MapTool.SEAT), "outil « Carte : trône » en main");
+		check(hold(ctx, world, me, i -> ValcombeUi.mapTool(i) == ValcombeUi.MapTool.HAND), "outil « Carte : main » en main");
 		BlockPos seatAt = server.computeOnServer(s -> {
 			List<BlockPos> avoid = new ArrayList<>(markers(atelier));
 			avoid.add(a);

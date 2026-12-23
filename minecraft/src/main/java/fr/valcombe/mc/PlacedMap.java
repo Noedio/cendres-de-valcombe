@@ -24,14 +24,15 @@ import net.minecraft.world.level.Level;
  * @param salle     village généré avec sa salle d'attente
  * @param rayon     demi-largeur de l'emprise, en blocs, autour du centre
  * @param hauteur   hauteur de l'emprise, les MapStore.BELOW rangées sous la place comprises
+ * @param batiments bâtiments que l'atelier sait reprendre, relatifs au centre (null : carte d'avant ce suivi)
  */
 public record PlacedMap(String mapId, String nom, ResourceKey<Level> dimension, MapMarks marks, boolean genere, String theme,
-		int places, int taille, boolean maisons, boolean salle, int rayon, int hauteur) {
+		int places, int taille, boolean maisons, boolean salle, int rayon, int hauteur, List<Village.Batiment> batiments) {
 
 	/** La carte de cette fiche, sa place posée en center dans le monde dimension. */
 	public static PlacedMap of(MapStore.MapDef d, ResourceKey<Level> dimension, BlockPos center) {
 		return new PlacedMap(d.id, d.nom, dimension, MapMarks.of(d, center), d.genere, d.theme, d.places, d.taille, d.maisons, d.salle,
-			d.rayon, d.height());
+			d.rayon, d.height(), d.batiments);
 	}
 
 	/** Le centre de la place (le bloc du sol). */
@@ -59,12 +60,13 @@ public record PlacedMap(String mapId, String nom, ResourceKey<Level> dimension, 
 
 	/** La même carte, sous un autre identifiant et un autre nom (une capture rangée dans la bibliothèque). */
 	public PlacedMap renamed(String id, String name) {
-		return new PlacedMap(id, name, dimension, marks, genere, theme, places, taille, maisons, salle, rayon, hauteur);
+		return new PlacedMap(id, name, dimension, marks, genere, theme, places, taille, maisons, salle, rayon, hauteur, batiments);
 	}
 
 	/** La même carte, avec une autre emprise (rayon et hauteur). */
 	public PlacedMap resized(int newRayon, int newHauteur) {
-		return new PlacedMap(mapId, nom, dimension, marks, genere, theme, places, taille, maisons, salle, newRayon, newHauteur);
+		return new PlacedMap(mapId, nom, dimension, marks, genere, theme, places, taille, maisons, salle, newRayon, newHauteur,
+			batiments);
 	}
 
 	/** La fiche de bibliothèque de cette carte : réglages, emprise, repères relatifs au centre. */
@@ -80,6 +82,7 @@ public record PlacedMap(String mapId, String nom, ResourceKey<Level> dimension, 
 		d.salle = salle;
 		d.rayon = rayon;
 		d.hauteur = hauteur;
+		d.batiments = batiments;
 		marks.writeTo(d);
 		return d;
 	}
@@ -93,6 +96,7 @@ public record PlacedMap(String mapId, String nom, ResourceKey<Level> dimension, 
 		Village v = Village.restored(center(), genere, theme, places, taille, maisons, salle, d.sieges, d.logis, d.convocation);
 		v.setLibrary(mapId, nom);
 		v.setRelSeatYaws(d.orientations);
+		v.setRelBatiments(batiments);
 		return v;
 	}
 

@@ -187,6 +187,7 @@ public class BuildWorkshopGameTest implements FabricClientGameTest {
 
 			// 2. Dans l'atelier, en opérateur : créatif, baguette, commandes de WorldEdit, sélection dessinée en 3D.
 			go(ctx, world, me, atelier);
+			TestKit.land(ctx);
 			check(server.computeOnServer(s -> player(s, me).gameMode.getGameModeForPlayer() == GameType.CREATIVE), "mode créatif dans l'atelier");
 			check(server.computeOnServer(s -> hasWand(s, me)), "baguette de construction donnée");
 			check(!Boolean.FALSE.equals(permission(world, me, "region.set")), "WorldEdit permis à l'opérateur dans l'atelier");

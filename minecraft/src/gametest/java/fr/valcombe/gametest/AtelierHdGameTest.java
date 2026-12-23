@@ -680,7 +680,7 @@ public class AtelierHdGameTest implements FabricClientGameTest {
 		check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof StructureSheetPage p && p.structureId().equals(sid)), "fiche de la structure");
 		check(ctx.computeOnClient(mc -> AtelierPage.current().trailLabels().equals(List.of("Atelier", "Structures", sname))),
 			"fil d'Ariane : Atelier › Structures › " + sname);
-		check(primary(ctx, StructureSheetPage.TAKE), "« Prendre en main » mis en avant");
+		check(primary(ctx, StructureSheetPage.EDIT), "« Modifier » mis en avant");
 		shot(ctx, "18-fiche-structure");
 
 		// Une action réelle : renommée sur place, puis supprimée après confirmation.

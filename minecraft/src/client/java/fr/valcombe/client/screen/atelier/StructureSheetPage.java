@@ -18,6 +18,7 @@ import java.util.List;
  * rayon, son état, sa taille, son repère, et ses actions :
  * <ul>
  * <li><b>Prendre en main</b> : l'outil de pose (le fantôme suit le regard, clic droit pour la poser) ;</li>
+ * <li><b>Modifier</b> : sur l'Établi ({@link fr.valcombe.client.screen.EtabliScreen}), élément par élément, à la souris ;</li>
  * <li><b>Voir en 3D</b> : la maquette qui tourne ({@link StructureViewerScreen}) ;</li>
  * <li><b>Aller sur sa parcelle</b> : dans l'atelier structures, devant son pupitre, pour la retoucher avec WorldEdit ;</li>
  * <li>une structure fournie modifiée : <b>Revenir à l'originale</b> (confirmé) ; une structure à vous : <b>Renommer…</b>
@@ -26,6 +27,7 @@ import java.util.List;
  */
 public class StructureSheetPage extends AtelierPage {
 	public static final String TAKE = "Prendre en main";
+	public static final String EDIT = "Modifier";
 	public static final String VIEW_3D = "Voir en 3D";
 	public static final String GO_PLOT = "Aller sur sa parcelle";
 	public static final String REVERT = "Revenir à l'originale";
@@ -169,12 +171,18 @@ public class StructureSheetPage extends AtelierPage {
 
 	private void buildActions(JsonObject s, int x, int w, int half) {
 		int top = actionsTop();
-		boolean held = id.equals(StructuresPage.held());
-		HdButton take = button(x, top, w, TAKE, () -> {
-			StructuresPage.take(id);
+		button(x, top, half, EDIT, () -> {
+			fr.valcombe.client.screen.EtabliScreen.open(id);
 			onClose();
+		}).primary().tooltip("Portes, fenêtres, toit, meubles, taille : ajouter, enlever, changer, à la souris.");
+		boolean held = id.equals(StructuresPage.held());
+		HdButton take = button(x + half + 6, top, w - half - 6, TAKE, () -> {
+			StructuresPage.take(id);
+			if (minecraft.gui.screen() == this) {
+				onClose(); // dans un atelier carte, la vue du ciel a déjà pris la place
+			}
 		});
-		take.primary().tooltip(held ? "Elle est déjà en main : l'écran se ferme, son fantôme suit votre regard."
+		take.tooltip(held ? "Elle est déjà en main : l'écran se ferme, son fantôme suit votre regard."
 			: "L'outil de pose : son fantôme suit votre regard, clic droit pour la poser. Dans une partie, le mode construction s'ouvre.");
 		int y2 = top + 22;
 		button(x, y2, half, VIEW_3D, () -> go(new StructureViewerScreen(id, () -> new StructureSheetPage(id))))

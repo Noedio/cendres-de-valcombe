@@ -69,7 +69,7 @@ public class AteliersFinitionsGameTest implements FabricClientGameTest {
 			String atelier = server.computeOnServer(s -> ValcombeMod.worlds().create(WorldKind.ATELIER_CARTE, "Finitions " + n).id());
 			server.runOnServer(s -> ValcombeMod.travel().go(player(s, me), atelier, null));
 			check(waitFor(ctx, world, 200, s -> player(s, me).level() == ValcombeMod.worlds().level(atelier)), "arrivée dans l'atelier");
-			ctx.waitTicks(40);
+			TestKit.land(ctx);
 
 			// 1. Pas d'annonce de progrès : la règle, dans le monde de l'atelier et pour le serveur.
 			check(server.computeOnServer(s -> !ValcombeMod.worlds().level(atelier).getGameRules().get(GameRules.SHOW_ADVANCEMENT_MESSAGES)

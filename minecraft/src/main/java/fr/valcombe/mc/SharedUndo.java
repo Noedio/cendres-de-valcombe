@@ -353,10 +353,15 @@ public final class SharedUndo {
 			return out;
 		}
 
-		/** Ce geste vient d'être défait par l'« annuler » commun : il passe dans la liste à rétablir (sauf un repère). */
+		/** Ce geste vient d'être défait par l'« annuler » commun : il passe dans la liste à rétablir (sauf un repère d'une partie). */
 		public void undid(Entry e) {
+			undid(e, e.stack() != Stack.MARKERS);
+		}
+
+		/** Comme {@link #undid(Entry)} ; redo : sa pile saura le refaire (les repères d'un atelier carte, oui). */
+		public void undid(Entry e, boolean redo) {
 			done.remove(e);
-			if (e.stack() != Stack.MARKERS) {
+			if (redo) {
 				undone.add(e);
 			}
 			if (e.stack() != Stack.WORLDEDIT) {
@@ -583,12 +588,12 @@ public final class SharedUndo {
 	 * le monde de la partie, une pose de structure là où travaille l'éditeur. Sans cela, un opérateur dans un atelier
 	 * retoucherait les repères de la partie à distance, ou l'éditeur oublierait son historique en changeant de monde.
 	 */
-	private void checkPlace(ServerPlayer p, Stack stack) {
+	private void checkPlace(ServerPlayer p, Stack stack, boolean redo) {
 		if (stack == Stack.MARKERS && gameOf(p) == null && !inMapWorkshop(p)) {
 			throw new GameException("les repères se défont là où ils ont été posés : le monde de leur partie ou l'atelier de la carte "
 				+ "(Menu J › Mondes).");
 		}
-		if (stack == Stack.MARKERS && inMapWorkshop(p) && ValcombeMod.mapWorkshop().markerUndoDepth(p.level()) == 0) {
+		if (!redo && stack == Stack.MARKERS && inMapWorkshop(p) && ValcombeMod.mapWorkshop().markerUndoDepth(p.level()) == 0) {
 			throw new GameException("les derniers repères modifiés sont ceux d'une autre carte : ils se défont dans son monde.");
 		}
 		if (stack == Stack.MARKERS && !inMapWorkshop(p) && gameOf(p) != null && gameOf(p).markerUndoDepth() == 0) {
@@ -659,7 +664,7 @@ public final class SharedUndo {
 			int n = e.stack() == Stack.STRUCTURES ? run.size() : 1;
 			String msg;
 			try {
-				checkPlace(p, e.stack());
+				checkPlace(p, e.stack(), false);
 				msg = switch (e.stack()) {
 					case WORLDEDIT -> worldEdit.undo(p);
 					case STRUCTURES -> editor.undo(p, n);
@@ -673,7 +678,7 @@ public final class SharedUndo {
 				break;
 			}
 			for (int i = 0; i < n; i++) {
-				journal.undid(run.get(i));
+				journal.undid(run.get(i), e.stack() != Stack.MARKERS || inMapWorkshop(p));
 			}
 			count += n;
 			left -= n;
@@ -706,11 +711,11 @@ public final class SharedUndo {
 			these.forEach(journal::redoing);
 			String msg;
 			try {
-				checkPlace(p, e.stack());
+				checkPlace(p, e.stack(), true);
 				msg = switch (e.stack()) {
 					case WORLDEDIT -> worldEdit.redo(p);
 					case STRUCTURES -> editor.redo(p, n);
-					case MARKERS -> null;
+					case MARKERS -> inMapWorkshop(p) ? ValcombeMod.mapWorkshop().redoMarker(p) : null;
 				};
 			} catch (GameException refused) {
 				these.forEach(journal::redoFailed);

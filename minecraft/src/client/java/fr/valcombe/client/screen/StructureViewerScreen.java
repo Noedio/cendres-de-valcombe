@@ -63,7 +63,9 @@ public class StructureViewerScreen extends fr.valcombe.client.hd.HdScreen {
 		int takeW = px + pw - 12 - 74 - 6 - takeX;
 		button(takeX, y, takeW, StructureSheetPage.TAKE, () -> {
 			fr.valcombe.client.screen.atelier.StructuresPage.take(id);
-			onClose();
+			if (minecraft.gui.screen() == this) {
+				onClose(); // dans un atelier carte, la vue du ciel a déjà pris la place
+			}
 		}).primary().tooltip("L'outil de pose : son fantôme suit votre regard, clic droit pour la poser.");
 	}
 
