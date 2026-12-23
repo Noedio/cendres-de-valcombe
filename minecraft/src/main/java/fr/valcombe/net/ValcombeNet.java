@@ -17,7 +17,7 @@ public final class ValcombeNet {
 	 * changement qui rend un client et un serveur incompatibles ; tant qu'il est le même, deux versions voisines
 	 * (0.16.0 et 0.16.1) jouent ensemble sans bandeau d'avertissement.
 	 */
-	public static final int PROTOCOL = 3;
+	public static final int PROTOCOL = 4;
 
 	/** Serveur → client : la vue de la partie, en JSON. */
 	public record ViewPayload(String json) implements CustomPacketPayload {

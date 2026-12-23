@@ -1071,7 +1071,8 @@ public class RecetteGameTest implements FabricClientGameTest {
 		}
 		check(server.computeOnServer(s -> Games.byWorld(essai).session().game().phase() == Game.Phase.DAY), "la partie d'essai a passé sa première nuit : "
 			+ server.computeOnServer(s -> phaseOf(Games.byWorld(essai))));
-		check(waitClient(ctx, 60, mc -> chatCount(mc, dawn) > dawnsBefore), "le Conteur reçoit le lever du jour de sa partie");
+		// L'annonce vient à la fin de la scène de l'aube (les portes une à une, moins de sept secondes).
+		check(waitClient(ctx, 200, mc -> chatCount(mc, dawn) > dawnsBefore), "le Conteur reçoit le lever du jour de sa partie");
 		check(waitFor(ctx, world, 300, s -> someClaim(Games.byWorld(essai))), "au jour, les joueurs fictifs de la partie d'essai annoncent leur rôle");
 		ctx.setScreen(StorytellerScreen::new);
 		ctx.waitTicks(20);
