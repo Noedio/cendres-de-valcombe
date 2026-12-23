@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
 import java.util.function.Supplier;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -17,8 +18,9 @@ import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.gui.screens.TitleScreen;
 
 /**
- * La série des tests en jeu, dans un seul lancement de Minecraft : tous, ou ceux que {@code -Ptests=} nomme
- * ({@code Recette,Hub} ; {@code echecs} : ceux qui ont échoué au lancement précédent). Un test qui échoue n'arrête pas les
+ * La série des tests en jeu, dans un seul lancement de Minecraft : ceux des fichiers modifiés (gradle/tests-cibles.gradle),
+ * ceux que {@code -Ptests=} nomme ({@code Recette,Hub} ; {@code echecs} : ceux qui ont échoué au lancement précédent), ou
+ * tous ({@code -Ptests=tout}). Un test qui échoue n'arrête pas les
  * suivants. À la fin, la durée de chacun est écrite dans le journal et dans {@code build/tests-en-jeu/durees.txt}, les
  * échecs dans {@code echecs.txt} du même dossier, et la série échoue s'il y en a.
  */
@@ -26,7 +28,9 @@ public class SuiteGameTest implements FabricClientGameTest {
 	private static final Map<String, Supplier<FabricClientGameTest>> TESTS = new LinkedHashMap<>();
 
 	static {
-		TESTS.put("Screens", ScreensGameTest::new);
+		TESTS.put("EcransPartie", ScreensGameTest::partie);
+		TESTS.put("EcransCartes", ScreensGameTest::cartes);
+		TESTS.put("EcransConteur", ScreensGameTest::conteur);
 		TESTS.put("WorldEdit", WorldEditGameTest::new);
 		TESTS.put("AdminApi", AdminApiGameTest::new);
 		TESTS.put("Textures", TexturesGameTest::new);
@@ -84,6 +88,7 @@ public class SuiteGameTest implements FabricClientGameTest {
 		durations.add(line("Série de " + chosen.size(), suite, failures.isEmpty() ? null : failures.values().iterator().next()));
 		write(reports, durations, failures);
 		System.out.println("[valcombe-test] Durées (vitesse " + Cadence.SPEED + ") :\n" + String.join("\n", durations));
+		releaseWorldEdit();
 		if (!failures.isEmpty()) {
 			AssertionError error = new AssertionError(failures.size() + " test(s) en échec : " + String.join(", ", failures.keySet())
 				+ ". À rejouer seuls : ./gradlew runClientGameTest -Ptests=echecs");
@@ -142,6 +147,21 @@ public class SuiteGameTest implements FabricClientGameTest {
 			ctx.waitTicks(1);
 		}
 		return closed;
+	}
+
+	/**
+	 * WorldEdit garde 60 s un fil d'exécution qui retient la fermeture du jeu, et Minecraft se déclare planté au bout de 15 s :
+	 * une série au vert finirait en échec quand WorldEdit a servi juste avant la fin. Les mondes sont fermés, plus rien n'est
+	 * à enregistrer : on arrête ce fil.
+	 */
+	private static void releaseWorldEdit() {
+		try {
+			var saver = Class.forName("com.sk89q.worldedit.session.SessionManager").getDeclaredField("executorService");
+			saver.setAccessible(true);
+			((ExecutorService) saver.get(null)).shutdown();
+		} catch (ReflectiveOperationException e) {
+			System.out.println("[valcombe-test] fil de WorldEdit non arrêté : " + e);
+		}
 	}
 
 	private static String line(String name, long start, Throwable failure) {

@@ -34,8 +34,11 @@ Il faut Java 25.
 | Commande | Effet |
 | --- | --- |
 | `./gradlew build` | Compile et lance les tests JUnit ; le mod est dans `build/libs/` |
-| `./gradlew runClientGameTest` | Joue une partie en jeu et enregistre des captures dans `build/run/clientGameTest/screenshots/` |
-| `./gradlew runClientGameTest -Ptests=Recette,Hub` | Seulement ces tests en jeu (noms des classes `*GameTest`, liste dans `SuiteGameTest`) |
+| `./gradlew runClientGameTest` | Joue en jeu les tests des fichiers modifiés, et eux seuls (tout ce que `origin/main` n'a pas) ; captures dans `build/run/clientGameTest/screenshots/` |
+| `./gradlew runClientGameTest -Pdepuis=HEAD` | Pareil, pour les seuls changements pas encore commités |
+| `./gradlew testsCibles` | Dit quels tests seraient joués, et pour quels fichiers, sans lancer le jeu |
+| `./gradlew runClientGameTest -Ptests=tout` | Toute la série (une dizaine de minutes), avant de publier une version |
+| `./gradlew runClientGameTest -Ptests=Recette,Hub` | Seulement ces tests en jeu (liste dans `SuiteGameTest`) |
 | `./gradlew runClientGameTest -Ptests=echecs` | Seulement ceux qui ont échoué au lancement précédent |
 | `./gradlew runClientGameTest -Pvitesse=1` | À la vitesse d'une vraie partie ; par défaut, l'horloge du jeu avance 6 fois plus vite (`Cadence`) |
 | `./gradlew runServer`, `./gradlew runClient` | Serveur et client de développement (Simple Voice Chat inclus) ; le vocal de ces lancements et des tests en jeu prend le port 24499, jamais 24454, 25565 ni 25570 (réglé par `build.gradle` avant chaque lancement) |
@@ -43,6 +46,8 @@ Il faut Java 25.
 | `python tools/make_ui.py` | Régénère les textures d'interface haute résolution et les polices déclarées (`--polices` : retélécharge les polices libres) |
 | `python tools/make_modpack.py` | Fabrique `dist/Valcombe-<version>.mrpack` et `dist/serveur-valcombe/` |
 | `python ../tools/publier.py X.Y.Z` | Publie une version en une commande (voir `launcher/README.md`) |
+
+Le lien entre un fichier et ses tests est dans `src/gametest/tests-cibles.txt` ; un nouveau fichier suit la ligne générale de son dossier, à préciser s'il a son propre test.
 
 Un test en jeu qui échoue n'arrête pas les suivants. La durée de chacun et la liste des échecs sont dans `build/tests-en-jeu/`. Pour attendre quelque chose dans un test, passer par `TestKit.waitFor`, `TestKit.waitClient` ou `Cadence.await`, jamais par une boucle de `waitTicks` : ces attentes laissent aussi passer le vrai temps qu'il faut au disque et au réseau quand l'horloge du jeu est accélérée. Pour une capture, `TestKit.capture` attend que le décor soit chargé.
 
