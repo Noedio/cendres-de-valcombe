@@ -1456,10 +1456,10 @@
               </Border>
               <Border Style="{StaticResource CardBox}">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource H2}" Text="Serveurs de vos amis"/>
+                  <TextBlock Style="{StaticResource H2}" Text="Mes serveurs"/>
                   <ListBox x:Name="SavedServersList" MinHeight="44" MaxHeight="150" Margin="0,2,0,10"/>
                   <WrapPanel>
-                    <Button Style="{StaticResource Ghost}" Content="Ajouter une invitation" Click="OpenInvite" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource Ghost}" Content="Ajouter un serveur" Click="OpenInvite" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource Ghost}" Content="Retirer le serveur choisi" Click="RemoveServer" Margin="0,0,8,0"/>
                   </WrapPanel>
                 </StackPanel>
@@ -1503,7 +1503,8 @@
                 <StackPanel Orientation="Horizontal">
                   <TextBlock x:Name="ServerName" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="{StaticResource Ink}" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
                   <ComboBox x:Name="ServerPicker" SelectionChanged="ServerPicked" Width="220"/>
-                  <Button x:Name="InviteButton" Style="{StaticResource Ghost}" Content="Coller une invitation" Click="OpenInvite" Margin="10,0,0,0" Padding="12,5"/>
+                  <Button x:Name="InviteButton" Style="{StaticResource Ghost}" Content="Autre serveur" Click="OpenInvite" Margin="10,0,0,0" Padding="12,5"
+                          ToolTip="Collez une invitation, ou tapez l'adresse du serveur de votre choix."/>
                 </StackPanel>
                 <TextBlock x:Name="ServerText" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,3,0,0" MaxWidth="420" HorizontalAlignment="Left" MaxHeight="40"/>
               </StackPanel>
@@ -1556,10 +1557,14 @@
         </Border>
         <Border x:Name="InviteCard" Style="{StaticResource CardBox}" Background="#FF1B2740" Width="520" Padding="34,30" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
           <StackPanel>
-            <TextBlock Style="{StaticResource H1}" Text="Rejoindre un ami"/>
+            <TextBlock Style="{StaticResource H1}" Text="Choisir le serveur"/>
             <TextBlock Style="{StaticResource Hint}" FontSize="{StaticResource TxBody}" LineHeight="23" Foreground="{StaticResource Parch}"
-                       Text="Collez ici le message d'invitation, ou l'adresse du serveur."/>
+                       Text="Collez une invitation, ou tapez l'adresse du serveur : celui d'un ami, d'un hébergeur ou le vôtre."/>
             <TextBox x:Name="InviteBox" Margin="0,10,0,0" Height="76" TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="9,8" TextChanged="InviteChanged"/>
+            <StackPanel x:Name="InviteNamePanel" Margin="0,12,0,0" Visibility="Collapsed">
+              <TextBlock Style="{StaticResource Hint}" Text="Son nom dans votre liste (facultatif)"/>
+              <TextBox x:Name="InviteNameBox" MaxLength="40" Margin="0,4,0,0" Padding="9,8"/>
+            </StackPanel>
             <TextBlock x:Name="InviteFound" Style="{StaticResource Hint}" Margin="0,12,0,0"/>
             <WrapPanel Margin="0,18,0,0">
               <Button x:Name="InviteAccept" Style="{StaticResource Wax}" Content="Choisir ce serveur" Click="InviteAccepted" IsDefault="True" Margin="0,0,10,0"/>

@@ -82,18 +82,26 @@ public static class ServerStatus
     {
         string host = address.Trim();
         int port = 25565;
+        Task<(string Host, int Port)?>? srv = null;
         int colon = host.LastIndexOf(':');
         if (colon > 0 && int.TryParse(host[(colon + 1)..], out int p))
         {
             port = p;
             host = host[..colon];
         }
+        else if (!System.Net.IPAddress.TryParse(host, out _))
+        {
+            srv = Task.Run(() => ServerRecord.Find(host), ct);
+        }
         try
         {
             using var client = new TcpClient();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(4));
-            await client.ConnectAsync(host, port, timeout.Token);
+            // Le vrai emplacement peut être ailleurs ; on se présente quand même sous l'adresse d'origine, comme le jeu :
+            // certains hébergeurs s'en servent pour trouver le bon serveur.
+            var target = srv != null && await srv.WaitAsync(timeout.Token) is { } found ? found : (Host: host, Port: port);
+            await client.ConnectAsync(target.Host, target.Port, timeout.Token);
             using var stream = client.GetStream();
             stream.ReadTimeout = 4000;
             byte[] handshake = Packet(0x00, s =>

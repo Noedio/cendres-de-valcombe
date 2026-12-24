@@ -63,7 +63,7 @@ Le plus simple : **depuis le launcher**, page « Héberger ».
 
 1. Cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton à côté ouvre le contrat).
 2. Cliquez sur **Ouvrir ma soirée**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (environ 250 Mo), puis le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.
-3. Quand la pastille passe au vert, cliquez sur **Copier l'invitation** sous « Inviter vos amis » (même box, même Wi-Fi) et envoyez-la. Vos amis la copient et ouvrent leur launcher, qui la leur propose (sinon : « Coller une invitation »).
+3. Quand la pastille passe au vert, cliquez sur **Copier l'invitation** sous « Inviter vos amis » (même box, même Wi-Fi) et envoyez-la. Vos amis la copient et ouvrent leur launcher, qui la leur propose (sinon : « Autre serveur », ou « Choisir le serveur » la première fois).
 4. Un ami n'est pas encore sur la liste ? Quand il essaie d'entrer, « **… est à la porte** » s'affiche dans le launcher et dans votre chat : cliquez sur **Laisser entrer**, puis dites-lui de recommencer. Pas de pseudo à recopier (« Réglages de la soirée » permet de le faire d'avance).
 5. **Entrer dans ma soirée** lance le jeu et vous connecte chez vous. Avec votre pseudo, vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties et construire.
 

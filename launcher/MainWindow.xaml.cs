@@ -676,7 +676,7 @@ public partial class MainWindow : Window
         }
         if (_config.Servers.Count == 0)
         {
-            SavedServersList.Items.Add(new ListBoxItem { Content = "Aucun pour l'instant : collez l'invitation d'un ami.", IsEnabled = false });
+            SavedServersList.Items.Add(new ListBoxItem { Content = "Aucun pour l'instant : ajoutez l'invitation d'un ami, ou une adresse.", IsEnabled = false });
         }
         // Rien à choisir tant qu'il n'y a qu'un serveur, ou aucun.
         ServerPicker.Visibility = ServerPicker.Items.Count > 1 || ServerPicker.Items.Count == 1 && ServerPicker.SelectedItem == null
