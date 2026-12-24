@@ -274,6 +274,7 @@ class GameTest {
 		assertTrue(i.yes);
 		assertFalse(i.truthYes);
 		assertEquals("Non", i.truthText);
+		assertEquals("Oui, pour " + g.player(3).name + " et " + g.player(4).name + ".", i.text, "la réponse rappelle qui a été désigné");
 	}
 
 	@Test

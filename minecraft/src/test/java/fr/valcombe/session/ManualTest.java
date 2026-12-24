@@ -65,6 +65,14 @@ class ManualTest {
 		s.nominate("J1", "J2");
 		s.nominate("J3", "J4");
 		s.setNominations(false);
+		// La défense finie, le vote attend aussi que le Conteur le lance.
+		for (int i = 0; i < 2000 && !(s.defense && s.defenseLeft == 0); i++) {
+			h.prompts.clear();
+			h.tasks.poll().run();
+		}
+		drain(h, 200);
+		assertTrue(s.defense, "le vote ne part pas seul");
+		s.startVoteNow();
 		for (int i = 0; i < 2000 && !h.tasks.isEmpty() && !s.waitingNextVote(); i++) {
 			h.prompts.clear();
 			h.tasks.poll().run();

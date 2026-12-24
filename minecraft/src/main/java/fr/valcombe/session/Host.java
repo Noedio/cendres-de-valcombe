@@ -193,6 +193,10 @@ public interface Host {
 	default void openScreen(List<String> players, String screen) {
 	}
 
+	/** Le Conteur humain rejoint la place du village au début de la partie, au milieu du cercle. */
+	default void toSquare(String storyteller) {
+	}
+
 	/** Installe les joueurs en cercle, dans l'ordre de la liste, autour de `anchor` (nom d'un joueur). */
 	void seatPlayers(List<String> players, String anchor);
 

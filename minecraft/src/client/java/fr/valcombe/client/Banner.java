@@ -41,7 +41,11 @@ public final class Banner {
 		shownAt = -1;
 	}
 
-	static void draw(Hd hd, int guiWidth, int guiHeight) {
+	/**
+	 * under : bas du tableau des accusations, que la bande ne recouvre pas (0 : pas de tableau). low : la révélation se
+	 * joue sur la place, la bande descend pour laisser voir les personnages.
+	 */
+	static void draw(Hd hd, int guiWidth, int guiHeight, int under, boolean low) {
 		if (shownAt < 0) {
 			return;
 		}
@@ -63,7 +67,11 @@ public final class Banner {
 		}
 		int titleH = title.isEmpty() ? 0 : hd.lineHeight(big);
 		int bandH = hd.u(14) + titleH + (lines.isEmpty() ? 0 : hd.u(4) + lines.size() * hd.lineHeight(small)) + hd.u(14);
-		int top = hd.px(guiHeight) / 3 - bandH / 2;
+		int height = hd.px(guiHeight);
+		int top = low ? height * 7 / 10 - bandH / 2 : height / 3 - bandH / 2;
+		if (under > 0) {
+			top = Math.min(Math.max(top, under + hd.u(8)), height * 6 / 10);
+		}
 		// La bande glisse un peu vers le bas en entrant.
 		top += (int) ((1 - a) * -hd.u(6));
 		int shade = (int) (a * 200);

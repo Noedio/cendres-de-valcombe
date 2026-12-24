@@ -1346,6 +1346,9 @@ public final class Session {
 			host.title(realNames(), scenario.nom, "");
 			announce("« " + scenario.nom + " » : " + scenario.ouverture);
 		}
+		if (wanted == Mode.HUMAIN && storyteller != null) {
+			host.toSquare(storyteller);
+		}
 		boolean autoFirst = wanted == Mode.AUTO && settings.autoNight;
 		announce("La partie commence à " + names.size() + " joueurs (Conteur "
 			+ (wanted == Mode.HUMAIN ? storyteller : "automatique") + "). " + (!unbriefed.isEmpty()
@@ -1640,7 +1643,7 @@ public final class Session {
 					game.setTableRules(settings.heirAlways, settings.evilInfoAlways);
 				}
 			}
-			case "temps_defense" -> settings.defenseSeconds = Math.max(5, Math.min(180, number(value)));
+			case "temps_defense" -> settings.defenseSeconds = Math.max(0, Math.min(180, number(value)));
 			case "temps_horloge" -> settings.clockTicks = Math.max(10, Math.min(100, number(value) * 2));
 			case "spectateurs_grimoire" -> settings.spectatorGrimoire = yes;
 			case "remise_convocation" -> settings.roleRoom = yes;
@@ -2182,10 +2185,11 @@ public final class Session {
 			finish();
 			return;
 		}
-		boolean talkFirst = settings.discussionMinutes > 0;
 		// Avec une discussion minutée, le Conseil (les accusations) ne s'ouvre qu'à la fin de la discussion.
-		nominationsOpen = mode == Mode.AUTO && !talkFirst;
+		int talk = discussionDuration();
+		nominationsOpen = mode == Mode.AUTO && talk == 0;
 		councilVoting = false;
+		ready.clear();
 		save();
 		// Les jetons des morts ne se retournent qu'avec l'annonce de leur nom, à la fin de la scène de l'aube.
 		dawnHold = true;
@@ -2197,14 +2201,18 @@ public final class Session {
 				dawnDeaths.clear();
 			} else if (dawnHold) {
 				revealDawn(g, deaths);
-				announce("Jour " + g.day() + " : discutez, chuchotez, puis le Conteur ouvre "
-					+ (settings.nominationsFirst ? "le Conseil." : "les nominations."));
+				String council = settings.nominationsFirst ? "le Conseil" : "les nominations";
+				String chat = "discutez, chuchotez" + (talk > 0 ? " pendant " + fr.valcombe.rules.Accord.n(talk, "minute", "minutes") : "");
+				announce("Jour " + g.day() + " : " + (mode == Mode.HUMAIN ? chat + ", puis le Conteur ouvre " + council + "."
+					: talk == 0 ? "qui accusez-vous ?"
+					: chat + ". " + (settings.nominationsFirst ? "Le Conseil s'ouvrira" : "Les nominations s'ouvriront")
+						+ " à la fin de la discussion, ou dès que chacun aura dit « J'ai fini » (menu J)."));
 				tip("jour", "Le jour se lève", "Le jour, on discute. Chuchoter (bouton du menu) est privé, mais tout le monde "
 					+ "voit qui chuchote. Avec la plume d'accusation, vise un joueur et fais un clic droit pour l'accuser.");
 			}
 		});
-		if (talkFirst) {
-			discussion(settings.discussionMinutes);
+		if (talk > 0) {
+			startDiscussion(talk); // sans annonce : celle du jour la donne, après le nom des morts
 		} else if (nominationsOpen) {
 			councilTimer();
 		}
@@ -2212,6 +2220,19 @@ public final class Session {
 		dawnFigures(g);
 		brain.dawn();
 	}
+
+	/** Minutes de discussion libre au début du jour ; sans Conteur humain, deux minutes si rien n'est réglé. */
+	private int discussionDuration() {
+		if (settings.discussionMinutes > 0) {
+			return settings.discussionMinutes;
+		}
+		return mode == Mode.AUTO && host.realTime() ? AUTO_DISCUSSION : 0;
+	}
+
+	/** Discussion libre d'une partie sans Conteur humain quand le réglage est à zéro, en minutes. */
+	public static final int AUTO_DISCUSSION = 2;
+	/** Conseil d'une partie sans Conteur humain quand le réglage est à zéro, en secondes. */
+	public static final int AUTO_COUNCIL = 180;
 
 	/** La scène de l'aube se joue : les morts de la nuit ne sont pas encore annoncés. */
 	private boolean dawnHold;
@@ -2273,7 +2294,9 @@ public final class Session {
 			throw new GameException("Les votes du Conseil sont en cours.");
 		}
 		nominationsOpen = open;
+		ready.clear();
 		if (open) {
+			stopDiscussion();
 			host.sound(realNames(), "bell");
 			if (settings.nominationsFirst) {
 				host.title(realNames(), "Le Conseil est ouvert", "Qui accusez-vous ?");
@@ -2290,6 +2313,9 @@ public final class Session {
 				return startVotes();
 			}
 			announce("Les nominations sont closes.");
+			if (voteNom == null) {
+				autoDusk(g); // sans Conteur humain, plus rien d'autre ne clorait la journée
+			}
 		}
 		updateBoards();
 		return "";
@@ -2313,7 +2339,7 @@ public final class Session {
 		if (!settings.nominationsFirst || manual()) {
 			return 0;
 		}
-		return settings.councilSeconds > 0 ? settings.councilSeconds : mode == Mode.AUTO ? 180 : 0;
+		return settings.councilSeconds > 0 ? settings.councilSeconds : mode == Mode.AUTO ? AUTO_COUNCIL : 0;
 	}
 
 	private void councilTimer() {
@@ -2342,7 +2368,7 @@ public final class Session {
 			if (token != councilToken || g == null || g.phase() != Game.Phase.DAY || g.dayOver() || !nominationsOpen) {
 				return;
 			}
-			if (paused || voteNom != null || --councilLeft > 0) {
+			if (paused || voteNom != null || !everyoneReady() && --councilLeft > 0) {
 				tickCouncil(token);
 				return;
 			}
@@ -2374,6 +2400,7 @@ public final class Session {
 			throw new GameException("Aucune accusation à mettre aux voix.");
 		}
 		nominationsOpen = false;
+		ready.clear();
 		stopCouncilTimer();
 		councilVoting = true;
 		List<String> order = new ArrayList<>();
@@ -2409,6 +2436,11 @@ public final class Session {
 			return;
 		}
 		social.endAllTalks();
+		if (settings.defenseSeconds > 0) {
+			startDefense(pending.get(0));
+			updateBoards();
+			return;
+		}
 		voteNom = pending.get(0);
 		answers.clear();
 		lockedHands.clear();
@@ -2498,7 +2530,15 @@ public final class Session {
 			return;
 		}
 		announce("Le soleil se couchera dans " + settings.duskSeconds + " secondes.");
-		host.schedule(Math.max(20, settings.duskSeconds * 20), () -> {
+		duskLater(g, Math.max(20, settings.duskSeconds * 20));
+	}
+
+	private void duskLater(Game g, int ticks) {
+		host.schedule(ticks, () -> {
+			if (game == g && paused) {
+				duskLater(g, 20); // le coucher du soleil attend la reprise de la partie
+				return;
+			}
 			if (game == g && g.phase() == Game.Phase.DAY && !g.dayOver() && voteNom == null && !councilVoting) {
 				try {
 					endDay();
@@ -2517,17 +2557,108 @@ public final class Session {
 		if (g.phase() != Game.Phase.DAY || g.dayOver()) {
 			throw new GameException("La discussion n'a lieu que de jour.");
 		}
-		int token = ++discussionToken;
 		if (minutes <= 0) {
+			discussionToken++;
 			discussionLeft = 0;
 			host.timer(realNames(), "", 0);
 			return "Minuteur arrêté.";
 		}
+		startDiscussion(minutes);
+		announce("Discussion libre : " + fr.valcombe.rules.Accord.n(minutes, "minute", "minutes") + ". Allez chuchoter, puis revenez au cercle.");
+		return "";
+	}
+
+	private void startDiscussion(int minutes) {
+		int token = ++discussionToken;
+		ready.clear();
 		discussionLeft = Math.min(30, minutes) * 60;
 		host.timer(realNames(), "Discussion libre", discussionLeft);
-		announce("Discussion libre : " + fr.valcombe.rules.Accord.n(minutes, "minute", "minutes") + ". Allez chuchoter, puis revenez au cercle.");
 		tickDiscussion(token);
-		return "";
+	}
+
+	/** La discussion libre s'arrête sans cloche : le Conseil s'ouvre, ou la journée se clôt. */
+	private void stopDiscussion() {
+		discussionToken++;
+		if (discussionLeft > 0) {
+			discussionLeft = 0;
+			host.timer(realNames(), "", 0);
+		}
+	}
+
+	// ------------------------------------------------------------------
+	// « J'ai fini » : quand tous les joueurs le disent, on n'attend pas la fin du minuteur
+	// ------------------------------------------------------------------
+	/** Ceux qui ont dit avoir fini l'étape en cours (discussion ou accusations). */
+	private final Set<String> ready = new LinkedHashSet<>();
+
+	/** Les joueurs dont l'avis compte : les vivants connectés ; s'il ne reste que des morts et des fictifs, ces morts. */
+	private List<String> readyVoters() {
+		List<String> here = game.players().stream().map(p -> p.name).filter(n -> !isAuto(n) && host.online(n)).toList();
+		List<String> living = here.stream().filter(n -> game.player(game.seatOf(n)).alive()).toList();
+		return living.isEmpty() ? here : living;
+	}
+
+	private boolean everyoneReady() {
+		List<String> voters = readyVoters();
+		return !voters.isEmpty() && ready.containsAll(voters);
+	}
+
+	/** Ce joueur peut-il dire « J'ai fini » en ce moment : sa défense, la discussion ou les accusations. */
+	boolean canReady(String name) {
+		Game g = game;
+		if (g == null || g.phase() != Game.Phase.DAY || g.dayOver() || g.seatOf(name) < 0) {
+			return false;
+		}
+		if (voteNom != null) {
+			return defense && g.player(voteNom.nominee()).name.equals(name);
+		}
+		return (discussionLeft > 0 || nominationsOpen) && readyVoters().contains(name);
+	}
+
+	boolean isReady(String name) {
+		return ready.contains(name);
+	}
+
+	/** Combien ont fini, sur combien : « 2 sur 5 ». */
+	String readyCount() {
+		List<String> voters = readyVoters();
+		return voters.stream().filter(ready::contains).count() + " sur " + voters.size();
+	}
+
+	/**
+	 * « J'ai fini » : l'accusé achève sa défense ; pendant la discussion et les accusations, l'étape s'achève quand tous
+	 * l'ont dit. Un second appel se ravise. Avec un Conteur humain, il est prévenu et reste maître du temps.
+	 */
+	public String ready(String name) {
+		Game g = requireLive();
+		if (paused) {
+			throw new GameException("La partie est en pause.");
+		}
+		if (!canReady(name)) {
+			throw new GameException("Rien à abréger en ce moment.");
+		}
+		if (voteNom != null) {
+			if (manual()) {
+				tell(storyteller, name + " a fini sa défense : lance le vote quand tu veux.");
+				return "Le Conteur est prévenu.";
+			}
+			startClock();
+			updateBoards();
+			return "";
+		}
+		if (!ready.remove(name)) {
+			ready.add(name);
+		}
+		updateBoards();
+		if (!everyoneReady()) {
+			return ready.contains(name) ? "C'est noté. Ont fini : " + readyCount() + "." : "Tu prends encore ton temps.";
+		}
+		if (mode == Mode.HUMAIN) {
+			tell(storyteller, "Tous les joueurs disent avoir fini : tu peux passer à la suite.");
+		} else if (discussionLeft <= 0 && councilLeft <= 0) {
+			setNominations(false); // aucun minuteur ne court : la journée avance tout de suite
+		}
+		return "Tout le monde a fini.";
 	}
 
 	/** Secondes de discussion libre restantes (0 : pas de minuteur). */
@@ -2538,7 +2669,7 @@ public final class Session {
 			if (token != discussionToken || game == null || game.phase() != Game.Phase.DAY) {
 				return;
 			}
-			if (paused || --discussionLeft > 0) {
+			if (paused || !(mode == Mode.AUTO && everyoneReady()) && --discussionLeft > 0) {
 				tickDiscussion(token);
 				return;
 			}
@@ -2597,16 +2728,19 @@ public final class Session {
 			// Le Conseil prend fin : les accusations déjà faites ne seront pas votées.
 			stopCouncilTimer();
 			nominationsOpen = false;
+			ready.clear();
+			floor.clear();
 			announce(name + " est exécuté sur-le-champ !");
+			host.title(realNames(), name + " est exécuté sur-le-champ", "La journée s'achève aussitôt");
 			revealDeath(g, a);
 			host.sound(realNames(), "death");
 			host.execution(name);
 			updateBoards();
 			if (g.winner() != null) {
 				finish();
-			} else {
+			} else if (!curseFalls(g)) {
 				save();
-				announce("La journée s'achève. Le Conteur fait tomber la nuit.");
+				sunset(g);
 			}
 			return "";
 		}
@@ -2618,7 +2752,12 @@ public final class Session {
 			save();
 			return "";
 		}
-		startDefense(nom);
+		if (settings.defenseSeconds > 0) {
+			startDefense(nom);
+		} else {
+			voteNom = nom;
+			startClock();
+		}
 		updateBoards();
 		save();
 		return "";
@@ -2754,6 +2893,11 @@ public final class Session {
 		}
 		int seat = clockOrder.get(clockPos);
 		String name = g.player(seat).name;
+		if (mode == Mode.AUTO && Boolean.TRUE.equals(answers.get(name)) && masterSilent(g, seat)) {
+			// Sans Conteur humain pour le rappeler à l'ordre, l'Écuyer ne vote pas sans son maître.
+			answers.put(name, false);
+			tell(name, "Ta main ne compte pas : ton maître, " + g.player(g.masterOf(seat)).name + ", n'a pas levé la sienne.");
+		}
 		if (Boolean.TRUE.equals(answers.get(name))) {
 			lockedHands.add(seat);
 			// Avec le mod, l'horloge à l'écran le montre déjà : la ligne ne va qu'au tchat de ceux qui ne l'ont pas.
@@ -2764,6 +2908,13 @@ public final class Session {
 		clockPos++;
 		updateVoteScene(settings.clockTicks);
 		host.schedule(settings.clockTicks, () -> advanceClock(token));
+	}
+
+	/** Ce joueur a un maître (Écuyer), et celui-ci n'a pas la main levée. L'exil d'un voyageur est libre. */
+	private boolean masterSilent(Game g, int seat) {
+		int master = g.masterOf(seat);
+		return master >= 0 && voteNom != null && !g.player(voteNom.nominee()).traveller() && !lockedHands.contains(master)
+			&& !Boolean.TRUE.equals(answers.get(g.player(master).name));
 	}
 
 	/** Lever ou baisser la main, tant que l'aiguille n'est pas passée. */
@@ -2777,6 +2928,11 @@ public final class Session {
 		}
 		answers.put(name, yes);
 		updateVoteScene(0);
+		int me = game.seatOf(name);
+		if (yes && me >= 0 && masterSilent(game, me)) {
+			return "Tu lèves la main, mais ton maître, " + game.player(game.masterOf(me)).name
+				+ ", n'a pas encore levé la sienne : tu ne votes qu'avec lui.";
+		}
 		if (defense) {
 			return yes ? "Tu lèves la main : elle sera comptée quand l'aiguille passera devant toi." : "Tu baisses la main.";
 		}
@@ -2813,7 +2969,9 @@ public final class Session {
 		}
 		announce(r.count() + " voix contre " + nominee + " (seuil " + r.threshold() + ") : "
 			+ (r.onBlock() ? "en passe d'être exécuté." : "pas d'exécution pour l'instant."));
-		host.title(realNames(), r.count() + " voix", r.onBlock() ? nominee + " est en passe d'être exécuté" : "Pas assez de voix");
+		host.title(realNames(), r.count() + " voix", r.onBlock() ? nominee + " est en passe d'être exécuté"
+			: r.count() < r.threshold() ? "Pas assez de voix" : r.count() < g.blockVotes() ? "Un autre accusé en a reçu plus"
+			: "Égalité en tête : personne n'est sur le billot");
 		if (!r.warnings().isEmpty() && storyteller != null) {
 			tell(storyteller, "Avertissement : " + String.join(" ", r.warnings()));
 		}
@@ -2920,7 +3078,9 @@ public final class Session {
 		}
 		// Le Conteur peut clore la journée entre deux votes du Conseil : les votes restants n'ont pas lieu.
 		councilVoting = false;
+		ready.clear();
 		floor.clear();
+		stopDiscussion();
 		stopCouncilTimer();
 		nominationsOpen = false;
 		if (curseFalls(g)) {
@@ -2940,15 +3100,21 @@ public final class Session {
 		if (g.winner() != null) {
 			finish();
 		} else {
-			boolean auto = mode == Mode.AUTO && settings.autoNight;
-			announce(auto ? "Le soleil se couche. La nuit tombe dans " + settings.duskSeconds + " secondes."
-				: "Le soleil se couche. Le Conteur fait tomber la nuit.");
-			askBavard(g);
-			if (auto) {
-				nightLater(g, Math.max(20, settings.duskSeconds * 20));
-			}
+			sunset(g);
 		}
 		return "";
+	}
+
+	/** La journée est close : la nuit tombera d'elle-même (sans Conteur humain), ou quand le Conteur le voudra. */
+	private void sunset(Game g) {
+		boolean auto = mode == Mode.AUTO && settings.autoNight;
+		announce(auto ? "Le soleil se couche. La nuit tombe dans " + settings.duskSeconds + " secondes."
+			: mode == Mode.AUTO ? "Le soleil se couche. Un meneur de la table fait tomber la nuit."
+			: "Le soleil se couche. Le Conteur fait tomber la nuit.");
+		askBavard(g);
+		if (auto) {
+			nightLater(g, Math.max(20, settings.duskSeconds * 20));
+		}
 	}
 
 	/** Sans Conteur humain : la nuit tombe d'elle-même, si personne ne l'a fait tomber entre-temps. */
@@ -2957,7 +3123,11 @@ public final class Session {
 			return;
 		}
 		host.schedule(ticks, () -> {
-			if (game != g || paused || g.winner() != null) {
+			if (game != g || g.winner() != null) {
+				return;
+			}
+			if (paused) {
+				nightLater(g, 20); // la nuit attend la reprise de la partie
 				return;
 			}
 			boolean ready = g.phase() == Game.Phase.READY || g.phase() == Game.Phase.SETUP
@@ -3345,7 +3515,7 @@ public final class Session {
 		paused = !paused;
 		if (paused) {
 			host.timer(realNames(), "", 0);
-			host.title(realNames(), "Partie en pause", "Le Conteur reprend dans un instant");
+			host.title(realNames(), "Partie en pause", mode == Mode.HUMAIN ? "Le Conteur reprend dans un instant" : "Elle reprend dans un instant");
 			announce("La partie est en pause.");
 		} else {
 			restoreTimer();
@@ -3444,7 +3614,7 @@ public final class Session {
 		if (sand) {
 			sandLeft += minutes * 60;
 		}
-		announce("Le Conteur prolonge la journée de " + fr.valcombe.rules.Accord.n(minutes, "minute", "minutes") + ".");
+		announce((mode == Mode.HUMAIN ? "Le Conteur prolonge la journée de " : "La journée est prolongée de ") + fr.valcombe.rules.Accord.n(minutes, "minute", "minutes") + ".");
 		return "";
 	}
 
@@ -3489,7 +3659,7 @@ public final class Session {
 				}
 				case "arreter" -> {
 					stopCouncilTimer();
-					announce("Le Conseil reste ouvert : le Conteur passera aux votes.");
+					announce("Le Conseil reste ouvert : " + (mode == Mode.HUMAIN ? "le Conteur" : "le meneur de la table") + " passera aux votes.");
 					return "";
 				}
 				default -> throw new GameException("Minuteur : passer, prolonger ou arreter.");
@@ -4192,6 +4362,7 @@ public final class Session {
 			nextLater(); // le réveil en cours au moment de l'arrêt est repris à l'étape suivante
 		}
 		resumeTimers(d);
+		resumeAuto(d);
 		return "";
 	}
 
@@ -4233,6 +4404,29 @@ public final class Session {
 			tickSand(++sandToken, g, g.day());
 		}
 		restoreTimer();
+	}
+
+	/**
+	 * Sans Conteur humain, ce qui devait s'enchaîner seul au moment de l'arrêt est relancé : la nuit qui allait tomber,
+	 * les votes du Conseil, ou la fin de la journée.
+	 */
+	private void resumeAuto(SaveData d) {
+		Game g = game;
+		if (g == null || mode != Mode.AUTO || !host.realTime() || g.winner() != null) {
+			return;
+		}
+		if (g.phase() == Game.Phase.READY || g.phase() == Game.Phase.DAY && g.dayOver()) {
+			if (settings.autoNight) {
+				nightLater(g, Math.max(20, settings.duskSeconds * 20));
+			}
+		} else if (g.phase() == Game.Phase.DAY && !nominationsOpen && d.discussionLeft <= 0) {
+			if (!g.pendingNominations().isEmpty()) {
+				councilVoting = true;
+				host.schedule(40, this::nextVote);
+			} else {
+				autoDusk(g);
+			}
+		}
 	}
 
 	// ------------------------------------------------------------------

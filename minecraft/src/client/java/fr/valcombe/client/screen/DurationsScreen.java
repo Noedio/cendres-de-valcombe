@@ -3,6 +3,7 @@ package fr.valcombe.client.screen;
 import com.google.gson.JsonObject;
 
 import fr.valcombe.client.ClientState;
+import fr.valcombe.session.Session;
 import fr.valcombe.client.hd.Hd;
 import fr.valcombe.client.hd.HdButton;
 import fr.valcombe.client.hd.HdScreen;
@@ -32,6 +33,7 @@ public class DurationsScreen extends HdScreen {
 
 	private Row[] rows() {
 		JsonObject st = ClientState.obj(view(), "settings");
+		boolean auto = "AUTO".equals(ClientState.str(view(), "mode")); // sans Conteur humain, zéro laisse une durée d'office
 		int disc = ClientState.num(st, "discussionMinutes", 0);
 		int council = ClientState.num(st, "councilSeconds", 0);
 		int defense = ClientState.num(st, "defenseSeconds", 20);
@@ -40,9 +42,9 @@ public class DurationsScreen extends HdScreen {
 		int speech = ClientState.num(st, "speechSeconds", 45);
 		int dusk = ClientState.num(st, "duskSeconds", 10);
 		return new Row[] {
-			new Row("Discussion libre", "discussion_minutes", 1, disc, disc > 0 ? disc + " min" : "aucune"),
-			new Row("Conseil (accusations)", "duree_conseil", 30, council, council > 0 ? clockText(council) : "à la main"),
-			new Row("Défense (sans Conseil)", "temps_defense", 5, defense, defense + " s"),
+			new Row("Discussion libre", "discussion_minutes", 1, disc, disc > 0 ? disc + " min" : auto ? Session.AUTO_DISCUSSION + " min (auto)" : "aucune"),
+			new Row("Conseil (accusations)", "duree_conseil", 30, council, council > 0 ? clockText(council) : auto ? clockText(Session.AUTO_COUNCIL) + " (auto)" : "à la main"),
+			new Row("Défense de l'accusé", "temps_defense", 5, defense, defense > 0 ? defense + " s" : "aucune"),
 			new Row("Aiguille du vote", "temps_horloge", 5, clock, clock / 10.0 + " s par trône"),
 			new Row("Pause entre étapes", "pause_etapes", 1, pause, pause + " s"),
 			new Row("Temps de parole", "parole_duree", 15, speech, speech + " s"),

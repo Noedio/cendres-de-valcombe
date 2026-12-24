@@ -28,7 +28,7 @@ public final class ScenarioDef {
 
 	/** Réglages de partie (ceux du Conteur). */
 	public static final class Reglages {
-		/** Toutes les accusations d'abord, puis les votes dans l'ordre (sans défense). */
+		/** Toutes les accusations d'abord, puis les votes dans l'ordre. */
 		public boolean conseil = true;
 		/** Durée du Conseil en secondes (0 : le Conteur passe aux votes). */
 		public int dureeConseil = 0;
@@ -193,8 +193,8 @@ public final class ScenarioDef {
 		if (regles.accusationsMax < 0 || regles.accusationsMax > 20) {
 			return "Accusations par jour : de 0 (sans limite) à 20.";
 		}
-		if (reglages.defense < 5 || reglages.defense > 180 || reglages.horloge < 0.5 || reglages.horloge > 5) {
-			return "Réglages hors limites : défense de 5 à 180 s, aiguille de 0,5 à 5 s par trône.";
+		if (reglages.defense < 0 || reglages.defense > 180 || reglages.horloge < 0.5 || reglages.horloge > 5) {
+			return "Réglages hors limites : défense de 0 (aucune) à 180 s, aiguille de 0,5 à 5 s par trône.";
 		}
 		if (reglages.dureeConseil < 0 || reglages.dureeConseil > 1800) {
 			return "Durée du Conseil : de 0 (à la main) à 1800 secondes.";

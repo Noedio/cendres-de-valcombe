@@ -230,6 +230,7 @@ final class SessionView {
 				vote.put("nominee", g.player(ses.voteNom.nominee()).name);
 				vote.put("stage", ses.defense ? "DEFENSE" : "CLOCK");
 				vote.put("defenseLeft", ses.defenseLeft);
+				vote.put("frozen", ses.paused || ses.defenseHold);
 				vote.put("clockSeat", ses.clockPos >= 0 && ses.clockPos < ses.clockOrder.size() ? ses.clockOrder.get(ses.clockPos) : -1);
 				vote.put("locked", List.copyOf(ses.lockedHands));
 				vote.put("count", ses.lockedHands.size());
@@ -246,7 +247,12 @@ final class SessionView {
 			v.put("council", ses.settings.nominationsFirst);
 			v.put("councilVoting", ses.councilVoting);
 			v.put("inCouncil", ses.inCouncil());
+			if (ses.canReady(me)) {
+				// « J'ai fini » : proposé tant qu'il y a une étape à abréger, avec le compte de ceux qui l'ont dit.
+				v.put("ready", Map.of("done", ses.isReady(me), "count", ses.voteNom != null ? "" : ses.readyCount()));
+			}
 			v.put("voice", ses.voiceLevel(me));
+			v.put("talking", ses.discussionLeft > 0);
 			if (leader) {
 				v.put("timer", ses.runningTimer());
 				v.put("waitingNextVote", ses.waitingNextVote());

@@ -84,7 +84,8 @@ final class BotBrain {
 			return;
 		}
 		if (s.voteNom != null || !s.nominationsOpen()) {
-			if (attempt < 6) {
+			// La discussion peut durer : le joueur fictif attend l'ouverture du Conseil, dix minutes au plus.
+			if (attempt < 60) {
 				s.host.schedule(200, () -> tryAccuse(g, day, attempt + 1));
 			}
 			return;

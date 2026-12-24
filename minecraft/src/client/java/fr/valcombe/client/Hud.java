@@ -61,6 +61,8 @@ public final class Hud {
 				VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.EXPERIENCE_LEVEL)) {
 			hideWhen(id, Hud::clearScreen);
 		}
+		// Le minuteur s'écrit dans le bandeau de phase : la barre de Minecraft passerait dessous, illisible.
+		hideWhen(VanillaHudElements.BOSS_BAR, () -> !"LOBBY".equals(ClientState.phase()));
 		hideWhen(VanillaHudElements.HEALTH_BAR, () -> clearScreen() && !hurt());
 		hideWhen(VanillaHudElements.ARMOR_BAR, () -> clearScreen() && !hurt());
 	}
@@ -104,6 +106,11 @@ public final class Hud {
 				if (winner != null && !winner.isEmpty()) {
 					Ambience.play(winner.equals("EVIL") ? "victoire_mal" : "victoire_bien", 0.9f, 1f);
 				}
+			}
+			if (lastPhase.equals("LOBBY") && ClientState.num(view, "mySeat", -1) >= 0
+					&& (mc.gui.screen() instanceof fr.valcombe.client.screen.StorytellerScreen
+						|| mc.gui.screen() instanceof fr.valcombe.client.screen.MainScreen)) {
+				mc.gui.setScreen(null); // la partie commence : la carte de rôle se découvre sur la place, sans menu devant
 			}
 			lastPhase = phase;
 			Ambience.onPhase(phase);
@@ -283,6 +290,9 @@ public final class Hud {
 		String me = mc.player == null ? "" : mc.player.getScoreboardName();
 		int pos = Math.max(0, ClientState.num(vote, "clockPos", 0));
 		if ("DEFENSE".equals(ClientState.str(vote, "stage")) || order == null) {
+			if (me.equals(ClientState.str(vote, "nominee"))) {
+				return "À toi de te défendre. Quand tu as fini : " + ValcombeClient.keyName("menu") + ", « J'ai fini »";
+			}
 			return hand;
 		}
 		for (int i = pos; i < order.size(); i++) {
@@ -390,8 +400,12 @@ public final class Hud {
 		}
 	}
 
+	/** Bas du tableau du jour en pixels réels, 0 s'il n'est pas affiché : les grandes annonces passent dessous. */
+	private static int todayBottom;
+
 	/** Tableau du jour, en haut à droite : nominations, voix, et qui est sur le billot. top en pixels réels. */
 	private static void drawToday(Hd hd, Minecraft mc, JsonObject v, int top) {
+		todayBottom = 0;
 		JsonObject day = ClientState.obj(v, "today");
 		if (day == null || !"DAY".equals(ClientState.phase()) || mc.gui.screen() != null) {
 			return;
@@ -441,6 +455,10 @@ public final class Hud {
 		} else if (ClientState.bool(day, "canNominate")) {
 			lines.add(new String[] {"Tu peux accuser : plume en main, vise, clic droit", "gold"});
 		}
+		JsonObject ready = ClientState.obj(v, "ready");
+		if (ready != null && ClientState.bool(v, "nominationsOpen")) {
+			lines.add(new String[] {"Ont fini : " + ClientState.str(ready, "count") + " (menu " + ValcombeClient.keyName("menu") + ")", "gray"});
+		}
 		// Encadré en haut à DROITE (le chat est à gauche), lignes repliées à la largeur permise.
 		String title = "Accusations du jour";
 		HdStyle titleStyle = HdStyle.SECTION.size(9);
@@ -469,6 +487,7 @@ public final class Hud {
 		int titleH = hd.lineHeight(titleStyle);
 		int h = titleH + hd.u(4) + (texts.size() - 1) * pitch + hd.lineHeight(SMALL);
 		hd.sprite(HdSprites.INFOBULLE, x - pad, y - pad, width + 2 * pad, h + 2 * pad);
+		todayBottom = y + h + pad;
 		hd.text(titleStyle, title, x, y, Theme.GOLD);
 		hd.fill(x, y + titleH + hd.u(1), x + width, y + titleH + hd.u(1) + Math.max(1, hd.u(0.5)), 0x80B08D57);
 		y += titleH + hd.u(4);
@@ -566,7 +585,7 @@ public final class Hud {
 	}
 
 	/** Bandeau de phase, en haut au centre : lune ou soleil, puis « Nuit 2 », « Jour 3 »... */
-	private static void drawPhase(Hd hd, String phase, String label, int w) {
+	private static void drawPhase(Hd hd, String phase, String label, float progress, int w) {
 		int icon = hd.u(12);
 		int gap = hd.u(4);
 		int tw = hd.width(STRIP, label);
@@ -579,6 +598,28 @@ public final class Hud {
 		int x = cx - content / 2;
 		hd.image(Theme.tex(phase.equals("NIGHT") ? "moon" : "sun"), x, y + (bh - icon) / 2, icon, icon, -1);
 		hd.textShadow(STRIP, label, x + icon + gap, y + (bh - hd.lineHeight(STRIP)) / 2, 0xFFF3D98E, 0xC0140A0C);
+		if (progress >= 0) {
+			// Le temps qui reste, en un filet doré au pied du texte.
+			int gy = y + bh - hd.u(3);
+			hd.fill(x, gy, x + content, gy + Math.max(1, hd.u(1)), 0x90140A0C);
+			hd.fill(x, gy, x + (int) (content * Math.min(1f, progress)), gy + Math.max(1, hd.u(1)), Theme.GOLD);
+		}
+	}
+
+	/** Le minuteur en cours (discussion, Conseil, temps de parole), tel que le serveur l'envoie, ou null. */
+	private static net.minecraft.world.BossEvent timer(Minecraft mc) {
+		var bars = ((fr.valcombe.client.mixin.BossHealthOverlayAccessor) mc.gui.hud.getBossOverlay()).valcombe$events();
+		for (var bar : bars.values()) {
+			if (bar.getColor() != net.minecraft.world.BossEvent.BossBarColor.PURPLE) { // la barre de nuit ne porte que la brume
+				return bar;
+			}
+		}
+		return null;
+	}
+
+	/** Une partie menée par la machine : aucun Conteur humain à nommer. */
+	private static boolean automatic(JsonObject v) {
+		return "AUTO".equals(ClientState.str(v, "mode"));
 	}
 
 	/**
@@ -590,7 +631,7 @@ public final class Hud {
 		int count = ClientState.num(vote, "count", 0);
 		int threshold = Math.max(1, ClientState.num(vote, "threshold", 1));
 		String text = defense
-			? ClientState.str(vote, "nominee") + " se défend (" + ClientState.num(vote, "defenseLeft", 0) + " s)"
+			? ClientState.str(vote, "nominee") + " se défend (" + ClientState.liveSeconds(vote, "defenseLeft") + " s)"
 			: "Vote sur " + ClientState.str(vote, "nominee") + " : " + count + " voix, seuil " + threshold;
 		int icon = hd.u(12);
 		var order = vote.getAsJsonArray("order");
@@ -651,6 +692,7 @@ public final class Hud {
 		}
 		try (Hd hd = Hd.begin(g)) {
 			// Pendant que la carte de rôle se découvre, elle est seule à l'écran (sauf si un vote est en cours).
+			todayBottom = 0;
 			boolean cardShown = card != null && Util.getMillis() - cardAt < 6200;
 			if (!cardShown || ClientState.obj(ClientState.view(), "vote") != null) {
 				drawHudText(hd, mc, phase, w, h);
@@ -664,7 +706,7 @@ public final class Hud {
 				}
 			}
 			MapHand.drawHud(hd, w, h);
-			Banner.draw(hd, w, h);
+			Banner.draw(hd, w, h, todayBottom, phase.equals("LOBBY") && ClientState.obj(ClientState.view(), "costumes") != null);
 			// La carte de rôle passe par-dessus tout le reste : rien ne s'écrit sur elle.
 			drawCard(hd, w, h);
 		}
@@ -673,7 +715,8 @@ public final class Hud {
 	/** Tout ce qui s'écrit sur l'affichage en jeu, dans un contexte haute résolution déjà ouvert. */
 	private static void drawHudText(Hd hd, Minecraft mc, String phase, int w, int h) {
 		// Messages du bas, empilés vers le haut au-dessus de la barre d'objets.
-		int bottom = hd.px(h - 47);
+		// Entre le tchat et la barre d'objets, il y a juste la place d'une ligne (les cœurs n'y sont que chez un blessé).
+		int bottom = hurt() || !clearScreen() ? hd.px(h - 47) : hd.px(h - 25);
 		// Le serveur n'a pas la même version du mod : des écrans et des commandes ne marcheront pas.
 		String other = ClientState.serverVersionMismatch();
 		if (phase.equals("LOBBY")) {
@@ -689,7 +732,17 @@ public final class Hud {
 			case "READY" -> "La partie va commencer";
 			default -> "";
 		};
-		drawPhase(hd, phase, label, w);
+		var bar = timer(mc);
+		JsonObject led = ClientState.obj(v, "timer");
+		if (bar != null) {
+			drawPhase(hd, phase, label + "  ·  " + bar.getName().getString(), bar.getProgress(), w);
+		} else if (led != null && ClientState.bool(v, "isStoryteller")) {
+			// Le Conteur n'a pas la barre des joueurs : son bandeau lit le minuteur de son panneau.
+			int left = ClientState.liveSeconds(led, "left");
+			drawPhase(hd, phase, label + "  ·  " + ClientState.str(led, "kind") + " : " + left / 60 + ":" + String.format("%02d", left % 60), -1, w);
+		} else {
+			drawPhase(hd, phase, label, -1, w);
+		}
 
 		// En haut, sous le bandeau de phase : le vote en cours (ou l'étape de la nuit pour le Conteur), puis les
 		// messages pour tous, les uns sous les autres.
@@ -735,7 +788,7 @@ public final class Hud {
 			bottom = stackUp(hd, "Une action t'attend (touche " + ValcombeClient.keyName("menu") + ")", w, bottom, Theme.GOLD);
 		} else if (phase.equals("NIGHT") && !ClientState.bool(v, "isStoryteller") && ClientState.num(v, "mySeat", -1) >= 0) {
 			// Nuit d'attente : ceux qui dorment savent quoi faire
-			bottom = stackUp(hd, "Tu dors… Le Conteur réveille chacun à son tour. (" + ValcombeClient.keyName("menu") + " : ton carnet)", w, bottom, 0xFFB8A6C8);
+			bottom = stackUp(hd, (automatic(v) ? "Tu dors… Chacun se réveille à son tour. (" : "Tu dors… Le Conteur réveille chacun à son tour. (") + ValcombeClient.keyName("menu") + " : ton carnet)", w, bottom, 0xFFB8A6C8);
 		}
 		// Aparté avec le Conteur (vocal seul à seul)
 		String aside = ClientState.str(v, "aside");
