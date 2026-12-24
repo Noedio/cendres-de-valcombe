@@ -171,6 +171,38 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>« Préparer le dossier » : de quoi installer Valcombe chez un hébergeur, sur le Bureau.</summary>
+    private async void PrepareAway(object sender, RoutedEventArgs e)
+    {
+        HostAwayButton.IsEnabled = false;
+        try
+        {
+            HostAwayText.Text = "Préparation…";
+            if (_release == null)
+            {
+                await RefreshReleaseAsync();
+            }
+            if (_release == null)
+            {
+                HostAwayText.Text = "Version introuvable : vérifiez votre connexion à Internet.";
+                return;
+            }
+            // Un dossier par version : rien de ce que l'hôte aurait ajouté à un ancien n'est effacé.
+            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Valcombe-serveur-" + _release.Tag);
+            await LocalServer.PrepareForHosterAsync(_release, dir, new Progress<(string, double)>(p => HostAwayText.Text = p.Item1));
+            HostAwayText.Text = "Le dossier est sur votre Bureau : ouvrez LISEZ-MOI.txt, tout y est expliqué.";
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\""));
+        }
+        catch (Exception ex)
+        {
+            HostAwayText.Text = "Le dossier n'a pas pu être préparé : " + Errors.Plain(ex) + ".";
+        }
+        finally
+        {
+            HostAwayButton.IsEnabled = true;
+        }
+    }
+
     private async Task CloseBoxAsync()
     {
         var box = _box;

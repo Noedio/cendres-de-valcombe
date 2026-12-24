@@ -220,15 +220,63 @@ public sealed class LocalServer
             File.WriteAllText(StampFile, stamp);
         }
 
-        var mods = ServerMods(manifest);
+        KeepOnly(ModsDir, ServerMods(manifest));
+        await InstallModsAsync(release, ModsDir, progress, ct);
+        File.WriteAllText(VersionFile, release.Tag);
+        progress.Report(("Serveur installé.", 1));
+        return java.JavaExe;
+    }
+
+    /// <summary>
+    /// Le dossier à envoyer chez un hébergeur (exaroton, FreeMcServer…) : les mods du serveur, chacun pris à sa source et
+    /// vérifié, et les réglages de départ. Le mod règle lui-même le vocal à son premier démarrage. Rien d'autre n'est
+    /// touché dans ce dossier.
+    /// </summary>
+    public static async Task PrepareForHosterAsync(Release release, string dir, IProgress<(string, double)> progress, CancellationToken ct = default)
+    {
+        string mods = Path.Combine(dir, "mods");
+        Directory.CreateDirectory(mods);
+        await InstallModsAsync(release, mods, progress, ct);
+        // Le port est celui que donne l'hébergeur : il n'est pas écrit.
+        File.WriteAllLines(Path.Combine(dir, "server.properties"), MergeProperties(null, new[]
+        {
+            ("white-list", "true"),
+            ("enforce-whitelist", "true"),
+        }));
+        File.WriteAllText(Path.Combine(dir, "LISEZ-MOI.txt"), string.Join("\r\n",
+            $"Les Cendres de Valcombe {release.Tag} : dossier pour un hébergeur",
+            "",
+            $"1. Chez l'hébergeur, créez un serveur Minecraft Java {release.Manifest.Minecraft}, logiciel Fabric (chargeur {release.Manifest.Loader}),",
+            "   avec au moins 2 Go de mémoire. Lancez-le une fois, puis arrêtez-le.",
+            "2. Dans ses fichiers, envoyez le dossier « mods » et le fichier « server.properties » à la racine (remplacez les anciens).",
+            "   Si l'hébergeur refuse server.properties, laissez le sien : le jeu marche quand même.",
+            "3. Démarrez le serveur. Dans sa console, tapez : op VotrePseudo",
+            "   Puis, pour chaque ami : whitelist add SonPseudo",
+            "4. Donnez l'adresse du serveur à vos amis : « Coller une invitation » dans leur launcher.",
+            "",
+            "Le vocal passe par le port du jeu, en UDP : rien à régler si l'hébergeur laisse passer l'UDP.",
+            "Nouvelle version de Valcombe : refaites ce dossier et remplacez « mods ».",
+            ""));
+        progress.Report(("Dossier prêt.", 1));
+    }
+
+    /// <summary>Une seule version de chaque mod : les autres fichiers .jar de ce dossier s'en vont.</summary>
+    private static void KeepOnly(string dir, List<PackMod> mods)
+    {
         var keep = mods.Select(m => m.FileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (string old in Directory.GetFiles(ModsDir, "*.jar"))
+        foreach (string old in Directory.GetFiles(dir, "*.jar"))
         {
             if (!keep.Contains(Path.GetFileName(old)))
             {
                 File.Delete(old);
             }
         }
+    }
+
+    /// <summary>Les mods du serveur dans ce dossier, chacun vérifié par son empreinte.</summary>
+    private static async Task InstallModsAsync(Release release, string dir, IProgress<(string, double)> progress, CancellationToken ct)
+    {
+        var mods = ServerMods(release.Manifest);
         for (int i = 0; i < mods.Count; i++)
         {
             var mod = mods[i];
@@ -236,7 +284,7 @@ public sealed class LocalServer
             {
                 throw new InvalidDataException("Nom de fichier refusé dans le manifeste : " + mod.FileName);
             }
-            string target = Path.Combine(ModsDir, mod.FileName);
+            string target = Path.Combine(dir, mod.FileName);
             if (File.Exists(target) && string.Equals(Http.Sha512(target), mod.Sha512, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -245,9 +293,6 @@ public sealed class LocalServer
             await Http.DownloadTrustedAsync(Releases.Resolve(release, mod), target, mod.Sha512,
                 new Progress<double>(p => progress.Report(($"Serveur : {mod.Name}…", (index + p) / mods.Count))), ct);
         }
-        File.WriteAllText(VersionFile, release.Tag);
-        progress.Report(("Serveur installé.", 1));
-        return java.JavaExe;
     }
 
     /// <summary>Version de Valcombe installée la dernière fois (son étiquette, « v0.15.0 ») ; écrite par InstallAsync.</summary>
@@ -617,10 +662,11 @@ public sealed class LocalServer
             return;
         }
         VoicePort = Enumerable.Range(wanted, 21).FirstOrDefault(x => x <= 65535 && !UdpBusy(x), wanted);
-        if (VoicePort == wanted)
+        if (VoicePort == wanted && at >= 0)
         {
             return;
         }
+        // Toujours écrit : sans ce fichier, le mod mettrait le vocal sur le port du jeu, comme chez un hébergeur.
         if (at >= 0)
         {
             lines[at] = $"port={VoicePort}";

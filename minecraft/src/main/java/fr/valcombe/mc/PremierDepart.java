@@ -65,12 +65,31 @@ public final class PremierDepart implements PreLaunchEntrypoint {
 	public void onPreLaunch() {
 		FabricLoader loader = FabricLoader.getInstance();
 		if (loader.getEnvironmentType() != EnvType.CLIENT) {
+			if (loader.isModLoaded("voicechat")) {
+				try {
+					serverVoice(loader.getConfigDir());
+				} catch (IOException e) {
+					LOG.warn("Port du vocal non réglé : Simple Voice Chat garde le sien", e);
+				}
+			}
 			return;
 		}
 		try {
 			apply(loader.getGameDir(), loader.getConfigDir(), loader.isModLoaded("voicechat"), loader.isModLoaded("iris"), dataVersion());
 		} catch (IOException | RuntimeException e) {
 			LOG.warn("Réglages de départ non appliqués : le jeu s'ouvre avec les siens", e);
+		}
+	}
+
+	/**
+	 * Un serveur neuf : le vocal passe par le port du jeu (en UDP), le seul qu'un hébergeur ouvre. Le launcher écrit
+	 * toujours son propre port avant de démarrer un serveur ; un fichier déjà là n'est jamais changé.
+	 */
+	static void serverVoice(Path config) throws IOException {
+		Path file = config.resolve("voicechat").resolve("voicechat-server.properties");
+		if (!Files.exists(file)) {
+			write(file, List.of("port=-1"));
+			LOG.info("Vocal : par le port du jeu (UDP)");
 		}
 	}
 

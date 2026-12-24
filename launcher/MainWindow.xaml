@@ -209,6 +209,15 @@
                           HorizontalAlignment="Left" Padding="12,5" Margin="0,4,0,0" Visibility="Collapsed"/>
                 </StackPanel>
               </Expander>
+              <Expander x:Name="HostAway" Header="Héberger ailleurs que sur ce PC" Tag="Un hébergeur, pour ne pas laisser ce PC allumé">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}"
+                             Text="Chez un hébergeur qui accepte vos propres mods (exaroton, FreeMcServer…), la soirée tourne sans ce PC. Le launcher prépare sur le Bureau le dossier à lui envoyer, avec la marche à suivre dedans ; le vocal s'y règle tout seul."/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,10" Text="Aternos n'accepte pas les mods envoyés à la main : Valcombe ne s'y installe pas pour l'instant."/>
+                  <Button x:Name="HostAwayButton" Style="{StaticResource Ghost}" Content="Préparer le dossier" Click="PrepareAway" HorizontalAlignment="Left" Padding="12,5"/>
+                  <TextBlock x:Name="HostAwayText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Expander>
               <Expander Header="Réglages de la soirée" Tag="Invités, pseudo, port, mémoire, journal">
                 <StackPanel>
                   <CheckBox x:Name="HostGuestsOnlyBox" Margin="0" Checked="HostSettingsChanged" Unchecked="HostSettingsChanged">

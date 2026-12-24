@@ -19,6 +19,8 @@ Chaque joueur a besoin d'un compte Minecraft Java officiel (achat du jeu ou Game
    Continuity, LambDynamicLights, EntityCulling). Les textures HD (Faithful 64x) et les shaders (Complementary
    Reimagined) sont proposés en option : activez-les dans les packs de ressources et dans les réglages d'Iris
    (touche O). Le launcher Valcombe, lui, les installe et les active tout seul.
+   **Avec les mods seuls** : dans n'importe quelle installation Fabric de Minecraft 26.3, il suffit du mod Valcombe,
+   de Fabric API et de Simple Voice Chat, dans les mêmes versions que le serveur. Le launcher n'est jamais exigé pour entrer.
 4. Lancez l'instance, puis Multijoueur → « Ajouter un serveur », avec l'adresse donnée par l'hôte.
 5. En jeu :
    - en vous connectant, vous arrivez au **hub**. Le **tableau des parties** montre chaque partie du serveur : cliquez sur une fiche pour la **rejoindre** ou la **regarder** en spectateur (aussi : menu J › « Parties »). La dalle dorée inscrit à la Partie principale. Menu J › « Mondes » mène aux autres mondes, `/vc hub` ramène au hub ;
@@ -96,9 +98,9 @@ La page **Serveur** du launcher, avec « Ce PC (le serveur hébergé ici) », pi
    Ajoutez chaque ami avec `whitelist add`. L'opérateur peut devenir Conteur et lancer les parties.
 6. Pour que vos amis vous rejoignent depuis Internet, ouvrez deux ports sur votre box :
    - **25565 en TCP** (Minecraft) ;
-   - **24454 en UDP** (vocal).
+   - **25565 en UDP** aussi (vocal : un serveur neuf le fait passer par le port du jeu ; un serveur plus ancien garde 24454, écrit dans `config/voicechat/voicechat-server.properties`).
 
-   Sans accès à la box, utilisez **playit.gg**, avec un tunnel Minecraft (TCP) et un tunnel UDP pour le port 24454.
+   Sans accès à la box, utilisez **playit.gg**, avec un tunnel Minecraft (TCP) et un tunnel UDP pour le port du vocal.
 
 Serveur toujours allumé sur un VPS loué, grimoire sur tablette, compte rendu Discord et statistiques : voir [HEBERGEMENT.md](HEBERGEMENT.md).
 

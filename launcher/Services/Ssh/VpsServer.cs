@@ -159,8 +159,6 @@ public sealed class VpsServer : IDisposable
     public const string ScriptName = "install-valcombe.sh";
     /// <summary>Port de l'API quand le mod n'en a pas d'autre (Community.tabletPort, côté mod).</summary>
     public const int DefaultAdminPort = 25570;
-    /// <summary>Port par défaut de Simple Voice Chat.</summary>
-    public const int DefaultVoicePort = 24454;
 
     private readonly IRemoteShell _shell;
 
@@ -278,24 +276,22 @@ public sealed class VpsServer : IDisposable
                 community.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) + "\n"));
         }
 
-        // Port de Simple Voice Chat : le fichier du mod est retouché s'il existe, créé s'il faut un autre port.
+        // Port de Simple Voice Chat : le fichier du mod est retouché s'il existe, créé sinon (sans lui, le mod
+        // Valcombe mettrait le vocal sur le port du jeu).
         string voicePath = $"{Dir}/config/voicechat/voicechat-server.properties";
         var voice = Lines(await ReadServerFileAsync(voicePath, ct))?.ToList();
-        if (voice != null || Profile.VoicePort != DefaultVoicePort)
+        voice ??= new List<string>();
+        int at = voice.FindIndex(l => l.StartsWith("port=", StringComparison.Ordinal));
+        if (at >= 0)
         {
-            voice ??= new List<string>();
-            int at = voice.FindIndex(l => l.StartsWith("port=", StringComparison.Ordinal));
-            if (at >= 0)
-            {
-                voice[at] = $"port={Profile.VoicePort}";
-            }
-            else
-            {
-                voice.Add($"port={Profile.VoicePort}");
-            }
-            files.Add(new PreparedFile("config/voicechat/voicechat-server.properties", "voicechat-server.properties", "640",
-                string.Join('\n', voice) + "\n"));
+            voice[at] = $"port={Profile.VoicePort}";
         }
+        else
+        {
+            voice.Add($"port={Profile.VoicePort}");
+        }
+        files.Add(new PreparedFile("config/voicechat/voicechat-server.properties", "voicechat-server.properties", "640",
+            string.Join('\n', voice) + "\n"));
         return files;
     }
 

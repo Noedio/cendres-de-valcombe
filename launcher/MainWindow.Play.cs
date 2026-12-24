@@ -760,6 +760,12 @@ public partial class MainWindow
         await SnapshotAsync(dir, "Host-a-la-porte");
         _knocking.Clear();
         BuildKnocks();
+        HostAway.IsExpanded = true;
+        await Task.Delay(150);
+        HostAway.BringIntoView();
+        await Task.Delay(150);
+        await SnapshotAsync(dir, "Host-ailleurs");
+        HostAway.IsExpanded = false;
         ShowMotd("Prochaine soirée : vendredi 21 h\n5 inscrits au salon · « Le Bal masqué »");
         _prepareText = "";
         _config.AccountName = "Yoann";

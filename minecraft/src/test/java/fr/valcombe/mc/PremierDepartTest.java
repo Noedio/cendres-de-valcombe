@@ -87,6 +87,16 @@ class PremierDepartTest {
 	}
 
 	@Test
+	void serveurNeufVocalSurLePortDuJeu() throws IOException {
+		Path file = config.resolve("voicechat").resolve("voicechat-server.properties");
+		PremierDepart.serverVoice(config);
+		assertEquals(List.of("port=-1"), Files.readAllLines(file));
+		Files.write(file, List.of("port=24454"));
+		PremierDepart.serverVoice(config);
+		assertEquals(List.of("port=24454"), Files.readAllLines(file), "un port déjà écrit reste");
+	}
+
+	@Test
 	void uneSeuleFois() throws IOException {
 		depart();
 		Files.write(options, List.of("version:5000", "skipMultiplayerWarning:false", "key_key.hide_icons:key.keyboard.h"));
