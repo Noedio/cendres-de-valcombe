@@ -9,6 +9,7 @@
 	"license": "All-Rights-Reserved",
 	"environment": "*",
 	"entrypoints": {
+		"preLaunch": ["fr.valcombe.mc.PremierDepart"],
 		"main": ["fr.valcombe.mc.ValcombeMod"],
 		"client": ["fr.valcombe.client.ValcombeClient"],
 		"voicechat": ["fr.valcombe.mc.ValcombeVoicePlugin"]

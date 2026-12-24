@@ -181,16 +181,20 @@
 
               <Border x:Name="HostInviteCard" Style="{StaticResource CardBox}" Padding="26,20">
                 <StackPanel>
+                  <StackPanel x:Name="HostKnocks" Visibility="Collapsed"/>
                   <TextBlock Style="{StaticResource H2}" Text="Inviter vos amis"/>
                   <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10" Text="Copiez l'invitation et envoyez-la dans votre groupe : vos amis la collent dans leur launcher, et les voilà chez vous. Celle-ci vaut pour ceux qui sont sur la même box ou le même Wi-Fi que vous."/>
                   <StackPanel x:Name="HostAddresses"/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,8" Text="Ils jouent de chez eux ? Le launcher règle le pare-feu et la box le temps de la soirée, puis copie l'invitation."/>
+                  <Button x:Name="HostFarButton" Style="{StaticResource Wax}" Content="Inviter des amis à distance" Click="InviteFar" HorizontalAlignment="Left"/>
+                  <TextBlock x:Name="HostFarText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                 </StackPanel>
               </Border>
 
-              <Expander Header="Vos amis jouent de chez eux ?">
+              <Expander x:Name="HostFarHelp" Header="L'invitation à distance ne marche pas ?">
                 <StackPanel>
                   <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}"
-                             Text="Le plus simple, sans toucher à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg. Vos amis utilisent alors l'adresse que ces services vous donnent."/>
+                             Text="Certaines box ne se règlent pas toutes seules. Le plus simple alors : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg. Vos amis utilisent alors l'adresse que ces services vous donnent."/>
                   <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,10"
                              Text="Sinon, ouvrez sur votre box le port 25565 en TCP (le jeu) et le port 24454 en UDP (le vocal) vers ce PC, autorisez Valcombe dans le pare-feu, puis envoyez l'invitation par Internet."/>
                   <WrapPanel>
@@ -203,6 +207,15 @@
                   <TextBlock x:Name="HostPublicText" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
                   <Button x:Name="HostPublicInvite" Style="{StaticResource Ghost}" Content="Copier l'invitation par Internet" Click="CopyPublicInvitation"
                           HorizontalAlignment="Left" Padding="12,5" Margin="0,4,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+              </Expander>
+              <Expander x:Name="HostAway" Header="Héberger ailleurs que sur ce PC" Tag="Un hébergeur, pour ne pas laisser ce PC allumé">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Hint}" Foreground="{StaticResource Parch}"
+                             Text="Chez un hébergeur qui accepte vos propres mods (exaroton, FreeMcServer…), la soirée tourne sans ce PC. Le launcher prépare sur le Bureau le dossier à lui envoyer, avec la marche à suivre dedans ; le vocal s'y règle tout seul."/>
+                  <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,10" Text="Aternos n'accepte pas les mods envoyés à la main : Valcombe ne s'y installe pas pour l'instant."/>
+                  <Button x:Name="HostAwayButton" Style="{StaticResource Ghost}" Content="Préparer le dossier" Click="PrepareAway" HorizontalAlignment="Left" Padding="12,5"/>
+                  <TextBlock x:Name="HostAwayText" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
                 </StackPanel>
               </Expander>
               <Expander Header="Réglages de la soirée" Tag="Invités, pseudo, port, mémoire, journal">
@@ -218,7 +231,7 @@
                     <TextBox x:Name="HostGuestBox" ToolTip="Pseudo Minecraft d'un ami" KeyDown="GuestKey"/>
                     <Button Grid.Column="1" Style="{StaticResource Ghost}" Content="Ajouter l'invité" Click="AddGuest" Margin="10,0,0,0"/>
                   </Grid>
-                  <TextBlock Style="{StaticResource Hint}" Text="Le pseudo Minecraft de chaque ami, tel qu'il s'affiche en jeu. Vous êtes toujours invité chez vous."/>
+                  <TextBlock Style="{StaticResource Hint}" Text="Le pseudo Minecraft de chaque ami, tel qu'il s'affiche en jeu. Pas besoin de le recopier : un ami refusé à l'entrée apparaît plus haut, et un clic le laisse entrer."/>
                   <WrapPanel x:Name="HostGuestsPanel" Margin="0,4,0,0"/>
                   <Separator Background="#26FFFFFF" Margin="0,14,0,14"/>
                   <Grid>
@@ -1245,7 +1258,7 @@
                       <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Border Background="{StaticResource Parch}" BorderBrush="#7F8CA6" BorderThickness="0,0,0,4" CornerRadius="3" Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="V" FontSize="{StaticResource TxLead}" FontWeight="Bold" Foreground="#162136" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Réglages du vocal (choisir son micro)"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Foreground="{StaticResource Parch}" Margin="0,2,0,0" VerticalAlignment="Center" Text="Réglages du vocal, si le micro choisi n'est pas le bon"/>
                       </Grid>
                       <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

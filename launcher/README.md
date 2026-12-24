@@ -24,6 +24,8 @@ Menu à trois entrées : **Jouer** (accueil, comment jouer, les rôles, mon carn
 
 Invitations (`Services/Invitation.cs`) : l'hôte copie un message qui contient `valcombe://rejoindre/adresse/nom` ; le launcher de son ami le propose dès qu'il est copié, ou par « Coller une invitation », ou par le lien lui-même, que Windows confie au launcher (`--inviter`). L'adresse est vérifiée et le joueur donne toujours son accord.
 
+**Réglé d'office** : l'hôte n'a ni port, ni pare-feu, ni box à régler (`MainWindow.Host.cs`, `Services/Upnp.cs` : ports libres, règles du pare-feu après l'accord de Windows, box ouverte par UPnP le temps de la soirée), et accepte d'un clic l'ami refusé à l'entrée. Avant de lancer le jeu, `Services/Microphone.cs` vérifie que Windows laisse Minecraft entendre le micro. La qualité de départ suit la mémoire et la carte graphique (`Services/GraphicsCard.cs`). Côté mod, `PremierDepart` règle le vocal et passe les écrans de première fois avant que Minecraft ne lise ses réglages ; ce que le joueur a choisi n'est jamais changé.
+
 **La partie d'essai** (`MainWindow.Trial.cs`) apprend les règles sans ouvrir Minecraft : une carte de rôle, une nuit, un débat, un vote à l'horloge, la révélation. Elle s'ouvre seule au tout premier lancement, pendant que le jeu s'installe, puis se retrouve sous « Apprendre en jouant ». **Les rôles** (`MainWindow.Roles.cs`) sont lus dans `Assets/roles.json` : mettre ce fichier à jour quand un rôle change dans TUTORIEL.md.
 
 Les images (la place du village au coin du feu, de nuit et de jour, et les personnages des 30 rôles) sont des rendus 3D originaux, sans texture de Mojang : voir `tools/scene/LISEZMOI.md`. Les polices Alegreya Sans et Cinzel sont sous licence libre SIL OFL, jointe dans `Fonts/`.

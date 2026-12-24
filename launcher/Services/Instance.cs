@@ -220,6 +220,9 @@ public static class Instance
         File.WriteAllLines(file, lines);
     }
 
+    /// <summary>Sans cette valeur, Minecraft repose son préréglage graphique à chaque ouverture, par-dessus la qualité choisie.</summary>
+    public const string CustomGraphics = "\"custom\"";
+
     /// <summary>Écrit les réglages choisis dans options.txt, en gardant les autres lignes.</summary>
     public static void ApplyOptions(MinecraftOptions o, string gameDir)
     {
@@ -235,6 +238,7 @@ public static class Instance
             ["fov"] = ((o.Fov - 70) / 40.0).ToString("0.0###", CultureInfo.InvariantCulture),
             ["soundCategory_master"] = (o.MasterVolume / 100.0).ToString("0.0#", CultureInfo.InvariantCulture),
             ["lang"] = o.Language,
+            ["graphicsPreset"] = CustomGraphics,
         };
         foreach (var (key, value) in values)
         {

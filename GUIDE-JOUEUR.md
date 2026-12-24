@@ -136,6 +136,7 @@ Quand un camp gagne, chaque jeton se retourne et la veillée révèle les rôles
 
 ## 7. Parler, chuchoter, se cacher
 
+- **Rien à régler pour parler** : votre micro s'ouvre tout seul quand vous parlez. **M** le coupe et le rouvre, **V** permet d'en choisir un autre.
 - **Le vocal est propre à chaque partie** : on n'entend que les joueurs de son village, jamais une autre table. Les spectateurs n'entendent pas les joueurs.
 - **Touche B** : chuchoter (quelques blocs), parler, ou crier (tout le village).
 - **Chuchoter** (menu J) : le village voit à qui vous chuchotez, pas ce que vous dites.

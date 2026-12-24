@@ -26,6 +26,12 @@ public final class ClientConfig {
 	/** Fond sonore de la nuit (discret). Désactivable : les cloches et signaux restent. */
 	public boolean ambiance = true;
 
+	/** Les réglages de départ ont été faits (PremierDepart) : ceux du joueur ne sont plus touchés. */
+	public boolean departRegle;
+
+	/** Le vocal vient d'être réglé pour ce joueur : le lui dire à sa prochaine connexion. */
+	public boolean annoncerVocal;
+
 	private ClientConfig() {
 	}
 

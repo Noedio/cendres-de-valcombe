@@ -1,20 +1,41 @@
 # Les Cendres de Valcombe : héberger le serveur
 
-Deux façons d'accueillir vos amis :
+Trois façons d'accueillir vos amis :
 
 - **Sur votre PC** : le plus simple pour commencer. Launcher, page **Héberger une partie** (voir [INSTALLATION.md](INSTALLATION.md), partie « Pour l'hôte », et le [tutoriel](TUTORIEL.md#4-héberger-le-serveur)).
-- **Sur un petit serveur loué** (VPS Linux) : le serveur reste allumé sans votre PC. C'est l'objet de ce guide.
+- **Chez un hébergeur de serveurs Minecraft** (exaroton, FreeMcServer…) : rien à installer soi-même, tout se fait sur son site. Voir la partie suivante.
+- **Sur un petit serveur loué** (VPS Linux) : le serveur reste allumé sans votre PC. C'est l'objet du reste de ce guide.
 
-Dans les deux cas, la page **Serveur** du launcher pilote le serveur : état, console, réglages, parties, sauvegardes (partie 8 et « Ensuite »).
+Sur votre PC comme sur un VPS, la page **Serveur** du launcher pilote le serveur : état, console, réglages, parties, sauvegardes (partie 8 et « Ensuite »).
 
 Pour le serveur loué, deux chemins : **depuis le launcher**, qui fait tout par SSH (partie suivante), ou **à la main**, étape par étape (parties 1 à 8). Les deux donnent le même serveur : même dossier `/opt/valcombe`, même compte `valcombe`, même service `valcombe.service`. On peut passer de l'un à l'autre.
+
+## Chez un hébergeur de serveurs Minecraft
+
+Il faut un hébergeur qui propose **Fabric** pour Minecraft 26.3, laisse **envoyer ses propres mods** et donne au moins **2 Go** de mémoire. Aucun n'a encore été essayé avec Valcombe.
+
+| Hébergeur | Valcombe s'y installe ? |
+| --- | --- |
+| exaroton | Oui en principe : l'envoi de ses fichiers s'ouvre après un premier achat de crédits |
+| FreeMcServer | Oui en principe : gratuit, une fois le compte vérifié |
+| Aternos | Non pour l'instant : seuls les mods publiés sur Modrinth ou CurseForge s'y installent |
+
+1. Launcher, page **Héberger**, volet « Héberger ailleurs que sur ce PC » : **Préparer le dossier**. Il arrive sur le Bureau, avec les mods du serveur, ses réglages et un `LISEZ-MOI.txt`.
+2. Chez l'hébergeur, créez un serveur **Fabric** 26.3, lancez-le une fois, puis arrêtez-le.
+3. Envoyez le dossier `mods` et `server.properties` à la racine de ses fichiers. Si `server.properties` est refusé, gardez celui de l'hébergeur : le mod crée lui-même le hub et le village.
+4. Démarrez. Dans la console : `op VotrePseudo`, puis `whitelist add SonPseudo` pour chaque ami.
+5. Donnez l'adresse du serveur à vos amis, qui la collent avec « Coller une invitation ».
+
+**Le vocal** n'a rien à régler : sur un serveur neuf, il passe par le port du jeu, en UDP. Si personne ne s'entend, demandez à l'hébergeur si ce port est ouvert en UDP.
+
+La page **Serveur** du launcher, la tablette du Conteur et l'Atelier web ne sont pas joignables chez ces hébergeurs ; les parties se mènent depuis le jeu (menu J). Pour une nouvelle version, refaites le dossier et remplacez `mods`.
 
 ## Les ports par défaut
 
 | Port | Protocole | Pour quoi | Ouvert au public |
 | --- | --- | --- | --- |
 | 25565 | TCP | Le jeu (Minecraft) | Oui |
-| 24454 | UDP | Le vocal (Simple Voice Chat) | Oui |
+| 24454 | UDP | Le vocal (Simple Voice Chat). Sur un serveur neuf monté à la main, il prend le port du jeu, en UDP | Oui |
 | 25570 | TCP | Le serveur web du mod : tablette du Conteur, Atelier web, API d'administration | Non : tunnel SSH (l'API n'accepte de toute façon que la machine elle-même) |
 | 22 | TCP | SSH (serveur loué) | Déjà ouvert par l'hébergeur |
 
@@ -170,7 +191,7 @@ Premier opérateur : arrêtez le service, ajoutez votre pseudo dans `ops.json` e
 | Port | Protocole | Pour quoi | Obligatoire |
 | --- | --- | --- | --- |
 | 25565 | TCP | Minecraft | oui |
-| 24454 | UDP | Simple Voice Chat | oui |
+| 25565 | UDP | Simple Voice Chat : un serveur neuf fait passer le vocal par le port du jeu. Installé par le launcher ou avant cette version, il garde **24454** (`config/voicechat/voicechat-server.properties`) : ouvrez alors celui-là | oui |
 | 25570 | TCP | Tablette du Conteur, Atelier web | seulement si le Conteur utilise la tablette hors du réseau local (le tunnel SSH est plus sûr) |
 
 Avec le pare-feu `ufw` :
@@ -178,7 +199,7 @@ Avec le pare-feu `ufw` :
 ```bash
 sudo ufw allow OpenSSH
 sudo ufw allow 25565/tcp
-sudo ufw allow 24454/udp
+sudo ufw allow 25565/udp   # ou 24454/udp, voir le tableau
 sudo ufw enable
 ```
 

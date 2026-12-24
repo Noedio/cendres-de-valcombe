@@ -654,6 +654,10 @@ public partial class MainWindow
                 await EnsureReadyAsync(); // la version a changé pendant la préparation
             }
             await ApplySettingsAsync(_release, new Progress<(string, double)>(p => ShowPreparation(p.Item1, p.Item2)));
+            if (!MicrophoneReady())
+            {
+                return;
+            }
             SetPhase(Phase.Launching);
             SetStatus("Minecraft s'ouvre : comptez jusqu'à une minute la première fois…", 1);
             var game = Engine.Launch(_plan!, Engine.BuildArguments(_plan!, account, _config.MicrosoftClientId, _config.MaxMemoryMb, address));
@@ -750,6 +754,18 @@ public partial class MainWindow
         _config.HostEulaAccepted = true;
         _captureHost = LocalServer.State.Running;
         RefreshHost();
+        _knocking.AddRange(new[] { "Lea_du_38", "Tom" });
+        BuildKnocks();
+        await Task.Delay(150);
+        await SnapshotAsync(dir, "Host-a-la-porte");
+        _knocking.Clear();
+        BuildKnocks();
+        HostAway.IsExpanded = true;
+        await Task.Delay(150);
+        HostAway.BringIntoView();
+        await Task.Delay(150);
+        await SnapshotAsync(dir, "Host-ailleurs");
+        HostAway.IsExpanded = false;
         ShowMotd("Prochaine soirée : vendredi 21 h\n5 inscrits au salon · « Le Bal masqué »");
         _prepareText = "";
         _config.AccountName = "Yoann";

@@ -220,15 +220,63 @@ public sealed class LocalServer
             File.WriteAllText(StampFile, stamp);
         }
 
-        var mods = ServerMods(manifest);
+        KeepOnly(ModsDir, ServerMods(manifest));
+        await InstallModsAsync(release, ModsDir, progress, ct);
+        File.WriteAllText(VersionFile, release.Tag);
+        progress.Report(("Serveur installé.", 1));
+        return java.JavaExe;
+    }
+
+    /// <summary>
+    /// Le dossier à envoyer chez un hébergeur (exaroton, FreeMcServer…) : les mods du serveur, chacun pris à sa source et
+    /// vérifié, et les réglages de départ. Le mod règle lui-même le vocal à son premier démarrage. Rien d'autre n'est
+    /// touché dans ce dossier.
+    /// </summary>
+    public static async Task PrepareForHosterAsync(Release release, string dir, IProgress<(string, double)> progress, CancellationToken ct = default)
+    {
+        string mods = Path.Combine(dir, "mods");
+        Directory.CreateDirectory(mods);
+        await InstallModsAsync(release, mods, progress, ct);
+        // Le port est celui que donne l'hébergeur : il n'est pas écrit.
+        File.WriteAllLines(Path.Combine(dir, "server.properties"), MergeProperties(null, new[]
+        {
+            ("white-list", "true"),
+            ("enforce-whitelist", "true"),
+        }));
+        File.WriteAllText(Path.Combine(dir, "LISEZ-MOI.txt"), string.Join("\r\n",
+            $"Les Cendres de Valcombe {release.Tag} : dossier pour un hébergeur",
+            "",
+            $"1. Chez l'hébergeur, créez un serveur Minecraft Java {release.Manifest.Minecraft}, logiciel Fabric (chargeur {release.Manifest.Loader}),",
+            "   avec au moins 2 Go de mémoire. Lancez-le une fois, puis arrêtez-le.",
+            "2. Dans ses fichiers, envoyez le dossier « mods » et le fichier « server.properties » à la racine (remplacez les anciens).",
+            "   Si l'hébergeur refuse server.properties, laissez le sien : le jeu marche quand même.",
+            "3. Démarrez le serveur. Dans sa console, tapez : op VotrePseudo",
+            "   Puis, pour chaque ami : whitelist add SonPseudo",
+            "4. Donnez l'adresse du serveur à vos amis : « Coller une invitation » dans leur launcher.",
+            "",
+            "Le vocal passe par le port du jeu, en UDP : rien à régler si l'hébergeur laisse passer l'UDP.",
+            "Nouvelle version de Valcombe : refaites ce dossier et remplacez « mods ».",
+            ""));
+        progress.Report(("Dossier prêt.", 1));
+    }
+
+    /// <summary>Une seule version de chaque mod : les autres fichiers .jar de ce dossier s'en vont.</summary>
+    private static void KeepOnly(string dir, List<PackMod> mods)
+    {
         var keep = mods.Select(m => m.FileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (string old in Directory.GetFiles(ModsDir, "*.jar"))
+        foreach (string old in Directory.GetFiles(dir, "*.jar"))
         {
             if (!keep.Contains(Path.GetFileName(old)))
             {
                 File.Delete(old);
             }
         }
+    }
+
+    /// <summary>Les mods du serveur dans ce dossier, chacun vérifié par son empreinte.</summary>
+    private static async Task InstallModsAsync(Release release, string dir, IProgress<(string, double)> progress, CancellationToken ct)
+    {
+        var mods = ServerMods(release.Manifest);
         for (int i = 0; i < mods.Count; i++)
         {
             var mod = mods[i];
@@ -236,7 +284,7 @@ public sealed class LocalServer
             {
                 throw new InvalidDataException("Nom de fichier refusé dans le manifeste : " + mod.FileName);
             }
-            string target = Path.Combine(ModsDir, mod.FileName);
+            string target = Path.Combine(dir, mod.FileName);
             if (File.Exists(target) && string.Equals(Http.Sha512(target), mod.Sha512, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -245,9 +293,6 @@ public sealed class LocalServer
             await Http.DownloadTrustedAsync(Releases.Resolve(release, mod), target, mod.Sha512,
                 new Progress<double>(p => progress.Report(($"Serveur : {mod.Name}…", (index + p) / mods.Count))), ct);
         }
-        File.WriteAllText(VersionFile, release.Tag);
-        progress.Report(("Serveur installé.", 1));
-        return java.JavaExe;
     }
 
     /// <summary>Version de Valcombe installée la dernière fois (son étiquette, « v0.15.0 ») ; écrite par InstallAsync.</summary>
@@ -401,6 +446,7 @@ public sealed class LocalServer
                 File.Copy(ModOverride, Path.Combine(ModsDir, Path.GetFileName(ModOverride)), overwrite: true);
             }
             Port = config.HostPort;
+            PickVoicePort(Port);
             if (PortBusy(Port))
             {
                 throw new InvalidOperationException($"Le port {Port} est déjà utilisé sur ce PC : un autre serveur tourne peut-être déjà. "
@@ -589,8 +635,74 @@ public sealed class LocalServer
         }
     }
 
-    private static readonly Regex Joined = new(@"\]: (\w{1,16}) joined the game", RegexOptions.Compiled);
-    private static readonly Regex Left = new(@"\]: (\w{1,16}) left the game", RegexOptions.Compiled);
+    /// <summary>Ce port s'il est libre, sinon le premier libre parmi les vingt suivants (à défaut, lui-même).</summary>
+    public static int FreePort(int port)
+    {
+        // 25570 est celui de l'Atelier et de l'API d'administration.
+        return Enumerable.Range(port, 21).FirstOrDefault(p => p <= 65535 && (p == port || p != 25570) && !PortBusy(p), port);
+    }
+
+    private static string VoiceFile => Path.Combine(Dir, "config", "voicechat", "voicechat-server.properties");
+
+    /// <summary>Le port UDP du vocal de ce serveur.</summary>
+    public static int VoicePort { get; private set; } = 24454;
+
+    /// <summary>
+    /// Le port du vocal : celui de son fichier de réglages, ou le suivant de libre, alors écrit dans ce fichier. Sans lui, le
+    /// serveur s'ouvrirait et tout le monde serait muet.
+    /// </summary>
+    public static void PickVoicePort(int gamePort)
+    {
+        var lines = File.Exists(VoiceFile) ? File.ReadAllLines(VoiceFile).ToList() : new List<string>();
+        int at = lines.FindIndex(l => l.StartsWith("port=", StringComparison.Ordinal));
+        int wanted = at >= 0 && int.TryParse(lines[at]["port=".Length..].Trim(), out int p) ? p : 24454;
+        if (wanted == -1)
+        {
+            VoicePort = gamePort; // « le même que le jeu », réglé à la main
+            return;
+        }
+        VoicePort = Enumerable.Range(wanted, 21).FirstOrDefault(x => x <= 65535 && !UdpBusy(x), wanted);
+        if (VoicePort == wanted && at >= 0)
+        {
+            return;
+        }
+        // Toujours écrit : sans ce fichier, le mod mettrait le vocal sur le port du jeu, comme chez un hébergeur.
+        if (at >= 0)
+        {
+            lines[at] = $"port={VoicePort}";
+        }
+        else
+        {
+            lines.Add($"port={VoicePort}");
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(VoiceFile)!);
+        File.WriteAllLines(VoiceFile, lines);
+    }
+
+    private static bool UdpBusy(int port)
+    {
+        try
+        {
+            using var u = new UdpClient(port);
+            return false;
+        }
+        catch (SocketException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Pseudos refusés faute d'être invités, et pseudos inscrits sur la liste, dans l'ordre du journal.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Knocks { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<string> Welcomed { get; } = new();
+
+    // Ancrées au début de la ligne : un message de chat (« <Pseudo> … ») ne peut pas se faire passer pour elles.
+    private const string LineStart = @"^\[[^\]]*\] \[[^\]]*\]: ";
+    private static readonly Regex Knock = new(LineStart + @"Disconnecting (\w{1,16}) \([^)]*\): You are not white-?listed", RegexOptions.Compiled);
+    private static readonly Regex Listed = new(LineStart + @"(?:System chat: )?(?:\[\w{1,16}: )?Added (\w{1,16}) to the whitelist", RegexOptions.Compiled);
+
+    private static readonly Regex Joined = new(@"\]: (?:System chat: )?(\w{1,16}) joined the game", RegexOptions.Compiled);
+    private static readonly Regex Left = new(@"\]: (?:System chat: )?(\w{1,16}) left the game", RegexOptions.Compiled);
     private static readonly Regex Atelier = new(@"\[valcombe\] Atelier de l'h.te ouvert sur le port (\d+)", RegexOptions.Compiled);
     private static readonly Regex AdminReady = new(@"\[valcombe\] API d'administration pr.te sur le port (\d+)", RegexOptions.Compiled);
     private static readonly Regex AdminDown = new(@"API d'administration (indisponible : .*|d.sactiv.e.*)$", RegexOptions.Compiled);
@@ -631,6 +743,25 @@ public sealed class LocalServer
             {
                 _players.Remove(m.Groups[1].Value);
             }
+        }
+        if ((m = Knock.Match(line)).Success)
+        {
+            string name = m.Groups[1].Value;
+            Knocks.Enqueue(name);
+            if (hostName.Length > 0)
+            {
+                // L'hôte est peut-être déjà en jeu : la même question, dans son chat.
+                Send($"tellraw {hostName} [{{\"text\":\"{name} est à la porte. \",\"color\":\"gold\"}},{{\"text\":\"[Laisser entrer]\",\"color\":\"green\","
+                    + $"\"click_event\":{{\"action\":\"run_command\",\"command\":\"whitelist add {name}\"}}}}]");
+            }
+        }
+        else if ((m = Listed.Match(line)).Success)
+        {
+            Welcomed.Enqueue(m.Groups[1].Value);
+        }
+        if (line.Contains("session.lock", StringComparison.Ordinal) && line.Contains("already locked", StringComparison.Ordinal))
+        {
+            LastError = "La soirée est déjà ouverte sur ce PC, par un autre launcher ou un serveur resté en marche : redémarrez le PC, puis réessayez.";
         }
         if (line.Contains("That player does not exist", StringComparison.Ordinal))
         {
