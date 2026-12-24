@@ -60,6 +60,7 @@ src/client/*/screen/* : PlayerScreensHd
 
 # Interface : affichage en jeu
 src/client/*/client/Ambience.java : EcransPartie
+src/client/*/client/VoiceHint.java : PremierDepart
 src/client/*/client/Banner.java : MultiParties, EcransPartie
 src/client/*/client/BuildSelection.java : AteliersFinitions
 src/client/*/client/ClientState.java : PlayerScreensHd, MultiParties
@@ -153,6 +154,7 @@ src/main/*/mixin/MinecraftServerLevelsAccessor.java : Worlds
 src/main/*/mixin/* : AdminApi
 
 # Serveur : la partie elle-même (les règles et la table de jeu ont surtout leurs tests JUnit)
+src/main/*/mc/PremierDepart.java : PremierDepart
 src/main/*/mc/Community.java : EcransConteur
 src/main/*/mc/Statuettes.java : EcransPartie
 src/main/*/mc/McHost.java : PartieWorld, MultiParties, EcransPartie

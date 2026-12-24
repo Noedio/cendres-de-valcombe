@@ -23,7 +23,7 @@ Chaque joueur a besoin d'un compte Minecraft Java officiel (achat du jeu ou Game
 5. En jeu :
    - en vous connectant, vous arrivez au **hub**. Le **tableau des parties** montre chaque partie du serveur : cliquez sur une fiche pour la **rejoindre** ou la **regarder** en spectateur (aussi : menu J › « Parties »). La dalle dorée inscrit à la Partie principale. Menu J › « Mondes » mène aux autres mondes, `/vc hub` ramène au hub ;
    - **J** ou le grimoire « Menu de Valcombe » (clic droit) : menu du jeu ;
-   - **V** : réglages du vocal (Simple Voice Chat). Choisissez votre micro au premier lancement ;
+   - le **vocal** est prêt sans rien régler : votre micro s'ouvre quand vous parlez. **M** le coupe et le rouvre, **V** ouvre ses réglages (choisir un autre micro) ;
    - **clic droit sur un trône** de la place : s'y asseoir (accroupi pour se lever). En partie, chacun a le sien ; cliquer sur celui d'un autre fait scintiller le vôtre ;
    - **H** : lever ou baisser la main pendant un vote ;
    - **plume d'accusation** (donnée en début de partie) : viser un joueur, même à l'autre bout de la place, et faire un clic droit pour l'accuser. Pendant un vote, la plume lève ou baisse la main. La barre au-dessus de l'inventaire indique qui est visé ;
@@ -62,12 +62,12 @@ Le plus simple : **depuis le launcher**, page « Héberger ».
 1. Cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton à côté ouvre le contrat).
 2. Cliquez sur **Ouvrir ma soirée**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (environ 250 Mo), puis le serveur télécharge Minecraft et crée le monde : comptez une à deux minutes.
 3. Quand la pastille passe au vert, cliquez sur **Copier l'invitation** sous « Inviter vos amis » (même box, même Wi-Fi) et envoyez-la. Vos amis la copient et ouvrent leur launcher, qui la leur propose (sinon : « Coller une invitation »).
-4. Ajoutez le pseudo de chaque ami dans « Réglages de la soirée » : par défaut, le serveur leur est réservé.
+4. Un ami n'est pas encore sur la liste ? Quand il essaie d'entrer, « **… est à la porte** » s'affiche dans le launcher et dans votre chat : cliquez sur **Laisser entrer**, puis dites-lui de recommencer. Pas de pseudo à recopier (« Réglages de la soirée » permet de le faire d'avance).
 5. **Entrer dans ma soirée** lance le jeu et vous connecte chez vous. Avec votre pseudo, vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties et construire.
 
 Le launcher doit rester ouvert pendant la soirée : le fermer arrête le serveur (les mondes et les parties en cours sont enregistrés, elles reprennent au démarrage suivant). Tout est rangé dans `ValcombeData/serveur`, à côté du launcher. À chaque démarrage, le launcher met le serveur à la dernière version publiée.
 
-Pour que vos amis vous rejoignent **par Internet**, ouvrez sur votre box le port **25565 en TCP** (le jeu) et le port **24454 en UDP** (le vocal) vers ce PC, puis envoyez-leur l'invitation (« Voir mon adresse publique », puis « Copier l'invitation par Internet »). Sans accès à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP). Le port **25570** (tablette du Conteur, Atelier web, API d'administration) n'a pas besoin d'être ouvert.
+Pour des amis qui jouent **de chez eux**, cliquez sur **Inviter des amis à distance** : le launcher règle le pare-feu de Windows (Windows demande votre accord), ouvre la box le temps de la soirée et copie l'invitation. Refaites-en une à chaque soirée : votre adresse peut changer. Si votre box ne se laisse pas régler toute seule (UPnP coupé), le launcher le dit et propose la suite : un réseau privé entre amis avec Tailscale, un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP), ou l'ouverture à la main du port **25565 en TCP** (le jeu) et du port **24454 en UDP** (le vocal) vers ce PC. Le port **25570** (tablette du Conteur, Atelier web, API d'administration) n'a pas besoin d'être ouvert.
 
 La page **Serveur** du launcher, avec « Ce PC (le serveur hébergé ici) », pilote ce serveur : état, joueurs, mondes, console, réglages (liste blanche, opérateurs, message d'accueil, prochaine soirée, joueurs au plus, port, mémoire), **parties** (suspendre, reprendre, créer ou supprimer une partie d'essai) et **sauvegardes** (sauvegarder, télécharger, restaurer). Elle pilote de la même façon un serveur loué : voir [HEBERGEMENT.md](HEBERGEMENT.md).
 

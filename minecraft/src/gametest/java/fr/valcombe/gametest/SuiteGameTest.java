@@ -37,6 +37,7 @@ public class SuiteGameTest implements FabricClientGameTest {
 		TESTS.put("Hd", HdGameTest::new);
 		TESTS.put("MapPlacer", MapPlacerGameTest::new);
 		TESTS.put("Hub", HubGameTest::new);
+		TESTS.put("PremierDepart", PremierDepartGameTest::new);
 		TESTS.put("Backups", BackupsGameTest::new);
 		TESTS.put("PlayerScreensHd", PlayerScreensHdGameTest::new);
 		TESTS.put("StorytellerHd", StorytellerHdGameTest::new);

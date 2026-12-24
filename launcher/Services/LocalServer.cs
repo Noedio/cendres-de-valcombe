@@ -401,6 +401,7 @@ public sealed class LocalServer
                 File.Copy(ModOverride, Path.Combine(ModsDir, Path.GetFileName(ModOverride)), overwrite: true);
             }
             Port = config.HostPort;
+            PickVoicePort(Port);
             if (PortBusy(Port))
             {
                 throw new InvalidOperationException($"Le port {Port} est déjà utilisé sur ce PC : un autre serveur tourne peut-être déjà. "
@@ -589,8 +590,73 @@ public sealed class LocalServer
         }
     }
 
-    private static readonly Regex Joined = new(@"\]: (\w{1,16}) joined the game", RegexOptions.Compiled);
-    private static readonly Regex Left = new(@"\]: (\w{1,16}) left the game", RegexOptions.Compiled);
+    /// <summary>Ce port s'il est libre, sinon le premier libre parmi les vingt suivants (à défaut, lui-même).</summary>
+    public static int FreePort(int port)
+    {
+        // 25570 est celui de l'Atelier et de l'API d'administration.
+        return Enumerable.Range(port, 21).FirstOrDefault(p => p <= 65535 && (p == port || p != 25570) && !PortBusy(p), port);
+    }
+
+    private static string VoiceFile => Path.Combine(Dir, "config", "voicechat", "voicechat-server.properties");
+
+    /// <summary>Le port UDP du vocal de ce serveur.</summary>
+    public static int VoicePort { get; private set; } = 24454;
+
+    /// <summary>
+    /// Le port du vocal : celui de son fichier de réglages, ou le suivant de libre, alors écrit dans ce fichier. Sans lui, le
+    /// serveur s'ouvrirait et tout le monde serait muet.
+    /// </summary>
+    public static void PickVoicePort(int gamePort)
+    {
+        var lines = File.Exists(VoiceFile) ? File.ReadAllLines(VoiceFile).ToList() : new List<string>();
+        int at = lines.FindIndex(l => l.StartsWith("port=", StringComparison.Ordinal));
+        int wanted = at >= 0 && int.TryParse(lines[at]["port=".Length..].Trim(), out int p) ? p : 24454;
+        if (wanted == -1)
+        {
+            VoicePort = gamePort; // « le même que le jeu », réglé à la main
+            return;
+        }
+        VoicePort = Enumerable.Range(wanted, 21).FirstOrDefault(x => x <= 65535 && !UdpBusy(x), wanted);
+        if (VoicePort == wanted)
+        {
+            return;
+        }
+        if (at >= 0)
+        {
+            lines[at] = $"port={VoicePort}";
+        }
+        else
+        {
+            lines.Add($"port={VoicePort}");
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(VoiceFile)!);
+        File.WriteAllLines(VoiceFile, lines);
+    }
+
+    private static bool UdpBusy(int port)
+    {
+        try
+        {
+            using var u = new UdpClient(port);
+            return false;
+        }
+        catch (SocketException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Pseudos refusés faute d'être invités, et pseudos inscrits sur la liste, dans l'ordre du journal.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Knocks { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<string> Welcomed { get; } = new();
+
+    // Ancrées au début de la ligne : un message de chat (« <Pseudo> … ») ne peut pas se faire passer pour elles.
+    private const string LineStart = @"^\[[^\]]*\] \[[^\]]*\]: ";
+    private static readonly Regex Knock = new(LineStart + @"Disconnecting (\w{1,16}) \([^)]*\): You are not white-?listed", RegexOptions.Compiled);
+    private static readonly Regex Listed = new(LineStart + @"(?:System chat: )?(?:\[\w{1,16}: )?Added (\w{1,16}) to the whitelist", RegexOptions.Compiled);
+
+    private static readonly Regex Joined = new(@"\]: (?:System chat: )?(\w{1,16}) joined the game", RegexOptions.Compiled);
+    private static readonly Regex Left = new(@"\]: (?:System chat: )?(\w{1,16}) left the game", RegexOptions.Compiled);
     private static readonly Regex Atelier = new(@"\[valcombe\] Atelier de l'h.te ouvert sur le port (\d+)", RegexOptions.Compiled);
     private static readonly Regex AdminReady = new(@"\[valcombe\] API d'administration pr.te sur le port (\d+)", RegexOptions.Compiled);
     private static readonly Regex AdminDown = new(@"API d'administration (indisponible : .*|d.sactiv.e.*)$", RegexOptions.Compiled);
@@ -631,6 +697,25 @@ public sealed class LocalServer
             {
                 _players.Remove(m.Groups[1].Value);
             }
+        }
+        if ((m = Knock.Match(line)).Success)
+        {
+            string name = m.Groups[1].Value;
+            Knocks.Enqueue(name);
+            if (hostName.Length > 0)
+            {
+                // L'hôte est peut-être déjà en jeu : la même question, dans son chat.
+                Send($"tellraw {hostName} [{{\"text\":\"{name} est à la porte. \",\"color\":\"gold\"}},{{\"text\":\"[Laisser entrer]\",\"color\":\"green\","
+                    + $"\"click_event\":{{\"action\":\"run_command\",\"command\":\"whitelist add {name}\"}}}}]");
+            }
+        }
+        else if ((m = Listed.Match(line)).Success)
+        {
+            Welcomed.Enqueue(m.Groups[1].Value);
+        }
+        if (line.Contains("session.lock", StringComparison.Ordinal) && line.Contains("already locked", StringComparison.Ordinal))
+        {
+            LastError = "La soirée est déjà ouverte sur ce PC, par un autre launcher ou un serveur resté en marche : redémarrez le PC, puis réessayez.";
         }
         if (line.Contains("That player does not exist", StringComparison.Ordinal))
         {

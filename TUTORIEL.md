@@ -38,8 +38,8 @@ Sommaire :
 ## 2. Une première soirée, pas à pas
 
 1. **Chaque joueur** installe le launcher et connecte son compte (partie 3).
-2. **L'hôte** ouvre le launcher, page **Héberger**, accepte le contrat de Minecraft et clique sur **Ouvrir ma soirée** (partie 4). Il ajoute le pseudo de chaque ami dans « Réglages de la soirée », puis **Copier l'invitation** et l'envoie dans son groupe.
-3. **Les joueurs** copient ce message et ouvrent leur launcher, qui leur propose le serveur ; puis **Rejoindre**. L'hôte clique sur **Entrer dans ma soirée**.
+2. **L'hôte** ouvre le launcher, page **Héberger**, accepte le contrat de Minecraft et clique sur **Ouvrir ma soirée** (partie 4). Puis **Copier l'invitation** (ou **Inviter des amis à distance** s'ils jouent de chez eux), et il l'envoie dans son groupe.
+3. **Les joueurs** copient ce message et ouvrent leur launcher, qui leur propose le serveur ; puis **Rejoindre**. La première fois, l'hôte clique sur **Laisser entrer** pour chacun, et l'ami recommence. L'hôte clique sur **Entrer dans ma soirée**.
 4. **Tout le monde arrive au hub**, la salle d'accueil commune (partie 5). Le village de la **Partie principale** est déjà bâti : le serveur l'a posé à son premier démarrage.
 5. **S'inscrire** : marcher sur la dalle **dorée** du hub (elle inscrit à la Partie principale), ou cliquer sur la fiche de la partie au **tableau des parties**, puis **Rejoindre**. Chacun est conduit à la salle d'attente du village.
 6. **Le Conteur** (un opérateur, par exemple l'hôte) marche sur la dalle d'**obsidienne**, ou ouvre le menu (**J**) › **Panneau du Conteur** › **Devenir le Conteur**. Sans Conteur humain, le jeu mène seul.
@@ -80,7 +80,8 @@ Les écrans de Valcombe sont dessinés à la résolution réelle de votre écran
 | **G** | Faire un signe au-dessus de sa tête (oui, non, question…) |
 | **K** | Revoir sa carte de rôle |
 | **B** | Voix : chuchoter (4 blocs), parler, crier (96 blocs) |
-| **V** | Réglages du vocal (choisir son micro) |
+| **M** | Couper ou rouvrir son micro (il est ouvert d'office, et ne transmet que quand on parle) |
+| **V** | Réglages du vocal (choisir un autre micro) |
 | Clic droit sur un trône | S'asseoir (accroupi pour se lever) |
 | Plume d'accusation | Viser un joueur et clic droit : l'accuser ; pendant un vote : lever la main |
 
@@ -105,12 +106,12 @@ Le port du jeu se change dans le launcher (page Héberger, ou page Serveur › R
 1. Page **Héberger** : cochez « J'ai lu et j'accepte le contrat de licence de Minecraft » (le bouton « Lire le contrat » l'ouvre).
 2. **Ouvrir ma soirée**. La première fois, le launcher télécharge Java, Fabric et les mods du serveur (Fabric API, Simple Voice Chat, WorldEdit et Valcombe ; environ 250 Mo), puis le serveur télécharge Minecraft et crée ses mondes (le hub, le monde de la Partie principale et son village) : comptez une à deux minutes. Ensuite, chaque démarrage met le serveur à la dernière version publiée.
 3. Quand la pastille passe au vert, **Copier l'invitation** (même box, même Wi-Fi) et envoyez-la à vos amis : leur launcher la leur propose dès qu'ils l'ont copiée.
-4. Ajoutez le pseudo de chaque ami dans **Réglages de la soirée** : par défaut, le serveur leur est réservé.
+4. Un ami n'est pas encore sur la liste ? Quand il essaie d'entrer, « **… est à la porte** » s'affiche dans le launcher et dans votre chat : cliquez sur **Laisser entrer**, puis dites-lui de recommencer. Pas de pseudo à recopier (« Réglages de la soirée » permet de le faire d'avance).
 5. **Entrer dans ma soirée** lance le jeu et vous connecte chez vous. Avec votre pseudo (« Votre pseudo Minecraft », rempli tout seul à votre première connexion), vous êtes opérateur : vous pouvez devenir Conteur, lancer les parties, ouvrir l'Atelier et construire dans les ateliers.
 
 Le launcher doit rester ouvert pendant la soirée : le fermer arrête le serveur (les mondes et les parties en cours sont enregistrés, elles reprendront au prochain démarrage). Tout est rangé dans `ValcombeData/serveur`, à côté du launcher (« Ouvrir le dossier du serveur »).
 
-Pour que vos amis vous rejoignent **par Internet**, ouvrez sur votre box le port **25565 en TCP** et le port **24454 en UDP** vers ce PC, puis envoyez-leur l'invitation par Internet (volet « Vos amis jouent de chez eux ? », bouton « Voir mon adresse publique »). Sans accès à la box : un réseau privé entre amis avec Tailscale, ou un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP).
+Pour des amis qui jouent **de chez eux**, cliquez sur **Inviter des amis à distance** : le launcher règle le pare-feu de Windows (Windows demande votre accord), ouvre la box le temps de la soirée et copie l'invitation. Refaites-en une à chaque soirée : votre adresse peut changer. Si votre box ne se laisse pas régler toute seule (UPnP coupé), le launcher le dit et propose la suite : un réseau privé entre amis avec Tailscale, un tunnel avec playit.gg (un tunnel TCP et un tunnel UDP), ou l'ouverture à la main du port **25565 en TCP** (le jeu) et du port **24454 en UDP** (le vocal) vers ce PC. Si l'un de ces ports est déjà pris sur ce PC, le launcher en choisit un autre et le montre.
 
 ### La page Serveur du launcher
 
@@ -568,7 +569,7 @@ Les détails (contenu d'une archive, rotation, restauration à la main) sont dan
 | --- | --- |
 | Bandeau rouge « autre version du mod » | L'hôte met à jour le mod du serveur et le redémarre (partie 4). |
 | « Argument incorrect pour la commande » | Même cause : serveur pas à jour. |
-| Personne ne s'entend | Port **24454/UDP** fermé, ou micro mal choisi (touche V). Vérifiez aussi que vous êtes dans le monde de la même partie : le vocal est séparé par partie. |
+| Personne ne s'entend | Micro coupé (touche M), mauvais micro (touche V), micro interdit par Windows (le launcher le dit au lancement), ou port **24454/UDP** fermé. Vérifiez aussi que vous êtes dans le monde de la même partie : le vocal est séparé par partie. |
 | « Rejoindre » est grisé | Le survol dit pourquoi : partie déjà commencée, salon plein, partie en suspens, ou vous êtes assis à une autre partie en cours. Une partie commencée se **regarde**. |
 | On ne peut pas entrer dans un monde de partie | La partie est en suspens : seuls son Conteur et les opérateurs y entrent. Elle rappellera ses joueurs à sa reprise. |
 | Une commande WorldEdit est refusée | WorldEdit ne sert que dans les ateliers (atelier carte, atelier structures), pour les opérateurs et leurs invités (partie 14). |

@@ -56,6 +56,10 @@ public sealed class LauncherConfig
     public bool HdTextures { get; set; } = true;
     /// <summary>Ombres, lumières et eau réalistes (shaders) : demande une carte graphique récente.</summary>
     public bool Shaders { get; set; } = true;
+    /// <summary>Le joueur a choisi de jouer sans micro : on ne lui en reparle pas.</summary>
+    public bool PlayWithoutMic { get; set; }
+    /// <summary>La qualité choisie avant la 0.18 a été réécrite dans le jeu (voir RepairQuality).</summary>
+    public bool QualityApplied { get; set; }
     // --- Héberger sur ce PC ---
     /// <summary>L'hôte a lu et accepté le contrat de Minecraft (obligatoire pour démarrer un serveur).</summary>
     public bool HostEulaAccepted { get; set; }
@@ -64,6 +68,9 @@ public sealed class LauncherConfig
     /// <summary>Seuls les invités de la liste peuvent entrer.</summary>
     public bool HostGuestsOnly { get; set; } = true;
     public List<string> HostGuests { get; set; } = new();
+    /// <summary>Les ports (« jeu/vocal ») déjà autorisés dans le pare-feu de Windows, et ceux que l'hôte a refusés.</summary>
+    public string HostFirewall { get; set; } = "";
+    public string HostFirewallRefused { get; set; } = "";
     /// <summary>Pseudo Minecraft de l'hôte (il devient opérateur du serveur) ; rempli à la connexion.</summary>
     public string HostName { get; set; } = "";
 

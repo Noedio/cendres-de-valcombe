@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         if (_captureDir == null)
         {
             SetUpNewcomer();
+            RepairQuality();
         }
         LoadControls();
         ApplyLook();
@@ -63,6 +64,7 @@ public partial class MainWindow : Window
             if (_hostDirty)
             {
                 _hostDirty = false;
+                ReadTheDoor();
                 RefreshHost();
             }
             if (_captureDir == null && IsLoaded && Overlay.Visibility != Visibility.Visible && Invitation.Take() is { } left)
@@ -954,10 +956,13 @@ public partial class MainWindow : Window
             return;
         }
         _config.MaxMemoryMb = RecommendedMemoryGb(total) * 1024;
+        _config.HostMemoryMb = total <= 8 ? 2048 : 3072; // l'hôte joue sur le même PC
         if (Profile.NewestOptions() == null)
         {
-            // Fluide d'abord : la mémoire dit si le PC est modeste, rien ne dit si sa carte graphique tient les shaders.
-            _config.Quality = total <= 8 ? "petite" : "equilibre";
+            // Fluide d'abord : peu de mémoire, ou une puce graphique sans mémoire à elle, et le PC est traité en modeste. Les
+            // shaders restent un choix du joueur : rien ne dit à l'avance que sa carte les tient.
+            long card = GraphicsCard.MemoryMb();
+            _config.Quality = total <= 8 || card is > 0 and < 2000 ? "petite" : "equilibre";
             var p = Preset(_config.Quality);
             _config.Minecraft.RenderDistance = p.Render;
             _config.Minecraft.MaxFps = p.Fps;
@@ -1292,6 +1297,16 @@ public partial class MainWindow : Window
         {
             _openAtelierWhenReady = false;
             _playWhenReady = false;
+            if (_knocking.Count > 0)
+            {
+                _knocking.Clear();
+                BuildKnocks();
+            }
+            if (_box != null && !_invitingFar)
+            {
+                HostFarText.Text = "";
+                _ = CloseBoxAsync();
+            }
         }
         if (_openAtelierWhenReady && _server.AtelierUrl != null)
         {
@@ -1309,7 +1324,8 @@ public partial class MainWindow : Window
     private static void OpenInBrowser(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
     /// <summary>Démarre le serveur de ce PC s'il ne tourne pas. Renvoie false si ce n'est pas possible.</summary>
-    private async Task<bool> StartServerAsync()
+    /// <param name="friends">La soirée attend des amis : le pare-feu est réglé avant d'ouvrir.</param>
+    private async Task<bool> StartServerAsync(bool friends = false)
     {
         if (_server.Current != LocalServer.State.Stopped)
         {
@@ -1346,6 +1362,14 @@ public partial class MainWindow : Window
                 // sans réseau ou compte expiré : l'hôte saisira son pseudo
             }
         }
+        if (!_server.Relaunching)
+        {
+            PickFreePorts();
+        }
+        if (friends)
+        {
+            await EnsureFirewallAsync(insist: false);
+        }
         try
         {
             await _server.StartAsync(_release, _config, _config.HostName, new Progress<(string, double)>(p => SetStatus(p.Item1, p.Item2)));
@@ -1362,7 +1386,7 @@ public partial class MainWindow : Window
     {
         if (_server.Current == LocalServer.State.Stopped)
         {
-            await StartServerAsync();
+            await StartServerAsync(friends: true);
             return;
         }
         int players = _server.Players.Count;
@@ -1385,7 +1409,7 @@ public partial class MainWindow : Window
             return;
         }
         _playWhenReady = true;
-        if (!await StartServerAsync())
+        if (!await StartServerAsync(friends: true))
         {
             _playWhenReady = false;
             return;
@@ -1487,47 +1511,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Règles du pare-feu de Windows pour le serveur de ce PC : le port du jeu en TCP, celui du vocal en UDP, en entrée.
-    /// Les anciennes règles de Valcombe sont remplacées (pas de doublon) ; Windows demande l'accord de l'utilisateur
-    /// (contrôle de compte), rien ne se fait sans lui.
-    /// </summary>
-    private async void AllowFirewall(object sender, RoutedEventArgs e)
-    {
-        int game = _config.HostPort;
-        const int voice = 24454;
-        string rules = $"netsh advfirewall firewall delete rule name=\"Valcombe (jeu)\" & "
-            + $"netsh advfirewall firewall delete rule name=\"Valcombe (vocal)\" & "
-            + $"netsh advfirewall firewall add rule name=\"Valcombe (jeu)\" dir=in action=allow protocol=TCP localport={game} && "
-            + $"netsh advfirewall firewall add rule name=\"Valcombe (vocal)\" dir=in action=allow protocol=UDP localport={voice}";
-        HostPublicText.Text = "Windows demande votre accord pour modifier le pare-feu…";
-        try
-        {
-            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c " + rules)
-            {
-                UseShellExecute = true,
-                Verb = "runas",
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            });
-            if (p != null)
-            {
-                await p.WaitForExitAsync();
-            }
-            HostPublicText.Text = p != null && p.ExitCode == 0
-                ? $"Pare-feu de Windows : le jeu (port {game}, TCP) et le vocal (port {voice}, UDP) sont autorisés. "
-                    + "Reste la box : ces deux ports doivent y être redirigés vers ce PC."
-                : "Le pare-feu n'a pas pu être modifié entièrement. Un autre pare-feu (antivirus) peut aussi bloquer ces ports.";
-        }
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            HostPublicText.Text = "Pare-feu inchangé : l'autorisation a été refusée.";
-        }
-        catch (Exception ex)
-        {
-            HostPublicText.Text = "Pare-feu inchangé : " + Errors.Plain(ex) + ".";
-        }
-    }
-
-    /// <summary>
     /// « Mes amis me voient-ils ? » : le serveur de ce PC est interrogé par l'adresse publique, comme un ami le ferait.
     /// Une réponse prouve que la box redirige bien le jeu. Une absence de réponse n'est pas une preuve : beaucoup de
     /// box ne laissent pas un PC se joindre lui-même par l'adresse publique ; on le dit.
@@ -1551,7 +1534,7 @@ public partial class MainWindow : Window
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var status = await ServerStatus.PingAsync(address, cts.Token);
             HostPublicText.Text = status.Online
-                ? $"Oui : le serveur répond à l'adresse {address}. Donnez-la à vos amis (le vocal passe par le port 24454 en UDP, "
+                ? $"Oui : le serveur répond à l'adresse {address}. Donnez-la à vos amis (le vocal passe par le port {LocalServer.VoicePort} en UDP, "
                     + "à rediriger aussi sur la box)."
                 : $"Pas de réponse à l'adresse {address}. Vérifiez la redirection du port {_config.HostPort} (TCP) sur la box et le "
                     + "pare-feu. Attention : certaines box ne laissent pas un PC se joindre lui-même ; si tout semble bon, "
@@ -1580,6 +1563,8 @@ public partial class MainWindow : Window
         }
         SetStatus("Arrêt du serveur…", 0);
         _server.StopNow();
+        // La box est refermée avant de partir ; muette, elle oublie d'elle-même au bout de douze heures.
+        Task.Run(CloseBoxAsync).Wait(TimeSpan.FromSeconds(5));
     }
 
     // ------------------------------------------------------------------
