@@ -1,5 +1,10 @@
 [
   {
+    "date": "24 déc. 2026",
+    "title": "Version 0.18.0 : tout se règle tout seul, l'établi et un nouveau launcher",
+    "text": "Le chat vocal, l'image et l'hébergement se règlent tout seuls : on ouvre le launcher, on rejoint, on parle. Le launcher est refait autour d'un seul bouton à suivre, avec une partie d'essai de deux minutes. On modifie un village vu du ciel et ses maisons sur un établi, et tous les personnages et objets passent en style Minecraft. Mettez le serveur et les joueurs à jour ensemble ; le launcher se met à jour tout seul."
+  },
+  {
     "date": "23 déc. 2026",
     "title": "Version 0.17.0 : le livre, la place en 3D et les visages des rôles",
     "text": "Tous les écrans de la partie tiennent maintenant dans un livre ouvert sur deux pages ; la place du village est sculptée en 3D ; les 30 rôles ont leur statuette et leur personnage ; la partie finie se rejoue nuit par nuit à la veillée. Le launcher est plus simple, avec des invitations à la place des adresses à recopier. Le serveur et les joueurs passent à la 0.17.0 ensemble ; le launcher se met à jour tout seul."
