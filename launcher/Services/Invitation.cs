@@ -7,7 +7,7 @@ namespace Valcombe.Launcher.Services;
 /// <summary>Une invitation à jouer : le nom du serveur (ou de son hôte) et son adresse.</summary>
 /// <remarks>
 /// Elle voyage dans un lien, <c>valcombe://rejoindre/adresse/nom</c>, que Windows ouvre avec ce launcher. Les messageries
-/// ne rendent pas toutes ce lien cliquable : le message entier se colle aussi dans « Coller une invitation ». Un lien peut
+/// ne rendent pas toutes ce lien cliquable : le message entier se colle aussi dans « Choisir le serveur ». Un lien peut
 /// venir de n'importe qui : l'adresse est vérifiée ici, et rien ne se fait sans l'accord du joueur.
 /// </remarks>
 public sealed record Invitation(string Name, string Address)
@@ -17,6 +17,9 @@ public sealed record Invitation(string Name, string Address)
 
     private static readonly Regex LinkForm = new(@"valcombe://rejoindre/([^/\s?#]+)(?:/([^\s?#/]*))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex AddressForm = new(@"^(?=.{1,260}$)[A-Za-z0-9](?:[A-Za-z0-9.\-]*[A-Za-z0-9])?(?::(\d{1,5}))?$", RegexOptions.CultureInvariant);
+
+    private static readonly Regex AroundAddress = new(@"^[a-z]+://|/+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex Spaces = new(@"\s*:\s*", RegexOptions.CultureInvariant);
 
     public string Link => $"{Scheme}://rejoindre/{Address}/{Uri.EscapeDataString(Name)}";
 
@@ -38,8 +41,14 @@ public sealed record Invitation(string Name, string Address)
             return IsAddress(address) ? new Invitation(CleanName(Uri.UnescapeDataString(m.Groups[2].Value), address), address) : null;
         }
         // Une adresse toute seule, comme on se les donnait avant : elle porte un point ou un port, sinon c'est un mot.
-        return IsAddress(text) && (text.Contains('.') || text.Contains(':')) ? new Invitation(text, text) : null;
+        // Les sites d'hébergeurs la donnent parfois avec des espaces ou un « https:// » : on les retire.
+        text = Spaces.Replace(AroundAddress.Replace(text, ""), ":");
+        bool looksRight = text.Contains('.') || text.Contains(':') || text.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+        return IsAddress(text) && looksRight ? new Invitation(text, text) : null;
     }
+
+    /// <summary>La même adresse sous le nom choisi par le joueur ; vide, elle garde le sien.</summary>
+    public Invitation Named(string name) => string.IsNullOrWhiteSpace(name) ? this : this with { Name = CleanName(name, Address) };
 
     private static bool IsAddress(string s)
     {

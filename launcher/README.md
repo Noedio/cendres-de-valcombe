@@ -20,9 +20,9 @@ Un seul `ValcombeLauncher.exe`, portable : il range tout dans le dossier `Valcom
 
    Marche à suivre : [HEBERGEMENT.md](../HEBERGEMENT.md).
 
-Menu à trois entrées : **Jouer** (accueil, comment jouer, les rôles, mon carnet), **Héberger** (ma soirée, l'Atelier, serveurs) et **Réglages** (le jeu, le launcher). Le grand bouton rouge du bas dit toujours l'étape suivante : se connecter, coller une invitation, rejoindre (`MainWindow.Play.cs`). Tant qu'il manque quelque chose, l'accueil ne montre que ces étapes.
+Menu à trois entrées : **Jouer** (accueil, comment jouer, les rôles, mon carnet), **Héberger** (ma soirée, l'Atelier, serveurs) et **Réglages** (le jeu, le launcher). Le grand bouton rouge du bas dit toujours l'étape suivante : se connecter, choisir le serveur, rejoindre (`MainWindow.Play.cs`). Tant qu'il manque quelque chose, l'accueil ne montre que ces étapes.
 
-Invitations (`Services/Invitation.cs`) : l'hôte copie un message qui contient `valcombe://rejoindre/adresse/nom` ; le launcher de son ami le propose dès qu'il est copié, ou par « Coller une invitation », ou par le lien lui-même, que Windows confie au launcher (`--inviter`). L'adresse est vérifiée et le joueur donne toujours son accord.
+Invitations (`Services/Invitation.cs`) : l'hôte copie un message qui contient `valcombe://rejoindre/adresse/nom` ; le launcher de son ami le propose dès qu'il est copié, ou par « Autre serveur » (« Choisir le serveur » tant qu'il n'y en a pas), qui accepte aussi une adresse tapée à la main et un nom, ou par le lien lui-même, que Windows confie au launcher (`--inviter`). L'adresse est vérifiée et le joueur donne toujours son accord.
 
 **Réglé d'office** : l'hôte n'a ni port, ni pare-feu, ni box à régler (`MainWindow.Host.cs`, `Services/Upnp.cs` : ports libres, règles du pare-feu après l'accord de Windows, box ouverte par UPnP le temps de la soirée), et accepte d'un clic l'ami refusé à l'entrée. Avant de lancer le jeu, `Services/Microphone.cs` vérifie que Windows laisse Minecraft entendre le micro. La qualité de départ suit la mémoire et la carte graphique (`Services/GraphicsCard.cs`). Côté mod, `PremierDepart` règle le vocal et passe les écrans de première fois avant que Minecraft ne lise ses réglages ; ce que le joueur a choisi n'est jamais changé.
 

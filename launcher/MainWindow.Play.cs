@@ -72,12 +72,12 @@ public partial class MainWindow
             Phase.Waiting => "Préparation…",
             Phase.Launching => "Ouverture…",
             Phase.InGame => "En jeu",
-            _ => _captureDir != null ? "Rejoindre" : NeedsAccount ? "Se connecter" : noServer ? "Coller une invitation" : "Rejoindre",
+            _ => _captureDir != null ? "Rejoindre" : NeedsAccount ? "Se connecter" : noServer ? "Choisir le serveur" : "Rejoindre",
         };
         PlayButton.IsEnabled = _phase == Phase.Idle;
         PlayButton.ToolTip = _captureDir != null ? null
             : NeedsAccount ? "Une seule fois : votre compte Microsoft, sur la page de Microsoft."
-            : noServer ? "Le message que votre hôte vous a envoyé." : $"Lance le jeu et vous emmène chez {PlaceName}.";
+            : noServer ? "L'invitation de votre hôte, ou l'adresse d'un serveur." : $"Lance le jeu et vous emmène chez {PlaceName}.";
         RefreshSteps(_captureDir == null && NeedsAccount, _captureDir == null && noServer, _captureDir == null && !GameReady);
     }
 
@@ -92,7 +92,7 @@ public partial class MainWindow
         MarkStep(Step3Ring, Step3Mark, "3", !needsGame);
         Step1Text.Text = needsAccount ? "Celui avec lequel vous avez acheté le jeu. Une seule fois."
             : _config.AccountName.Length > 0 ? $"Connecté : {_config.AccountName}." : "Connecté.";
-        Step2Text.Text = needsServer ? "Collez l'invitation de votre hôte. C'est vous qui recevez ? Ouvrez « Héberger »."
+        Step2Text.Text = needsServer ? "L'invitation de votre hôte, ou l'adresse d'un serveur. C'est vous qui recevez ? Ouvrez « Héberger »."
             : $"Chez {PlaceName}.";
         Step3Text.Text = !needsGame ? "Installé." : _prepareText.Length > 0 ? _prepareText
             : "Il s'installe tout seul, sans toucher à votre Minecraft habituel.";
@@ -412,6 +412,7 @@ public partial class MainWindow
 
     private void ShowInvite(string text)
     {
+        InviteNameBox.Text = "";
         InviteBox.Text = text;
         InviteChanged(this, null);
         ShowOverlay(InviteCard);
@@ -438,10 +439,12 @@ public partial class MainWindow
     {
         var invitation = Invitation.Parse(InviteBox.Text);
         InviteAccept.IsEnabled = invitation != null;
+        // Une adresse nue ne dit pas son nom : au joueur de lui en donner un, s'il veut la reconnaître dans sa liste.
+        InviteNamePanel.Visibility = invitation != null && invitation.Name == invitation.Address ? Visibility.Visible : Visibility.Collapsed;
         InviteFound.Text = invitation == null
-            ? InviteBox.Text.Trim().Length == 0 ? "" : "Il n'y a pas d'invitation dans ce texte : copiez le message en entier."
+            ? InviteBox.Text.Trim().Length == 0 ? "" : "Ni invitation ni adresse ici. Une adresse ressemble à jeu.exemple.fr ou 203.0.113.7:25570."
             : (invitation.Name == invitation.Address ? $"Serveur : {invitation.Address}." : $"Chez {invitation.Name}, à l'adresse {invitation.Address}.")
-                + " N'acceptez que l'invitation de quelqu'un que vous connaissez.";
+                + " Ne rejoignez que le serveur de quelqu'un que vous connaissez.";
     }
 
     private void InviteCancel(object sender, RoutedEventArgs e) => HideOverlay();
@@ -455,7 +458,12 @@ public partial class MainWindow
         }
         HideOverlay();
         _offeredLink = invitation.Link;
-        if (invitation.Address != _release?.Manifest.Server)
+        if (invitation.Name == invitation.Address)
+        {
+            invitation = invitation.Named(InviteNameBox.Text);
+        }
+        bool official = invitation.Address == _release?.Manifest.Server;
+        if (!official)
         {
             // Le même hôte sous un autre nom : c'est le nom le plus récent qui compte, pas une adresse nue.
             var saved = _config.Servers.FirstOrDefault(x => x.Address == invitation.Address);
@@ -468,12 +476,12 @@ public partial class MainWindow
                 saved.Name = invitation.Name;
             }
         }
-        _config.Server = invitation.Address;
+        _config.Server = official ? "" : invitation.Address; // vide : celui de la version publiée, déjà dans la liste
         _config.Save();
         RefreshServerPicker();
         UpdateServerText();
         ShowPage("Home");
-        SetStatus($"C'est noté : le gros bouton vous emmène chez {invitation.Name}.", 0);
+        SetStatus($"C'est noté : le gros bouton vous emmène chez {PlaceName}.", 0);
     }
 
     /// <summary>Une invitation reçue par un lien : montrée, jamais acceptée sans le joueur.</summary>
@@ -744,6 +752,14 @@ public partial class MainWindow
         }
         await Task.Delay(250);
         await SnapshotAsync(dir, "Invitation");
+        ShowInvite("203.0.113.7 : 25570");
+        InviteNameBox.Text = "Serveur du vendredi";
+        if (!InviteAccept.IsEnabled || InviteNamePanel.Visibility != Visibility.Visible)
+        {
+            throw new InvalidOperationException("Une adresse de serveur n'est pas reconnue.");
+        }
+        await Task.Delay(250);
+        await SnapshotAsync(dir, "Adresse");
         HideOverlay();
         SetStatus("", 0);
         _config.HostEulaAccepted = false;

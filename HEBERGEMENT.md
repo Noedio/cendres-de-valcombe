@@ -24,7 +24,7 @@ Il faut un hébergeur qui propose **Fabric** pour Minecraft 26.3, laisse **envoy
 2. Chez l'hébergeur, créez un serveur **Fabric** 26.3, lancez-le une fois, puis arrêtez-le.
 3. Envoyez le dossier `mods` et `server.properties` à la racine de ses fichiers. Si `server.properties` est refusé, gardez celui de l'hébergeur : le mod crée lui-même le hub et le village.
 4. Démarrez. Dans la console : `op VotrePseudo`, puis `whitelist add SonPseudo` pour chaque ami.
-5. Donnez l'adresse du serveur à vos amis, qui la collent avec « Coller une invitation ».
+5. Donnez l'adresse du serveur à vos amis, qui la mettent dans leur launcher : bouton « Autre serveur » en bas de l'accueil (« Choisir le serveur » la première fois). Faites de même chez vous.
 
 **Le vocal** n'a rien à régler : sur un serveur neuf, il passe par le port du jeu, en UDP. Si personne ne s'entend, demandez à l'hébergeur si ce port est ouvert en UDP.
 
@@ -310,7 +310,7 @@ Laissez cette fenêtre ouverte, tapez `/vc atelier` dans le jeu, puis ouvrez dan
 
 ### Annoncer l'adresse du serveur aux launchers
 
-- Le plus simple : chaque joueur copie l'adresse du serveur, puis clique sur « Coller une invitation » à l'accueil du launcher.
+- Le plus simple : chaque joueur copie l'adresse du serveur, puis clique sur « Autre serveur » en bas de l'accueil du launcher (« Choisir le serveur » la première fois), et lui donne un nom s'il le souhaite. Elle reste dans la liste ; **Réglages**, « Mes serveurs », permet de la retirer.
 - Pour tout le monde d'un coup : écrivez l'adresse une fois pour toutes dans `minecraft/gradle.properties` (`server_address=adresse-du-vps`). Chaque version publiée l'emporte, et les launchers la proposent d'office (« Serveur de Valcombe »). `--serveur=...` la remplace le temps d'une fabrication.
 - `/vc soiree vendredi 21 h` annonce la prochaine soirée : elle s'affiche dans la liste des serveurs de Minecraft et sur l'accueil du launcher.
 

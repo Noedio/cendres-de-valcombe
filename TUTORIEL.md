@@ -56,7 +56,7 @@ Sommaire :
 4. Le launcher se range tout seul dans le **menu Démarrer** et pose un raccourci sur le **Bureau**.
 5. **Une partie d'essai** s'ouvre pendant que le jeu s'installe : deux minutes, seul, pour voir une nuit, un débat et un vote. Elle se passe d'un clic et se retrouve sous « Apprendre en jouant ».
 6. **Se connecter** : la page de Microsoft s'ouvre dans votre navigateur, choisissez votre compte, et vous revenez au launcher (une seule fois).
-7. **Coller une invitation** : le message de votre hôte, ou l'adresse de son serveur. Pendant ce temps, le jeu s'installe tout seul.
+7. **Choisir le serveur** : collez le message de votre hôte, ou tapez l'adresse d'un serveur. Pendant ce temps, le jeu s'installe tout seul.
 8. **Rejoindre**. Le grand bouton rouge dit toujours l'étape suivante.
 
 Le launcher se met à jour tout seul et met le jeu à la dernière version dès son démarrage. Réglages › Le launcher affiche, tout en bas, son numéro et celui du jeu installé. Vos touches et réglages sont gardés, même après une réinstallation. Sous **Jouer**, la page **Comment jouer** donne les règles et les touches, et **Mon carnet** vos parties.

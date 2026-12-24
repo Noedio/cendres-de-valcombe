@@ -252,7 +252,7 @@ public sealed class LocalServer
             "   Si l'hébergeur refuse server.properties, laissez le sien : le jeu marche quand même.",
             "3. Démarrez le serveur. Dans sa console, tapez : op VotrePseudo",
             "   Puis, pour chaque ami : whitelist add SonPseudo",
-            "4. Donnez l'adresse du serveur à vos amis : « Coller une invitation » dans leur launcher.",
+            "4. Donnez l'adresse du serveur à vos amis : bouton « Autre serveur » dans leur launcher.",
             "",
             "Le vocal passe par le port du jeu, en UDP : rien à régler si l'hébergeur laisse passer l'UDP.",
             "Nouvelle version de Valcombe : refaites ce dossier et remplacez « mods ».",
