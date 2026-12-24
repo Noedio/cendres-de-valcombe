@@ -10,4 +10,4 @@ Le launcher accepte l'adresse de n'importe quel serveur : celui d'un ami, d'un h
 
 ## Le jeu
 
-- Rien ne change dans le mod depuis la 0.18.0.
+- Rien ne change dans les parties depuis la 0.18.0. Mettez quand même le serveur à jour (page Serveurs du launcher, « Mettre à jour et redémarrer ») : sinon le jeu signale à chaque joueur que le serveur n'a pas la même version.
