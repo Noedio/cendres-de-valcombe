@@ -172,7 +172,7 @@ public partial class MainWindow
         if (_vpsBusy && _vpsCts != null)
         {
             if (_vpsInstalling && MessageBox.Show(this, "Arrêter l'installation en cours ?\n\nLe serveur peut rester à moitié installé : relancer l'installation "
-                    + "reprendra là où elle s'est arrêtée, sans rien retélécharger d'inutile.", "Les Cendres de Valcombe",
+                    + "reprendra là où elle s'est arrêtée, sans rien retélécharger d'inutile.", "Valcombe",
                     MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
             {
                 return;
@@ -583,7 +583,7 @@ public partial class MainWindow
         var v = _vps;
         if (v == null || MessageBox.Show(this, $"Oublier l'empreinte retenue pour {v.Profile.Host} ?\n\nÀ ne faire que si vous avez réinstallé ce serveur "
                 + "(ou changé de serveur à cette adresse). La connexion suivante vous montrera la nouvelle empreinte, à comparer à celle de l'hébergeur "
-                + "avant de l'accepter.", "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                + "avant de l'accepter.", "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1096,7 +1096,7 @@ public partial class MainWindow
         var fiche = _vpsEditing;
         if (fiche == null || MessageBox.Show(this, $"Retirer « {fiche.Name} » de la liste ?\n\nSa fiche, son compte SSH et ses secrets (mot de passe, clé) "
                 + "sont effacés de ce PC, ainsi que l'empreinte retenue de sa clé. Le serveur lui-même n'est pas touché : Valcombe y reste installé et y tourne.",
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1281,7 +1281,7 @@ public partial class MainWindow
         if (MessageBox.Show(this, $"Mettre le serveur de ce PC à jour vers Valcombe {_release?.Tag} ?\n\n"
                 + "Il s'arrête proprement (la partie en cours est enregistrée et reprend après), se met à jour, puis redémarre. "
                 + (players > 0 ? $"{Accord.N(players, "joueur connecté sera déconnecté", "joueurs connectés seront déconnectés")} une à deux minutes." : ""),
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1349,7 +1349,7 @@ public partial class MainWindow
                     + (players > 0 ? $"{Accord.N(players, "joueur connecté sera déconnecté", "joueurs connectés seront déconnectés")} une à deux minutes." : "")
                     : "les prend en compte à son prochain démarrage.")
                 + "\n\nPensez à mettre à jour le jeu des joueurs (le launcher le fait à leur prochain lancement).",
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1374,7 +1374,7 @@ public partial class MainWindow
             // laisse filer une exception ferme le launcher.
             SetStatus("Mise à jour impossible : " + Errors.Plain(ex), 0);
             MessageBox.Show(this, "La mise à jour n'a pas abouti :\n\n" + Errors.Plain(ex) + "\n\nRelancer la mise à jour reprend là où elle s'est arrêtée.",
-                "Les Cendres de Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {

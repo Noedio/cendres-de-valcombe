@@ -254,7 +254,7 @@ public sealed class DemoAdminApi
         ["enVeille"] = false,
         ["memoire"] = new JsonObject { ["utiliseeMo"] = 1846, ["reserveeMo"] = 2560, ["maxMo"] = 3072 },
         ["joueurs"] = new JsonObject { ["connectes"] = _players.Count, ["max"] = _maxPlayers },
-        ["messageAccueil"] = _welcome.Length > 0 ? _welcome : "Les Cendres de Valcombe",
+        ["messageAccueil"] = _welcome.Length > 0 ? _welcome : "Valcombe",
         ["prochaineSoiree"] = _evening,
         ["motd"] = $"Prochaine soirée : {_evening}\nPartie en cours · « Le Bal masqué »",
         ["mondes"] = Worlds(),
@@ -581,7 +581,7 @@ public sealed class DemoAdminApi
         },
         ["operateurs"] = new JsonArray(_ops.Select(n => (JsonNode)new JsonObject { ["nom"] = n, ["uuid"] = Guid.NewGuid().ToString(), ["niveau"] = 4 }).ToArray()),
         ["messageAccueil"] = _welcome,
-        ["messageAccueilParDefaut"] = "Les Cendres de Valcombe",
+        ["messageAccueilParDefaut"] = "Valcombe",
         ["prochaineSoiree"] = _evening,
         ["joueursMax"] = _maxPlayers,
         ["port"] = _port,
@@ -1244,7 +1244,7 @@ public sealed class DemoAdminApi
         var lines = new (string Level, string Source, string Text)[]
         {
             ("INFO", "net.minecraft.server.MinecraftServer", "Starting minecraft server version 26.3"),
-            ("INFO", "valcombe", "[valcombe] Les Cendres de Valcombe 0.14.0 : 112 rôles, 9 scénarios"),
+            ("INFO", "valcombe", "[valcombe] Valcombe 0.14.0 : 112 rôles, 9 scénarios"),
             ("INFO", "valcombe", "[valcombe] Mondes : hub, partie-principale, essai-1, atelier-carte-moulin, atelier-structures"),
             ("INFO", "net.minecraft.server.MinecraftServer", "Preparing level \"world\""),
             ("INFO", "valcombe", $"[valcombe] API d'administration prête sur le port {TabletPort} (requêtes de cette machine seulement). Clé : /vc admin cle"),

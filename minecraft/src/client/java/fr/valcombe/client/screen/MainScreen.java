@@ -50,7 +50,7 @@ public class MainScreen extends BookScreen {
 	}
 
 	MainScreen(boolean more) {
-		super("Les Cendres de Valcombe");
+		super("Valcombe");
 		this.more = more;
 	}
 

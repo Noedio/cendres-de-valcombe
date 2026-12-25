@@ -1,4 +1,4 @@
-# Les Cendres de Valcombe : héberger le serveur
+# Valcombe : héberger le serveur
 
 Trois façons d'accueillir vos amis :
 

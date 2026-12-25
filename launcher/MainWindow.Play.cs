@@ -715,7 +715,7 @@ public partial class MainWindow
         SetStatus(game.ExitCode == 0 ? "À la prochaine soirée !" : "Le jeu s'est arrêté brutalement.", 0);
         if (game.ExitCode != 0
             && MessageBox.Show(this, "Le jeu s'est arrêté brutalement. Préparer un rapport de plantage à envoyer à l'hôte ?",
-                "Les Cendres de Valcombe", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                "Valcombe", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
         {
             MakeCrashReport(this, new RoutedEventArgs());
         }

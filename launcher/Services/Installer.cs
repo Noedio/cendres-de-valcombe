@@ -40,7 +40,7 @@ public static class Installer
             {
                 MessageBox.Show("Valcombe est déjà installé sur ce PC : c'est lui qui s'ouvre, avec vos réglages et votre compte. "
                     + "Il se met à jour tout seul : le fichier téléchargé peut être supprimé.",
-                    "Les Cendres de Valcombe", MessageBoxButton.OK, MessageBoxImage.Information);
+                    "Valcombe", MessageBoxButton.OK, MessageBoxImage.Information);
                 Start(InstalledExe);
                 return true;
             }

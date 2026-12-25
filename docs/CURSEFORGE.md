@@ -6,7 +6,7 @@
 
 | Champ | Quoi mettre |
 | --- | --- |
-| Name | Les Cendres de Valcombe |
+| Name | Valcombe |
 | Summary | A social deduction game for friends: a village, a hidden Demon, a night of secrets, a day of votes. In French. |
 | Class | Mods |
 | Main category | Adventure and RPG (ou Server Utility si elle est refusée) |
@@ -21,7 +21,7 @@
 
 ## La description
 
-> **Les Cendres de Valcombe** turns your Minecraft server into a social deduction game played by voice. The interface is in French.
+> **Valcombe** turns your Minecraft server into a social deduction game played by voice. The interface is in French.
 >
 > Everyone receives a secret role in a small village. At night, some players wake up to use their power. By day, the village talks, accuses and votes. The Citizens win if they execute the Demon; the Demon wins if evil takes over the village.
 >

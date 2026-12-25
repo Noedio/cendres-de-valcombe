@@ -1,4 +1,4 @@
-# Les Cendres de Valcombe — plan en sprints
+# Valcombe — plan en sprints
 
 Chaque sprint se termine par : compilation, tests au vert, et un commit Git local.
 

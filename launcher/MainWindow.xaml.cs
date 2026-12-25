@@ -1391,7 +1391,7 @@ public partial class MainWindow : Window
         }
         int players = _server.Players.Count;
         if (players > 0 && MessageBox.Show(this, $"{Accord.N(players, "joueur est connecté", "joueurs sont connectés")}. Arrêter le serveur met fin à la soirée (la partie en cours est enregistrée).",
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1555,7 +1555,7 @@ public partial class MainWindow : Window
             return;
         }
         if (MessageBox.Show(this, "Le serveur de Valcombe tourne sur ce PC. Fermer le launcher l'arrête : la soirée s'interrompt pour tous "
-                + "(la partie en cours est enregistrée).", "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning)
+                + "(la partie en cours est enregistrée).", "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning)
             != MessageBoxResult.OK)
         {
             e.Cancel = true;

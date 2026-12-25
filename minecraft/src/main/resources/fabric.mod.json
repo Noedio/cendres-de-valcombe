@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "valcombe",
 	"version": "${version}",
-	"name": "Les Cendres de Valcombe",
+	"name": "Valcombe",
 	"description": "Jeu de déduction sociale à Conteur : Citadins et Étrangers contre Sbires et Démon.",
 	"authors": ["yoann"],
 	"icon": "assets/valcombe/icon.png",

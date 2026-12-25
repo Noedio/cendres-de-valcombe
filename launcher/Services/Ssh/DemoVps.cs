@@ -146,7 +146,7 @@ public sealed class DemoVpsConnector : IVpsConnector
                 (52, "Fabric", new[] { "Lanceur Fabric du serveur téléchargé (Minecraft 26.3)." }),
                 (80, "Mods du serveur", new[]
                 {
-                    "Fabric API vérifié (SHA-512).", "Les Cendres de Valcombe " + release.Tag + " vérifié (SHA-512).",
+                    "Fabric API vérifié (SHA-512).", "Valcombe " + release.Tag + " vérifié (SHA-512).",
                     "Simple Voice Chat vérifié (SHA-512).", "WorldEdit vérifié (SHA-512).",
                 }),
                 (90, "Réglages", new[] { "server.properties : port 25565, liste blanche imposée.", "eula.txt : contrat accepté dans le launcher." }),

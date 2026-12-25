@@ -1,4 +1,4 @@
-"""Publie une version des Cendres de Valcombe en une commande.
+"""Publie une version de Valcombe en une commande.
 
 Seul texte à écrire avant : NOTES-<version>.md à la racine du dépôt (titre « # Valcombe x.y.z : ... », puis un
 premier paragraphe qui devient la nouvelle du launcher). Ensuite, depuis la racine du dépôt :
@@ -251,7 +251,7 @@ def main():
     run(["git", "push", "-q", "origin", MAIN, tag])
 
     # 6. Version GitHub ----------------------------------------------------------------------------------------
-    run(["gh", "release", "create", tag, "-R", repo, "--title", f"Les Cendres de Valcombe {version}",
+    run(["gh", "release", "create", tag, "-R", repo, "--title", f"Valcombe {version}",
          "--notes-file", notes_file, "--latest", *files])
     if branch != MAIN:
         run(["git", "checkout", "-q", branch])
