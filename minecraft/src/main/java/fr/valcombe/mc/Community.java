@@ -45,7 +45,7 @@ public final class Community {
 	}
 
 	/** Message d'accueil par défaut. */
-	public static final String DEFAULT_WELCOME = "Les Cendres de Valcombe";
+	public static final String DEFAULT_WELCOME = "Valcombe";
 
 	/** Statistiques d'un joueur. */
 	static final class Stats {
@@ -215,7 +215,7 @@ public final class Community {
 		}
 		embed.add("fields", fields);
 		JsonObject footer = new JsonObject();
-		footer.addProperty("text", "Les Cendres de Valcombe");
+		footer.addProperty("text", "Valcombe");
 		embed.add("footer", footer);
 		JsonObject msg = new JsonObject();
 		msg.addProperty("username", "Valcombe");

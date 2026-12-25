@@ -1,4 +1,4 @@
-# Guide du joueur : Les Cendres de Valcombe
+# Guide du joueur : Valcombe
 
 Ce guide reprend les règles de notre table de Blood on the Clocktower (la feuille de règles, la liste des rôles et les fiches d'attribution) et montre comment chacune se joue dans le mod Minecraft. Il s'adresse aux joueurs.
 
@@ -71,7 +71,7 @@ Il y a toujours **un seul Diablotin** ; les autres « Démons » sont des Sbires
 | **Plume d'accusation** | En main, viser un joueur (même de loin) et faire un clic droit pour l'accuser |
 | **Carnet** (menu J) | Vos notes sur chaque joueur, vos soupçons, les indices reçus la nuit |
 
-Les touches se changent dans les options de Minecraft (raccourcis clavier), rubrique « Les Cendres de Valcombe ».
+Les touches se changent dans les options de Minecraft (raccourcis clavier), rubrique « Valcombe ».
 
 ## 5. En arrivant : le hub et les parties
 

@@ -359,7 +359,7 @@ public final class ValcombeUi {
 		}
 		String me = name(p);
 		Game g = session.game();
-		Gui gui = new Gui("main", "Les Cendres de Valcombe", 4);
+		Gui gui = new Gui("main", "Valcombe", 4);
 
 		Prompt pending = session.currentPrompt(me);
 		if (pending != null) {

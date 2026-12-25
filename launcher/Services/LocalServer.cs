@@ -20,7 +20,7 @@ public sealed class LocalServer
     public enum State { Stopped, Preparing, Starting, Running, Stopping }
 
     /// <summary>Mods que le serveur charge quand le manifeste ne dit pas à qui ils sont destinés (versions avant la 0.8).</summary>
-    private static readonly string[] ServerModNames = { "Fabric API", "Simple Voice Chat", "Les Cendres de Valcombe" };
+    private static readonly string[] ServerModNames = { "Fabric API", "Simple Voice Chat", "Valcombe", "Les Cendres de Valcombe" };
 
     public static string Dir => Path.Combine(Paths.DataDir, "serveur");
     private static string ModsDir => Path.Combine(Dir, "mods");
@@ -244,7 +244,7 @@ public sealed class LocalServer
             ("enforce-whitelist", "true"),
         }));
         File.WriteAllText(Path.Combine(dir, "LISEZ-MOI.txt"), string.Join("\r\n",
-            $"Les Cendres de Valcombe {release.Tag} : dossier pour un hébergeur",
+            $"Valcombe {release.Tag} : dossier pour un hébergeur",
             "",
             $"1. Chez l'hébergeur, créez un serveur Minecraft Java {release.Manifest.Minecraft}, logiciel Fabric (chargeur {release.Manifest.Loader}),",
             "   avec au moins 2 Go de mémoire. Lancez-le une fois, puis arrêtez-le.",
@@ -380,7 +380,7 @@ public sealed class LocalServer
                 values[k] = v;
                 order.Add(k);
             }
-            Start("motd", "Les Cendres de Valcombe");
+            Start("motd", "Valcombe");
             Start("online-mode", "true");
             Start("difficulty", "peaceful");
             Start("gamemode", "adventure");

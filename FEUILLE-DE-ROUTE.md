@@ -1,4 +1,4 @@
-# Les Cendres de Valcombe — feuille de route
+# Valcombe — feuille de route
 
 Objectif : passer d'un prototype qui fonctionne à un jeu **réellement agréable à jouer entre amis**, immersif et facile à mener pour le Conteur. Tout reste original : noms, textes, visuels et sons.
 

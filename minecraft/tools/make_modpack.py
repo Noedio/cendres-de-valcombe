@@ -1,4 +1,4 @@
-"""Fabrique le modpack et le dossier serveur des Cendres de Valcombe.
+"""Fabrique le modpack et le dossier serveur de Valcombe.
 
 Lancer depuis le dossier minecraft, après ./gradlew build :
     python tools/make_modpack.py [--serveur=adresse:port]
@@ -145,7 +145,7 @@ def main():
         "formatVersion": 1,
         "game": "minecraft",
         "versionId": version,
-        "name": "Les Cendres de Valcombe",
+        "name": "Valcombe",
         "summary": "Jeu de déduction sociale à Conteur, entre amis.",
         "files": [
             {
@@ -207,7 +207,7 @@ def main():
             for label, m in list(mods.items()) + list(client_mods.items())
         ] + [{
             "side": "both",
-            "name": "Les Cendres de Valcombe",
+            "name": "Valcombe",
             "filename": jar.name,
             "url": "asset:" + jar.name,
             "sha512": hashlib.sha512(jar.read_bytes()).hexdigest(),
@@ -266,7 +266,7 @@ def main():
     props_file = server / "server.properties"
     if not props_file.exists():
         props_file.write_text(
-            "motd=Les Cendres de Valcombe\n"
+            "motd=Valcombe\n"
             "white-list=true\n"
             "enforce-whitelist=true\n"
             "online-mode=true\n"
@@ -318,7 +318,7 @@ def main():
             "ls -1t sauvegardes/valcombe-*.tar.gz | tail -n +15 | xargs -r rm --\n"),
         "valcombe.service": (
             "[Unit]\n"
-            "Description=Serveur Minecraft Les Cendres de Valcombe\n"
+            "Description=Serveur Minecraft Valcombe\n"
             "After=network-online.target\n"
             "\n"
             "[Service]\n"

@@ -1,4 +1,4 @@
-# Les Cendres de Valcombe : le tutoriel complet
+# Valcombe : le tutoriel complet
 
 Du serveur à la dernière nuit : installer, héberger, arriver au hub, mener une ou plusieurs parties, préparer ses cartes et ses structures, et chaque rôle expliqué. Ce tutoriel décrit la version 0.14.
 
@@ -51,7 +51,7 @@ Sommaire :
 ## 3. Installer le launcher (chaque joueur)
 
 1. Téléchargez `ValcombeLauncher.exe` sur la page des versions du dépôt GitHub.
-2. Rangez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Les Cendres de Valcombe\` (collez ce chemin dans la barre d'adresse de l'Explorateur).
+2. Rangez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Valcombe\` (collez ce chemin dans la barre d'adresse de l'Explorateur).
 3. Lancez-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même** (le launcher n'est pas signé ; Windows ne le redemande plus).
 4. Le launcher se range tout seul dans le **menu Démarrer** et pose un raccourci sur le **Bureau**.
 5. **Une partie d'essai** s'ouvre pendant que le jeu s'installe : deux minutes, seul, pour voir une nuit, un débat et un vote. Elle se passe d'un clic et se retrouve sous « Apprendre en jouant ».
@@ -85,7 +85,7 @@ Les écrans de Valcombe sont dessinés à la résolution réelle de votre écran
 | Clic droit sur un trône | S'asseoir (accroupi pour se lever) |
 | Plume d'accusation | Viser un joueur et clic droit : l'accuser ; pendant un vote : lever la main |
 
-Les touches de Valcombe se changent dans les options de Minecraft (Commandes › Raccourcis clavier), rubrique « Les Cendres de Valcombe ».
+Les touches de Valcombe se changent dans les options de Minecraft (Commandes › Raccourcis clavier), rubrique « Valcombe ».
 
 ## 4. Héberger le serveur
 

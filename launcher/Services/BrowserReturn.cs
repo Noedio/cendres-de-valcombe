@@ -90,7 +90,7 @@ public sealed class BrowserReturn : IDisposable
                     : ours ? "La connexion a été annulée. Revenez au launcher pour recommencer." : "Rien à voir ici.";
                 byte[] body = Encoding.UTF8.GetBytes("<!doctype html><html lang=fr><meta charset=utf-8><title>Valcombe</title>"
                     + "<body style=\"background:#0f0a0e;color:#f1e6cc;font:20px Georgia,serif;text-align:center;padding-top:18vh\">"
-                    + $"<p style=\"color:#e2bd63;font-size:30px\">Les Cendres de Valcombe</p><p>{text}</p>");
+                    + $"<p style=\"color:#e2bd63;font-size:30px\">Valcombe</p><p>{text}</p>");
                 byte[] head = Encoding.ASCII.GetBytes($"HTTP/1.1 {(ours ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\n"
                     + $"Content-Length: {body.Length}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n");
                 await stream.WriteAsync(head, CancellationToken.None);

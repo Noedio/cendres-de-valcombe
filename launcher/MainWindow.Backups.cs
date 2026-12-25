@@ -855,7 +855,7 @@ public partial class MainWindow
         }
         int players = ConnectedPlayers;
         if (players > 0 && MessageBox.Show(this, $"Redémarrer {TargetName} pour restaurer {BkLabel(plan.Nom)} ?\n\n{Accord.N(players, "joueur est connecté", "joueurs sont connectés")} : "
-                + "ils seront déconnectés une à deux minutes.", "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                + "ils seront déconnectés une à deux minutes.", "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
         }
@@ -919,7 +919,7 @@ public partial class MainWindow
         }
         string extra = x.Sorte == "manuelle" ? "\n\nC'est une sauvegarde manuelle : la rotation ne l'aurait jamais effacée." : "";
         if (MessageBox.Show(this, $"Effacer définitivement {BkLabel(x.Nom)} ({AdminBackupText.Size(x.Octets)}) ?\n\nElle est retirée du serveur et ne pourra pas être récupérée.{extra}",
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
         }

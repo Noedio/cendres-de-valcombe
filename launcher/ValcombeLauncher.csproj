@@ -9,7 +9,7 @@
     <AssemblyName>ValcombeLauncher</AssemblyName>
     <RootNamespace>Valcombe.Launcher</RootNamespace>
     <Version>0.18.1</Version>
-    <Product>Les Cendres de Valcombe</Product>
+    <Product>Valcombe</Product>
     <ApplicationIcon>Assets\valcombe.ico</ApplicationIcon>
     <!-- Un seul .exe portable, sans installation ni .NET préinstallé -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

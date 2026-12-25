@@ -967,7 +967,7 @@ public partial class MainWindow
                 // Tout est attrapé (une coupure SSH lève une SshException) : un gestionnaire async void qui laisse
                 // filer une exception ferme le launcher.
                 SetStatus("Démarrage impossible : " + Errors.Plain(ex), 0);
-                MessageBox.Show(this, $"{TargetName} n'a pas démarré :\n\n{Errors.Plain(ex)}", "Les Cendres de Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, $"{TargetName} n'a pas démarré :\n\n{Errors.Plain(ex)}", "Valcombe", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             SrvRender();
         }
@@ -989,7 +989,7 @@ public partial class MainWindow
                 + "\n\nLe monde et la partie en cours sont enregistrés. "
                 + (_srvConn?.CanStartServer == true ? "Vous pourrez le relancer d'ici (bouton Démarrer)."
                     : "Un serveur en accès direct ne se relance pas depuis le launcher : relancez-le depuis son hébergeur."),
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1006,7 +1006,7 @@ public partial class MainWindow
                 + "sinon, il faudra le relancer vous-même.";
         }
         if ((players > 0 || !IsLocalTarget) && MessageBox.Show(this, $"Redémarrer {TargetName} ? {warning}\n\nLe monde et la partie en cours sont enregistrés.",
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
         {
             return;
         }
@@ -1060,7 +1060,7 @@ public partial class MainWindow
     // ------------------------------------------------------------------
     private async Task SrvKickAsync(string name)
     {
-        if (MessageBox.Show(this, $"Expulser {name} du serveur ?", "Les Cendres de Valcombe", MessageBoxButton.OKCancel,
+        if (MessageBox.Show(this, $"Expulser {name} du serveur ?", "Valcombe", MessageBoxButton.OKCancel,
                 MessageBoxImage.Question) != MessageBoxResult.OK)
         {
             return;
@@ -1259,7 +1259,7 @@ public partial class MainWindow
         _srvFilling = true;
         SrvWelcomeBox.Text = s?.MessageAccueil ?? "";
         SrvWelcomeHint.Text = "La première ligne dans la liste des serveurs de Minecraft, quand aucune soirée n'est annoncée. Vide : « "
-            + (s?.MessageAccueilParDefaut is { Length: > 0 } d ? d : "Les Cendres de Valcombe") + " ».";
+            + (s?.MessageAccueilParDefaut is { Length: > 0 } d ? d : "Valcombe") + " ».";
         SrvEveningBox.Text = s?.ProchaineSoiree ?? "";
         SrvMaxPlayersBox.Text = s != null ? s.JoueursMax.ToString(Fr) : "";
         SrvPortBox.Text = local ? _config.HostPort.ToString(Fr) : s != null ? s.PortEnregistre.ToString(Fr) : "";
@@ -1758,7 +1758,7 @@ public partial class MainWindow
     {
         var r = _srvEditing;
         if (r == null || MessageBox.Show(this, $"Retirer « {r.Name} » de la liste ?\n\nSa clé, gardée sur ce PC, est effacée. Le serveur lui-même n'est pas touché.",
-                "Les Cendres de Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                "Valcombe", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
         {
             return;
         }

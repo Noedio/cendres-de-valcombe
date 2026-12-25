@@ -1,4 +1,4 @@
-# Les Cendres de Valcombe : installation
+# Valcombe : installation
 
 Chaque joueur a besoin d'un compte Minecraft Java officiel (achat du jeu ou Game Pass PC).
 
@@ -44,7 +44,7 @@ Le **launcher Valcombe** a aussi une **partie d'essai** de deux minutes pour app
 
 ### Où ranger le launcher
 
-Le launcher est **portable** : un seul fichier, sans installation, qui range le jeu dans un dossier `ValcombeData` à côté de lui. Mettez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Les Cendres de Valcombe\`, puis lancez-le : à partir de la version 0.5.1, il se range lui-même dans le **menu Démarrer** et pose un raccourci sur le **Bureau** (case « Raccourcis » dans Réglages › Le launcher). S'il est déplacé, le raccourci du menu Démarrer suit au lancement suivant.
+Le launcher est **portable** : un seul fichier, sans installation, qui range le jeu dans un dossier `ValcombeData` à côté de lui. Mettez-le dans un dossier qui ne bouge pas, par exemple `%LOCALAPPDATA%\Programs\Valcombe\`, puis lancez-le : à partir de la version 0.5.1, il se range lui-même dans le **menu Démarrer** et pose un raccourci sur le **Bureau** (case « Raccourcis » dans Réglages › Le launcher). S'il est déplacé, le raccourci du menu Démarrer suit au lancement suivant.
 
 ### Au premier lancement du launcher : « Windows a protégé votre ordinateur »
 

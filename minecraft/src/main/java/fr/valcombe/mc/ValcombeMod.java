@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Point d'entrée du mod « Les Cendres de Valcombe » (partie commune et serveur).
+ * Point d'entrée du mod « Valcombe » (partie commune et serveur).
  * <p>
  * Il n'y a plus de partie unique : chaque monde de partie porte la sienne (voir {@link Games}, qui les ouvre, les
  * ferme et les retrouve). Ce qui reste ici est commun à toutes : la bibliothèque, l'Atelier, la tablette, l'API
@@ -1002,7 +1002,7 @@ public final class ValcombeMod implements ModInitializer {
 		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) ->
 			ValcombeCommands.register(dispatcher, registry));
-		LOG.info("Les Cendres de Valcombe : prêt.");
+		LOG.info("Valcombe : prêt.");
 	}
 
 	/**

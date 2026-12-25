@@ -9,15 +9,23 @@ namespace Valcombe.Launcher.Services;
 /// </summary>
 public static class Shortcuts
 {
-    public const string Name = "Les Cendres de Valcombe";
+    public const string Name = "Valcombe";
+
+    /// <summary>Le nom du jeu jusqu'à la 0.18.1 : ses raccourcis sont remplacés par ceux du nouveau nom.</summary>
+    private const string OldName = "Les Cendres de Valcombe";
 
     private static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "ValcombeLauncher.exe");
 
-    public static string StartMenuLink => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk");
+    public static string StartMenuLink => Link(Environment.SpecialFolder.Programs, Name);
 
-    public static string DesktopLink => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Name + ".lnk");
+    public static string DesktopLink => Link(Environment.SpecialFolder.DesktopDirectory, Name);
+
+    private static string OldStartMenuLink => Link(Environment.SpecialFolder.Programs, OldName);
+
+    private static string OldDesktopLink => Link(Environment.SpecialFolder.DesktopDirectory, OldName);
+
+    private static string Link(Environment.SpecialFolder folder, string name) =>
+        Path.Combine(Environment.GetFolderPath(folder), name + ".lnk");
 
     /// <summary>Menu Démarrer à jour ; Bureau la première fois seulement (on respecte un raccourci supprimé).</summary>
     public static void Ensure(LauncherConfig config)
@@ -28,6 +36,8 @@ public static class Shortcuts
         }
         try
         {
+            Rename(OldStartMenuLink, StartMenuLink);
+            Rename(OldDesktopLink, DesktopLink);
             Create(StartMenuLink);
             if (!config.DesktopShortcutDone)
             {
@@ -45,7 +55,7 @@ public static class Shortcuts
     /// <summary>Retire les raccourcis (case décochée dans la personnalisation).</summary>
     public static void Remove()
     {
-        foreach (string link in new[] { StartMenuLink, DesktopLink })
+        foreach (string link in new[] { StartMenuLink, DesktopLink, OldStartMenuLink, OldDesktopLink })
         {
             try
             {
@@ -60,6 +70,23 @@ public static class Shortcuts
             catch (UnauthorizedAccessException)
             {
             }
+        }
+    }
+
+    /// <summary>Un raccourci à l'ancien nom prend le nouveau, à la même place ; s'il a été supprimé, rien n'est recréé.</summary>
+    private static void Rename(string old, string link)
+    {
+        if (!File.Exists(old))
+        {
+            return;
+        }
+        if (File.Exists(link))
+        {
+            File.Delete(old);
+        }
+        else
+        {
+            File.Move(old, link);
         }
     }
 
@@ -78,7 +105,7 @@ public static class Shortcuts
         lnk.TargetPath = exe;
         lnk.WorkingDirectory = Path.GetDirectoryName(exe);
         lnk.IconLocation = exe + ",0";
-        lnk.Description = "Launcher des Cendres de Valcombe";
+        lnk.Description = "Launcher de Valcombe";
         lnk.Save();
     }
 }

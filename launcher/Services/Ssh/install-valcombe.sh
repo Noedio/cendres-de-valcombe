@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------------------------------
-# Les Cendres de Valcombe : installe ou met à jour le serveur sur un VPS Linux (Debian, Ubuntu...).
+# Valcombe : installe ou met à jour le serveur sur un VPS Linux (Debian, Ubuntu...).
 #
 # Le launcher l'envoie par SFTP dans un dossier temporaire, avec un plan qu'il a préparé
 # (valcombe-plan.tsv : Java, lanceur Fabric, mods de la dernière version publiée, fichiers de réglages),
@@ -454,7 +454,7 @@ if [ "$PHASE" = compte ]; then
 	# Scripts de lancement et de sauvegarde (les mêmes que ceux de tools/make_modpack.py, avec le Java installé ici).
 	cat >"$TMPD/demarrer.sh" <<'FIN'
 #!/bin/sh
-# Lance le serveur des Cendres de Valcombe (écrit par install-valcombe.sh, réécrit à chaque mise à jour).
+# Lance le serveur de Valcombe (écrit par install-valcombe.sh, réécrit à chaque mise à jour).
 # Après un arrêt, le relance si l'API d'administration l'a demandé (drapeau config/valcombe/redemarrer).
 cd "$(dirname "$0")"
 while :; do
@@ -600,7 +600,7 @@ case "$DOSSIER" in /home/* | /root/*) PROTEGER_HOME="# ProtectHome : le serveur 
 cat >"$TMPR/unite" <<FIN
 # Écrit par install-valcombe.sh (launcher Valcombe) : réécrit à chaque mise à jour.
 [Unit]
-Description=Serveur Minecraft Les Cendres de Valcombe
+Description=Serveur Minecraft Valcombe
 After=network-online.target
 Wants=network-online.target
 

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-// Signature des versions des Cendres de Valcombe (ECDSA P-256, SHA-256).
+// Signature des versions de Valcombe (ECDSA P-256, SHA-256).
 //
 // Le launcher n'installe un manifeste (valcombe-pack.json) que s'il est accompagné de sa signature
 // (valcombe-pack.json.sig) faite avec la clé privée de l'auteur ; la clé publique est écrite dans le launcher

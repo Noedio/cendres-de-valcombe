@@ -1,4 +1,4 @@
-# Les Cendres de Valcombe : mod Minecraft
+# Valcombe : mod Minecraft
 
 Mod Fabric pour Minecraft Java **26.3** : un jeu de déduction sociale à Conteur.
 
